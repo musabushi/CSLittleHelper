@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CS Little Helper</AssemblyName>
+    <RootNamespace>CSLittleHelper</RootNamespace>
+    <ApplicationIcon>media\scania.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="media\scania.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

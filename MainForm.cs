@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Krypton.Toolkit;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog;
 
 namespace CSLittleHelper;
 
@@ -2798,10 +2799,15 @@ internal sealed class MainForm : Form
         using var dialog = new ClientCenterConnectionDialog(
             _clientCenterConnection, "Admin sign-in", intro, "Sign in", "Use current account");
         dialog.UseCurrentAccount = false;
-        if (dialog.ShowDialog(this) == DialogResult.OK && dialog.Result is not null)
+        var choice = dialog.ShowDialog(this);
+        if (choice == DialogResult.OK && dialog.Result is not null)
         {
             ApplyConnection(dialog.Result);
+            Log.Information("Admin sign-in applied: {Description}", _clientCenterConnection.Description);
+            return;
         }
+
+        Log.Information("Admin sign-in skipped; continuing with the Windows account");
     }
 
     private void ApplyConnection(ClientCenterConnectionSettings connection)
@@ -2812,6 +2818,10 @@ internal sealed class MainForm : Form
         UpdateStatusSegments();
         _clientCenterHint.Text = $"Connection set to {_clientCenterConnection.Description}. Read status to check access.";
         _status.Text = "Signed in. The admin account is now used for this session.";
+        Log.Information(
+            "Connection set to {Description} (admin account: {Admin})",
+            _clientCenterConnection.Description,
+            _clientCenterConnection.UsesExplicitCredentials ? "yes" : "no");
     }
 
     private void ShowPage(string key)

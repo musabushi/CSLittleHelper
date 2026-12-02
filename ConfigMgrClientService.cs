@@ -879,9 +879,12 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             return boolean ? "Enabled" : "Disabled";
         }
 
-        return bool.TryParse(Convert.ToString(value), out var parsed)
-            ? parsed ? "Enabled" : "Disabled"
-            : "Unknown";
+        if (!bool.TryParse(Convert.ToString(value), out var parsed))
+        {
+            return "Unknown";
+        }
+
+        return parsed ? "Enabled" : "Disabled";
     }
 
     private static string FriendlyError(Exception exception)

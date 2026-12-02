@@ -3050,7 +3050,26 @@ internal sealed class MainForm : Form
             _xdsDc.SelectedIndex = 0; }
     }
 
-    private string CurrentServer => _xds.Checked ? (_xdsDc.SelectedItem?.ToString() is { Length: > 0 } dc && dc.Contains('.') ? dc : $"{_xdsDc.SelectedItem}.xds.scania.com") : "global.scd.scania.com";
+    private string CurrentServer
+    {
+        get
+        {
+            if (!_xds.Checked)
+            {
+                return "global.scd.scania.com";
+            }
+
+            var selectedDomainController = _xdsDc.SelectedItem?.ToString();
+            if (string.IsNullOrWhiteSpace(selectedDomainController))
+            {
+                return "xds.scania.com";
+            }
+
+            return selectedDomainController.Contains('.')
+                ? selectedDomainController
+                : $"{selectedDomainController}.xds.scania.com";
+        }
+    }
 
     private void UpdateButtons()
     {

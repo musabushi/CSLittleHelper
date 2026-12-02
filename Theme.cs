@@ -299,44 +299,44 @@ internal static class Theme
     };
 
     // ---- Surfaces ---------------------------------------------------------
-    public static Color Page = Color.FromArgb(244, 247, 251);
+    public static Color Page = Color.FromArgb(248, 248, 250);
     public static Color Surface = Color.White;
-    public static Color SurfaceAlt = Color.FromArgb(247, 249, 252);
-    public static Color SurfaceSunken = Color.FromArgb(238, 243, 249);
-    public static Color Border = Color.FromArgb(224, 230, 238);
-    public static Color BorderStrong = Color.FromArgb(203, 213, 225);
-    public static Color BorderHover = Color.FromArgb(148, 163, 184);
-    public static Color BorderFocus = Color.FromArgb(0, 102, 168);
-    public static Color Divider = Color.FromArgb(233, 238, 245);
+    public static Color SurfaceAlt = Color.FromArgb(244, 244, 246);
+    public static Color SurfaceSunken = Color.FromArgb(238, 238, 240);
+    public static Color Border = Color.FromArgb(226, 226, 232);
+    public static Color BorderStrong = Color.FromArgb(211, 211, 219);
+    public static Color BorderHover = Color.FromArgb(189, 189, 199);
+    public static Color BorderFocus = Color.FromArgb(108, 99, 255);
+    public static Color Divider = Color.FromArgb(230, 230, 236);
 
     // ---- Text -------------------------------------------------------------
-    public static Color Text = Color.FromArgb(16, 28, 45);
-    public static Color TextSecondary = Color.FromArgb(71, 84, 103);
-    public static Color TextMuted = Color.FromArgb(112, 128, 148);
-    public static Color TextOnDark = Color.FromArgb(247, 250, 253);
-    public static Color TextOnDarkMuted = Color.FromArgb(158, 178, 200);
+    public static Color Text = Color.FromArgb(29, 29, 34);
+    public static Color TextSecondary = Color.FromArgb(99, 99, 111);
+    public static Color TextMuted = Color.FromArgb(163, 163, 170);
+    public static Color TextOnDark = Color.FromArgb(255, 255, 255);
+    public static Color TextOnDarkMuted = Color.FromArgb(180, 180, 190);
 
     // ---- Sidebar / chrome -------------------------------------------------
-    public static Color Sidebar = Color.FromArgb(9, 26, 43);
-    public static Color SidebarHover = Color.FromArgb(22, 46, 71);
-    public static Color SidebarActive = Color.FromArgb(27, 56, 84);
-    public static Color SidebarLine = Color.FromArgb(28, 52, 78);
-    public static Color SidebarText = Color.FromArgb(170, 189, 209);
-    public static Color SidebarTextActive = Color.FromArgb(255, 255, 255);
-    public static Color SidebarMuted = Color.FromArgb(120, 141, 165);
+    public static Color Sidebar = Color.FromArgb(250, 250, 252);
+    public static Color SidebarHover = Color.FromArgb(240, 240, 244);
+    public static Color SidebarActive = Color.FromArgb(232, 232, 238);
+    public static Color SidebarLine = Color.FromArgb(226, 226, 232);
+    public static Color SidebarText = Color.FromArgb(55, 55, 64);
+    public static Color SidebarTextActive = Color.FromArgb(28, 28, 34);
+    public static Color SidebarMuted = Color.FromArgb(120, 120, 130);
 
     // ---- Brand ------------------------------------------------------------
-    public static Color Navy = Color.FromArgb(6, 22, 42);
-    public static Color NavyRaised = Color.FromArgb(14, 36, 62);
-    public static Color NavyHover = Color.FromArgb(20, 48, 80);
-    public static Color NavyActive = Color.FromArgb(26, 62, 100);
-    public static Color NavyLine = Color.FromArgb(22, 56, 92);
-    public static Color NavyLight = Color.FromArgb(36, 72, 112);
-    public static Color Accent = Color.FromArgb(0, 110, 200);
-    public static Color AccentHover = Color.FromArgb(0, 95, 170);
-    public static Color AccentPressed = Color.FromArgb(0, 80, 145);
-    public static Color AccentLight = Color.FromArgb(224, 238, 250);
-    public static Color AccentSoft = Color.FromArgb(228, 240, 250);
+    public static Color Navy = Color.FromArgb(248, 248, 250);
+    public static Color NavyRaised = Color.FromArgb(240, 240, 244);
+    public static Color NavyHover = Color.FromArgb(232, 232, 238);
+    public static Color NavyActive = Color.FromArgb(226, 226, 232);
+    public static Color NavyLine = Color.FromArgb(211, 211, 219);
+    public static Color NavyLight = Color.FromArgb(250, 250, 250);
+    public static Color Accent = Color.FromArgb(108, 99, 255);
+    public static Color AccentHover = Color.FromArgb(96, 87, 230);
+    public static Color AccentPressed = Color.FromArgb(85, 77, 205);
+    public static Color AccentLight = Color.FromArgb(234, 232, 253);
+    public static Color AccentSoft = Color.FromArgb(229, 226, 250);
     public static Color ScaniaRed = Color.FromArgb(213, 43, 30);
     public static Color ScaniaRedSoft = Color.FromArgb(254, 236, 234);
     public static Color ScaniaRedHover = Color.FromArgb(254, 242, 240);

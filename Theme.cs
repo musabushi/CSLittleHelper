@@ -220,51 +220,49 @@ internal static class Theme
     }
 
     // ---- Dark palette -----------------------------------------------------
-    // Every token gets a dark counterpart. Untouched tokens simply keep their
-    // light value (for example the Scania red brand accent).
-    // A cool navy slate rather than near-black: the page, cards and sidebar sit
-    // on a visible elevation ladder, and every text token keeps at least a
-    // 4.5:1 contrast ratio against the surface it is drawn on.
+    // Cool navy slate with visible elevation ladder. Every text token keeps
+    // at least a 4.5:1 contrast ratio against its surface. Accent is a vibrant
+    // Scania blue that stands out against dark surfaces.
     private static readonly Dictionary<string, Color> DarkPalette = new(StringComparer.Ordinal)
     {
-        ["Page"] = Color.FromArgb(16, 24, 33),
-        ["Surface"] = Color.FromArgb(23, 34, 46),
-        ["SurfaceAlt"] = Color.FromArgb(29, 42, 56),
-        ["SurfaceSunken"] = Color.FromArgb(12, 19, 27),
-        ["Border"] = Color.FromArgb(42, 57, 73),
-        ["BorderStrong"] = Color.FromArgb(58, 77, 99),
-        ["BorderHover"] = Color.FromArgb(85, 107, 132),
-        ["BorderFocus"] = Color.FromArgb(74, 163, 239),
-        ["Divider"] = Color.FromArgb(34, 48, 65),
+        ["Page"] = Color.FromArgb(12, 18, 26),
+        ["Surface"] = Color.FromArgb(18, 26, 36),
+        ["SurfaceAlt"] = Color.FromArgb(24, 34, 46),
+        ["SurfaceSunken"] = Color.FromArgb(10, 15, 22),
+        ["Border"] = Color.FromArgb(48, 64, 84),
+        ["BorderStrong"] = Color.FromArgb(68, 88, 112),
+        ["BorderHover"] = Color.FromArgb(96, 120, 148),
+        ["BorderFocus"] = Color.FromArgb(91, 176, 255),
+        ["Divider"] = Color.FromArgb(38, 52, 70),
 
-        ["Text"] = Color.FromArgb(232, 240, 248),
-        ["TextSecondary"] = Color.FromArgb(179, 195, 212),
-        ["TextMuted"] = Color.FromArgb(134, 152, 172),
-        ["TextOnDark"] = Color.FromArgb(247, 250, 253),
-        ["TextOnDarkMuted"] = Color.FromArgb(163, 183, 203),
+        ["Text"] = Color.FromArgb(235, 242, 250),
+        ["TextSecondary"] = Color.FromArgb(185, 200, 220),
+        ["TextMuted"] = Color.FromArgb(140, 158, 178),
+        ["TextOnDark"] = Color.FromArgb(250, 250, 250),
+        ["TextOnDarkMuted"] = Color.FromArgb(170, 185, 205),
 
-        ["Sidebar"] = Color.FromArgb(11, 22, 34),
-        ["SidebarHover"] = Color.FromArgb(24, 39, 56),
-        ["SidebarActive"] = Color.FromArgb(33, 54, 76),
-        ["SidebarLine"] = Color.FromArgb(30, 46, 65),
-        ["SidebarText"] = Color.FromArgb(175, 192, 211),
+        ["Sidebar"] = Color.FromArgb(10, 16, 24),
+        ["SidebarHover"] = Color.FromArgb(22, 36, 52),
+        ["SidebarActive"] = Color.FromArgb(30, 50, 72),
+        ["SidebarLine"] = Color.FromArgb(30, 46, 64),
+        ["SidebarText"] = Color.FromArgb(185, 200, 220),
         ["SidebarTextActive"] = Color.FromArgb(255, 255, 255),
-        ["SidebarMuted"] = Color.FromArgb(127, 147, 169),
+        ["SidebarMuted"] = Color.FromArgb(130, 148, 168),
 
-        ["Navy"] = Color.FromArgb(11, 22, 34),
-        ["NavyRaised"] = Color.FromArgb(20, 35, 53),
-        ["NavyHover"] = Color.FromArgb(28, 48, 70),
-        ["NavyActive"] = Color.FromArgb(38, 63, 92),
-        ["NavyLine"] = Color.FromArgb(34, 55, 78),
-        ["NavyLight"] = Color.FromArgb(51, 77, 107),
-        ["Accent"] = Color.FromArgb(77, 163, 240),
-        ["AccentHover"] = Color.FromArgb(107, 181, 245),
-        ["AccentPressed"] = Color.FromArgb(58, 138, 212),
-        ["AccentLight"] = Color.FromArgb(27, 50, 73),
-        ["AccentSoft"] = Color.FromArgb(23, 41, 60),
-        ["ScaniaRed"] = Color.FromArgb(237, 90, 77),
-        ["ScaniaRedSoft"] = Color.FromArgb(58, 31, 28),
-        ["ScaniaRedHover"] = Color.FromArgb(74, 39, 35),
+        ["Navy"] = Color.FromArgb(10, 16, 24),
+        ["NavyRaised"] = Color.FromArgb(18, 30, 46),
+        ["NavyHover"] = Color.FromArgb(28, 44, 64),
+        ["NavyActive"] = Color.FromArgb(38, 58, 82),
+        ["NavyLine"] = Color.FromArgb(34, 50, 70),
+        ["NavyLight"] = Color.FromArgb(55, 75, 102),
+        ["Accent"] = Color.FromArgb(91, 176, 255),
+        ["AccentHover"] = Color.FromArgb(120, 196, 255),
+        ["AccentPressed"] = Color.FromArgb(70, 150, 220),
+        ["AccentLight"] = Color.FromArgb(30, 50, 75),
+        ["AccentSoft"] = Color.FromArgb(25, 40, 60),
+        ["ScaniaRed"] = Color.FromArgb(255, 90, 70),
+        ["ScaniaRedSoft"] = Color.FromArgb(60, 25, 22),
+        ["ScaniaRedHover"] = Color.FromArgb(255, 110, 90),
 
         ["Success"] = Color.FromArgb(95, 211, 154),
         ["SuccessSoft"] = Color.FromArgb(18, 48, 31),
@@ -335,9 +333,9 @@ internal static class Theme
     public static Color NavyActive = Color.FromArgb(26, 62, 100);
     public static Color NavyLine = Color.FromArgb(22, 56, 92);
     public static Color NavyLight = Color.FromArgb(36, 72, 112);
-    public static Color Accent = Color.FromArgb(0, 98, 160);
-    public static Color AccentHover = Color.FromArgb(0, 84, 138);
-    public static Color AccentPressed = Color.FromArgb(0, 70, 115);
+    public static Color Accent = Color.FromArgb(0, 110, 200);
+    public static Color AccentHover = Color.FromArgb(0, 95, 170);
+    public static Color AccentPressed = Color.FromArgb(0, 80, 145);
     public static Color AccentLight = Color.FromArgb(224, 238, 250);
     public static Color AccentSoft = Color.FromArgb(228, 240, 250);
     public static Color ScaniaRed = Color.FromArgb(213, 43, 30);

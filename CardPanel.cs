@@ -92,16 +92,26 @@ internal sealed class CardPanel : Panel
         // Fill background
         Theme.FillRounded(e.Graphics, bounds, Radius, FillColor);
 
-        // A slightly darker bottom edge reads as a soft drop shadow without
-        // needing space outside the control bounds.
+        // Soft multi-layer drop shadow for elevation
         if (_elevation > 0 && bounds.Height > 12)
         {
-            using var shade = new Pen(Color.FromArgb(16, 22, 34, 52), 2f);
-            var inset = Math.Min(Radius, bounds.Width / 3);
-            e.Graphics.DrawLine(
-                shade,
-                bounds.X + inset + 2, bounds.Bottom - 1,
-                bounds.Right - inset - 2, bounds.Bottom - 1);
+            var shadowColor = Color.FromArgb(40, 0, 0, 0);
+            for (int i = _elevation; i >= 1; i--)
+            {
+                var offset = i * 2;
+                var shadowBounds = new Rectangle(
+                    bounds.X + offset,
+                    bounds.Y + offset,
+                    bounds.Width - offset * 2,
+                    bounds.Height - offset * 2);
+                using var shadowPath = new GraphicsPath();
+                shadowPath.AddLine(shadowBounds.X, shadowBounds.Y, shadowBounds.Right, shadowBounds.Y);
+                shadowPath.AddLine(shadowBounds.Right, shadowBounds.Y, shadowBounds.Right, shadowBounds.Bottom);
+                shadowPath.AddLine(shadowBounds.Right, shadowBounds.Bottom, shadowBounds.X, shadowBounds.Bottom);
+                shadowPath.AddLine(shadowBounds.X, shadowBounds.Bottom, shadowBounds.X, shadowBounds.Y);
+                using var shadowBrush = new SolidBrush(Color.FromArgb(30 - i * 4, 0, 0, 0));
+                e.Graphics.FillPath(shadowBrush, shadowPath);
+            }
         }
 
         // Draw border

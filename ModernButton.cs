@@ -210,10 +210,10 @@ internal sealed class ModernButton : Button
         return Kind switch
         {
             ButtonKind.Primary => _pressed
-                ? (Color.FromArgb(0, 78, 128), Color.FromArgb(0, 84, 136), Color.Empty, Color.White)
+                ? (Theme.AccentPressed, Theme.AccentPressed, Color.Empty, Color.White)
                 : _hover
-                    ? (Color.FromArgb(11, 118, 180), Color.FromArgb(0, 96, 156), Color.Empty, Color.White)
-                    : (Color.FromArgb(16, 132, 196), Color.FromArgb(0, 104, 168), Color.Empty, Color.White),
+                    ? (Theme.AccentHover, Theme.AccentHover, Color.Empty, Color.White)
+                    : (Theme.Accent, Theme.Accent, Color.Empty, Color.White),
             ButtonKind.Secondary => _pressed
                 ? (Theme.SurfaceSunken, Theme.SurfaceSunken, Theme.BorderStrong, Theme.Text)
                 : _hover

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -5,8 +6,9 @@ using System.Text.Json;
 namespace CSLittleHelper.Services;
 
 /// <summary>
-/// ServiceNow REST client. Uses Windows Integrated Authentication (SSO/Kerberos)
-/// when UseSso is enabled — silently uses the logged-on Scania user's credentials.
+/// ServiceNow REST client. Supports Windows Integrated Authentication (SSO/Kerberos),
+/// OAuth2 client credentials, and Basic auth. When SSO fails with 401, automatically
+/// falls back to the configured OAuth or Basic auth method.
 /// </summary>
 internal sealed class ServiceNowClient : IServiceNowClient
 {
@@ -20,11 +22,38 @@ internal sealed class ServiceNowClient : IServiceNowClient
     private const int MaxPageSize = 100;
     private const int DefaultPageSize = 10;
 
+    // OAuth2 token cache
+    private string? _accessToken;
+    private DateTimeOffset _tokenExpiry = DateTimeOffset.MinValue;
+    private readonly object _tokenLock = new();
+
     public ServiceNowClient(HttpClient http, ServiceNowSettings settings)
     {
         _http = http ?? throw new ArgumentNullException(nameof(http));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _http.BaseAddress = new Uri(settings.InstanceUrl.TrimEnd('/') + "/");
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        // Configure auth handler based on auth type
+        switch (_settings.AuthType)
+        {
+            case "Basic":
+                SetBasicAuth(_settings.Username, _settings.Password);
+                break;
+            case "OAuth":
+                // Token will be acquired on first request
+                break;
+            case "Sso":
+            default:
+                // Use Windows Integrated Authentication (Kerberos/NTLM)
+                var handler = new HttpClientHandler { UseDefaultCredentials = _settings.UseSso, PreAuthenticate = true };
+                _http = new HttpClient(handler, disposeHandler: true)
+                {
+                    BaseAddress = _http.BaseAddress,
+                };
+                _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                break;
+        }
     }
 
     /// <summary>
@@ -47,12 +76,130 @@ internal sealed class ServiceNowClient : IServiceNowClient
     }
 
     /// <summary>
+    /// Sets Basic auth credentials on the HTTP client.
+    /// </summary>
+    public void SetBasicAuth(string userName, string password)
+    {
+        if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(password))
+            throw new ArgumentException("Username and password are required for Basic auth.");
+
+        var credentialBytes = Encoding.UTF8.GetBytes($"{userName}:{password}");
+        _http.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Basic", Convert.ToBase64String(credentialBytes));
+    }
+
+    /// <summary>
+    /// Acquires an OAuth2 access token using client credentials flow.
+    /// </summary>
+    private async Task EnsureOAuthTokenAsync(CancellationToken ct)
+    {
+        lock (_tokenLock)
+        {
+            if (_accessToken is not null && DateTimeOffset.UtcNow < _tokenExpiry.AddMinutes(-1))
+                return;
+        }
+
+        var tokenUrl = $"{_settings.InstanceUrl.TrimEnd('/')}/oauth_token.do";
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = _settings.ClientId,
+            ["client_secret"] = _settings.ClientSecret,
+        };
+
+        using var content = new FormUrlEncodedContent(form);
+        using var resp = await _http.PostAsync(tokenUrl, content, ct);
+        resp.EnsureSuccessStatusCode();
+
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(body);
+        _accessToken = doc.RootElement.GetProperty("access_token").GetString()
+            ?? throw new InvalidOperationException("OAuth response missing access_token.");
+
+        var expiresIn = doc.RootElement.TryGetProperty("expires_in", out var e)
+            ? e.GetInt32()
+            : 3600;
+        _tokenExpiry = DateTimeOffset.UtcNow.AddSeconds(expiresIn);
+
+        _http.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", _accessToken);
+    }
+
+    /// <summary>
+    /// Sends a GET request with auth fallback: try current auth, and on 401
+    /// attempt OAuth or Basic auth as configured.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendGetWithFallbackAsync(Uri url, CancellationToken ct)
+    {
+        using var resp = await _http.GetAsync(url, ct);
+        if (resp.IsSuccessStatusCode)
+            return resp;
+
+        // On 401, try fallback auth methods
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            if (_settings.AuthType == "Sso" || _settings.AuthType == "OAuth")
+            {
+                // Try OAuth fallback
+                if (!string.IsNullOrEmpty(_settings.ClientId) && !string.IsNullOrEmpty(_settings.ClientSecret))
+                {
+                    await EnsureOAuthTokenAsync(ct);
+                    return await _http.GetAsync(url, ct);
+                }
+            }
+
+            if (_settings.AuthType == "Sso" || _settings.AuthType == "Basic")
+            {
+                // Try Basic auth fallback
+                if (!string.IsNullOrEmpty(_settings.Username) && !string.IsNullOrEmpty(_settings.Password))
+                {
+                    SetBasicAuth(_settings.Username, _settings.Password);
+                    return await _http.GetAsync(url, ct);
+                }
+            }
+        }
+
+        return resp;
+    }
+
+    /// <summary>
+    /// Sends a POST request with auth fallback: try current auth, and on 401
+    /// attempt OAuth or Basic auth as configured.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendPostWithFallbackAsync(Uri url, HttpContent content, CancellationToken ct)
+    {
+        using var resp = await _http.PostAsync(url, content, ct);
+        if (resp.IsSuccessStatusCode)
+            return resp;
+
+        // On 401, try fallback auth methods
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            if (_settings.AuthType == "Sso" || _settings.AuthType == "OAuth")
+            {
+                if (!string.IsNullOrEmpty(_settings.ClientId) && !string.IsNullOrEmpty(_settings.ClientSecret))
+                {
+                    await EnsureOAuthTokenAsync(ct);
+                    return await _http.PostAsync(url, content, ct);
+                }
+            }
+
+            if (_settings.AuthType == "Sso" || _settings.AuthType == "Basic")
+            {
+                if (!string.IsNullOrEmpty(_settings.Username) && !string.IsNullOrEmpty(_settings.Password))
+                {
+                    SetBasicAuth(_settings.Username, _settings.Password);
+                    return await _http.PostAsync(url, content, ct);
+                }
+            }
+        }
+
+        return resp;
+    }
+
+    /// <summary>
     /// Creates a new ServiceNow incident ticket.
     /// </summary>
-    /// <param name="incident">The incident data to create.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>The created ServiceNow record.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="incident"/> is null.</exception>
     public async Task<ServiceNowRecord> CreateIncidentAsync(ServiceNowIncident incident, CancellationToken ct = default)
     {
         if (incident is null)
@@ -73,7 +220,7 @@ internal sealed class ServiceNowClient : IServiceNowClient
         var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-        using var resp = await _http.PostAsync(_settings.ApiBase, content, ct);
+        using var resp = await SendPostWithFallbackAsync(new Uri(_settings.ApiBase, UriKind.RelativeOrAbsolute), content, ct);
         resp.EnsureSuccessStatusCode();
 
         var body = await resp.Content.ReadAsStringAsync(ct);
@@ -109,7 +256,7 @@ internal sealed class ServiceNowClient : IServiceNowClient
         var url = $"{_settings.ApiBase}?sysparm_query={Uri.EscapeDataString(escapedQuery)}&sysparm_limit={limit}" +
                   $"&sysparm_fields=sys_id,number,short_description,state,priority,configuration_item,assigned_to,caller_id,opened_at";
 
-        using var resp = await _http.GetAsync(url, ct);
+        using var resp = await SendGetWithFallbackAsync(new Uri(url, UriKind.RelativeOrAbsolute), ct);
         resp.EnsureSuccessStatusCode();
 
         var body = await resp.Content.ReadAsStringAsync(ct);

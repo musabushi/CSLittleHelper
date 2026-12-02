@@ -76,8 +76,19 @@ internal sealed class ServiceNowSettings
 
     public string ApiVersion { get; set; } = "v2";
 
+    public string AuthType { get; set; } = "Sso"; // Sso | OAuth | Basic
+
     public bool UseSso { get; set; } = true;
+
     public string DefaultCallerDomain { get; set; } = "@scania.com";
+
+    // OAuth2 client credentials
+    public string ClientId { get; set; } = string.Empty;
+    public string ClientSecret { get; set; } = string.Empty;
+
+    // Basic auth
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
 
     public string ApiBase => $"{InstanceUrl.TrimEnd('/')}/api/now/table/{Table}";
 }

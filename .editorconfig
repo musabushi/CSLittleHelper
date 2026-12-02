@@ -1,0 +1,6 @@
+root = true
+
+[*.cs]
+# This codebase uses underscore-prefixed private fields and omits redundant this qualifiers.
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1309.severity = none

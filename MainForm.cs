@@ -3240,7 +3240,8 @@ internal sealed class MainForm : Form
             AddLayoutRow(layout, CreateSectionHeader(section.Title), null, 36, ref totalHeight);
             var fields = section.Fields.Select(name =>
                 (Name: name, Value: data.TryGetValue(name, out var value) ? value : "-")).ToList();
-            for (var i = 0; i < fields.Count;)
+            var i = 0;
+            while (i < fields.Count)
             {
                 var first = fields[i];
                 var firstIsLong = first.Value.Contains(Environment.NewLine, StringComparison.Ordinal);
@@ -3761,6 +3762,7 @@ internal sealed class MainForm : Form
         var page = 0;
         while (true)
         {
+            var nextPageRequested = false;
             await WithBusyAsync(async () =>
             {
                 var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(CurrentServer);
@@ -3777,12 +3779,16 @@ internal sealed class MainForm : Form
                 if (result == DialogResult.Retry && dialog.NextPage >= 0)
                 {
                     page = dialog.NextPage;
-                    return; // continue the while loop to fetch next page
+                    nextPageRequested = true;
+                    return;
                 }
 
                 _status.Text = "Group search closed.";
             });
-            break;
+            if (!nextPageRequested)
+            {
+                break;
+            }
         }
     }
 

@@ -43,7 +43,7 @@ internal sealed class MainForm : Form
     private readonly ModernButton _clear = new() { Text = "Clear" };
     private readonly ModernButton _prevPageButton = new() { Text = "← Prev", Enabled = false, Visible = false };
     private readonly ModernButton _nextPageButton = new() { Text = "Next →", Enabled = false, Visible = false };
-    private readonly Label _pageInfoLabel = new() { Text = "", AutoSize = true, ForeColor = Theme.TextMuted, Font = Theme.Small, Visible = false };
+    private readonly Label _pageInfoLabel = new() { Text = string.Empty, AutoSize = true, ForeColor = Theme.TextMuted, Font = Theme.Small, Visible = false };
     private readonly Label _status = new() { Text = "Ready" };
     private readonly Label _heroEyebrow = new() { Text = "DIRECTORY LOOKUP" };
     private readonly Label _heroTitle = new() { Text = "Look up a user or computer" };
@@ -137,7 +137,7 @@ internal sealed class MainForm : Form
     };
     private readonly ModernButton _queryClear = new()
     {
-        Text = "", Visible = false, Width = 28,
+        Text = string.Empty, Visible = false, Width = 28,
         Margin = new Padding(0), Padding = new Padding(0),
     };
     private readonly Label _statusDirectory = new() { Text = "GLOBAL" };
@@ -174,7 +174,7 @@ internal sealed class MainForm : Form
 
     private readonly AuditService _auditService;
     private readonly System.Windows.Forms.Timer _searchDebounceTimer = new();
-    private string _pendingSearchQuery = "";
+    private string _pendingSearchQuery = string.Empty;
     private SearchKind _pendingSearchKind = SearchKind.User;
     private int _searchPage = 0;
     private const int SearchPageSize = 50;
@@ -2573,7 +2573,7 @@ internal sealed class MainForm : Form
         }
 
         var arguments = PromptDialog.Show(this, "Install program",
-            "Enter installer command-line arguments (optional):") ?? "";
+            "Enter installer command-line arguments (optional):") ?? string.Empty;
 
         var target = _currentComputerDnsName;
         var answer = MessageBox.Show(this,
@@ -2986,7 +2986,7 @@ internal sealed class MainForm : Form
 
     private void UpdatePaginationUI(int totalResults, int currentPage)
     {
-        _pageInfoLabel.Text = totalResults == 0 ? "" : $"Page {currentPage + 1}";
+        _pageInfoLabel.Text = totalResults == 0 ? string.Empty : $"Page {currentPage + 1}";
         _prevPageButton.Enabled = currentPage > 0;
         _nextPageButton.Enabled = totalResults > 0;
         _prevPageButton.Visible = totalResults > 0;
@@ -3069,7 +3069,7 @@ internal sealed class MainForm : Form
                 ResetServices();
                 _currentComputer = data;
                 _currentComputerName = data.GetValueOrDefault("Computer name", selected.Name);
-                _currentComputerDnsName = data.GetValueOrDefault("DNS name", "");
+                _currentComputerDnsName = data.GetValueOrDefault("DNS name", string.Empty);
                 if (string.IsNullOrWhiteSpace(_currentComputerDnsName) || _currentComputerDnsName == "—")
                 {
                     _currentComputerDnsName = _currentComputerName;
@@ -3216,7 +3216,7 @@ internal sealed class MainForm : Form
     private static List<DirectoryAlert> GetAccountAlerts(IReadOnlyDictionary<string, string> data)
     {
         var alerts = new List<DirectoryAlert>();
-        string Value(string name) => data.TryGetValue(name, out var value) ? value.Trim() : "";
+        string Value(string name) => data.TryGetValue(name, out var value) ? value.Trim() : string.Empty;
         bool Is(string name, string expected) => Value(name).Equals(expected, StringComparison.OrdinalIgnoreCase);
 
         if (Is("Enabled", "No"))
@@ -3278,7 +3278,7 @@ internal sealed class MainForm : Form
     private static List<DirectoryAlert> GetComputerAlerts(IReadOnlyDictionary<string, string> data)
     {
         var alerts = new List<DirectoryAlert>();
-        string Value(string name) => data.TryGetValue(name, out var value) ? value.Trim() : "";
+        string Value(string name) => data.TryGetValue(name, out var value) ? value.Trim() : string.Empty;
 
         if (Value("Enabled").Equals("No", StringComparison.OrdinalIgnoreCase))
         {
@@ -3755,10 +3755,10 @@ internal sealed class MainForm : Form
                 "Migrated to Office 365", "Skype access", "Primus access", "Distribution lists",
             };
             var rows = fields.Select(field => new CompareRow(field, _currentUser.GetValueOrDefault(field, "—"), other.GetValueOrDefault(field, "—"))).ToList();
-            var firstGroups = _currentUser.GetValueOrDefault("DirectGroupsRaw", "").Split('|', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var secondGroups = other.GetValueOrDefault("DirectGroupsRaw", "").Split('|', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            rows.Add(new CompareRow("Groups only in current account", string.Join(Environment.NewLine, firstGroups.Except(secondGroups).OrderBy(x => x)), ""));
-            rows.Add(new CompareRow("Groups only in compared account", "", string.Join(Environment.NewLine, secondGroups.Except(firstGroups).OrderBy(x => x))));
+            var firstGroups = _currentUser.GetValueOrDefault("DirectGroupsRaw", string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var secondGroups = other.GetValueOrDefault("DirectGroupsRaw", string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            rows.Add(new CompareRow("Groups only in current account", string.Join(Environment.NewLine, firstGroups.Except(secondGroups).OrderBy(x => x)), string.Empty));
+            rows.Add(new CompareRow("Groups only in compared account", string.Empty, string.Join(Environment.NewLine, secondGroups.Except(firstGroups).OrderBy(x => x))));
             _compareGrid.Columns.Clear(); _compareGrid.Rows.Clear();
             _compareGrid.Columns.Add("field", "Field"); _compareGrid.Columns.Add("first", _currentUserChoice.Name);
             _compareGrid.Columns.Add("second", selected.Name); _compareGrid.Columns.Add("result", "Result");
@@ -4103,7 +4103,7 @@ internal sealed class MainForm : Form
 
     private static string FormatCaseFileField(string label, string value)
     {
-        var normalized = (value ?? "").Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd();
+        var normalized = (value ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd();
         if (normalized.Length == 0)
         {
             normalized = "—";

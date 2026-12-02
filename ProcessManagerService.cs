@@ -40,9 +40,9 @@ internal sealed class ProcessManagerService : IDisposable
                     return;
                 }
 
-                var filter = nameFilter?.Replace("'", "''") ?? "";
+                var filter = nameFilter?.Replace("'", "''") ?? string.Empty;
                 var whereClause = string.IsNullOrWhiteSpace(filter)
-                    ? ""
+                    ? string.Empty
                     : $" | Where-Object {{ $_.ProcessName -like '*{filter}*' }}";
 
                 var script = $@"
@@ -66,13 +66,13 @@ internal sealed class ProcessManagerService : IDisposable
                                 results.Add(new ProcessInfo
                                 {
                                     Id = elem.GetProperty("Id").GetInt32(),
-                                    ProcessName = elem.GetProperty("ProcessName").GetString() ?? "",
+                                    ProcessName = elem.GetProperty("ProcessName").GetString() ?? string.Empty,
                                     CPU = elem.GetProperty("CPU").GetDouble(),
                                     WorkingSet = elem.GetProperty("WS").GetInt64(),
                                     VirtualMemory = elem.GetProperty("VM").GetInt64(),
                                     StartTime = elem.GetProperty("StartTime").GetDateTime(),
                                     Responding = elem.GetProperty("Responding").GetBoolean(),
-                                    MainWindowTitle = elem.GetProperty("MainWindowTitle").GetString() ?? "",
+                                    MainWindowTitle = elem.GetProperty("MainWindowTitle").GetString() ?? string.Empty,
                                     SessionId = elem.GetProperty("SessionId").GetInt32(),
                                 });
                             }
@@ -83,13 +83,13 @@ internal sealed class ProcessManagerService : IDisposable
                             results.Add(new ProcessInfo
                             {
                                 Id = elem.GetProperty("Id").GetInt32(),
-                                ProcessName = elem.GetProperty("ProcessName").GetString() ?? "",
+                                ProcessName = elem.GetProperty("ProcessName").GetString() ?? string.Empty,
                                 CPU = elem.GetProperty("CPU").GetDouble(),
                                 WorkingSet = elem.GetProperty("WS").GetInt64(),
                                 VirtualMemory = elem.GetProperty("VM").GetInt64(),
                                 StartTime = elem.GetProperty("StartTime").GetDateTime(),
                                 Responding = elem.GetProperty("Responding").GetBoolean(),
-                                MainWindowTitle = elem.GetProperty("MainWindowTitle").GetString() ?? "",
+                                MainWindowTitle = elem.GetProperty("MainWindowTitle").GetString() ?? string.Empty,
                                 SessionId = elem.GetProperty("SessionId").GetInt32(),
                             });
                         }
@@ -174,8 +174,8 @@ internal sealed class ProcessManagerService : IDisposable
                 }
 
                 var safePath = filePath.Replace("'", "''");
-                var safeArgs = arguments?.Replace("'", "''") ?? "";
-                var verb = runAsAdmin ? " -Verb RunAs" : "";
+                var safeArgs = arguments?.Replace("'", "''") ?? string.Empty;
+                var verb = runAsAdmin ? " -Verb RunAs" : string.Empty;
 
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
@@ -303,13 +303,13 @@ internal sealed class ProcessManagerService : IDisposable
 internal sealed class ProcessInfo
 {
     public int Id { get; set; }
-    public string ProcessName { get; set; } = "";
+    public string ProcessName { get; set; } = string.Empty;
     public double CPU { get; set; }
     public long WorkingSet { get; set; }
     public long VirtualMemory { get; set; }
     public DateTime StartTime { get; set; }
     public bool Responding { get; set; }
-    public string MainWindowTitle { get; set; } = "";
+    public string MainWindowTitle { get; set; } = string.Empty;
     public int SessionId { get; set; }
 }
 
@@ -322,15 +322,15 @@ internal sealed class ProcessDetail
 
 internal sealed class ProcessModuleInfo
 {
-    public string ModuleName { get; set; } = "";
-    public string FileName { get; set; } = "";
-    public string FileVersion { get; set; } = "";
+    public string ModuleName { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string FileVersion { get; set; } = string.Empty;
 }
 
 internal sealed class ProcessThreadInfo
 {
     public int Id { get; set; }
     public DateTime StartTime { get; set; }
-    public string PriorityLevel { get; set; } = "";
-    public string ThreadState { get; set; } = "";
+    public string PriorityLevel { get; set; } = string.Empty;
+    public string ThreadState { get; set; } = string.Empty;
 }

@@ -64,15 +64,15 @@ internal sealed class UpdateComplianceService : IDisposable
                             {
                                 results.Add(new UpdateInfo
                                 {
-                                    Title = elem.GetProperty("Title").GetString() ?? "",
-                                    Description = elem.GetProperty("Description").GetString() ?? "",
+                                    Title = elem.GetProperty("Title").GetString() ?? string.Empty,
+                                    Description = elem.GetProperty("Description").GetString() ?? string.Empty,
                                     KBIDs = ParseStringArray(elem, "KBArticleIDs"),
-                                    SupportUrl = elem.GetProperty("SupportUrl").GetString() ?? "",
+                                    SupportUrl = elem.GetProperty("SupportUrl").GetString() ?? string.Empty,
                                     IsInstalled = elem.GetProperty("IsInstalled").GetBoolean(),
                                     IsDownloaded = elem.GetProperty("IsDownloaded").GetBoolean(),
                                     IsHidden = elem.GetProperty("IsHidden").GetBoolean(),
-                                    Severity = elem.GetProperty("MsrcSeverity").GetString() ?? "",
-                                    BulletinID = elem.GetProperty("MsrcBulletinID").GetString() ?? "",
+                                    Severity = elem.GetProperty("MsrcSeverity").GetString() ?? string.Empty,
+                                    BulletinID = elem.GetProperty("MsrcBulletinID").GetString() ?? string.Empty,
                                     Categories = ParseStringArray(elem, "Categories"),
                                     LastDeploymentChange = elem.GetProperty("LastDeploymentChangeTime").GetDateTime(),
                                 });
@@ -152,7 +152,7 @@ internal sealed class UpdateComplianceService : IDisposable
                             {
                                 results.Add(new DeploymentStatus
                                 {
-                                    UpdateID = elem.GetProperty("UpdateID").GetString() ?? "",
+                                    UpdateID = elem.GetProperty("UpdateID").GetString() ?? string.Empty,
                                     Status = elem.GetProperty("Status").GetInt32(),
                                     StatusText = GetStatusText(elem.GetProperty("Status").GetInt32()),
                                     LastEnforcementTime = elem.GetProperty("LastEnforcementTime").GetDateTime(),
@@ -215,11 +215,11 @@ internal sealed class UpdateComplianceService : IDisposable
                                 results.Add(new ScanHistoryEntry
                                 {
                                     Date = elem.GetProperty("Date").GetDateTime(),
-                                    Title = elem.GetProperty("Title").GetString() ?? "",
-                                    Description = elem.GetProperty("Description").GetString() ?? "",
+                                    Title = elem.GetProperty("Title").GetString() ?? string.Empty,
+                                    Description = elem.GetProperty("Description").GetString() ?? string.Empty,
                                     ResultCode = elem.GetProperty("ResultCode").GetInt32(),
                                     ResultText = GetResultText(elem.GetProperty("ResultCode").GetInt32()),
-                                    Operation = elem.GetProperty("Operation").GetString() ?? "",
+                                    Operation = elem.GetProperty("Operation").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -243,7 +243,7 @@ internal sealed class UpdateComplianceService : IDisposable
         {
             foreach (var elem2 in prop.EnumerateArray())
             {
-                list.Add(elem2.GetString() ?? "");
+                list.Add(elem2.GetString() ?? string.Empty);
             }
         }
         return list;
@@ -337,15 +337,15 @@ internal sealed class UpdateComplianceService : IDisposable
 
 internal sealed class UpdateInfo
 {
-    public string Title { get; set; } = "";
-    public string Description { get; set; } = "";
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public List<string> KBIDs { get; set; } = new();
-    public string SupportUrl { get; set; } = "";
+    public string SupportUrl { get; set; } = string.Empty;
     public bool IsInstalled { get; set; }
     public bool IsDownloaded { get; set; }
     public bool IsHidden { get; set; }
-    public string Severity { get; set; } = "";
-    public string BulletinID { get; set; } = "";
+    public string Severity { get; set; } = string.Empty;
+    public string BulletinID { get; set; } = string.Empty;
     public List<string> Categories { get; set; } = new();
     public DateTime LastDeploymentChange { get; set; }
     public bool IsCompliant => IsInstalled || IsHidden;
@@ -353,9 +353,9 @@ internal sealed class UpdateInfo
 
 internal sealed class DeploymentStatus
 {
-    public string UpdateID { get; set; } = "";
+    public string UpdateID { get; set; } = string.Empty;
     public int Status { get; set; }
-    public string StatusText { get; set; } = "";
+    public string StatusText { get; set; } = string.Empty;
     public DateTime? LastEnforcementTime { get; set; }
     public int ErrorCode { get; set; }
     public int HResult { get; set; }
@@ -364,9 +364,9 @@ internal sealed class DeploymentStatus
 internal sealed class ScanHistoryEntry
 {
     public DateTime Date { get; set; }
-    public string Title { get; set; } = "";
-    public string Description { get; set; } = "";
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public int ResultCode { get; set; }
-    public string ResultText { get; set; } = "";
-    public string Operation { get; set; } = "";
+    public string ResultText { get; set; } = string.Empty;
+    public string Operation { get; set; } = string.Empty;
 }

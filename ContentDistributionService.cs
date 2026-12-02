@@ -65,13 +65,13 @@ internal sealed class ContentDistributionService : IDisposable
                             {
                                 results.Add(new DpContentInfo
                                 {
-                                    PackageID = elem.GetProperty("PackageID").GetString() ?? "",
+                                    PackageID = elem.GetProperty("PackageID").GetString() ?? string.Empty,
                                     PackageType = elem.GetProperty("PackageType").GetInt32(),
                                     Version = elem.GetProperty("Version").GetInt32(),
                                     LastUpdateTime = elem.GetProperty("LastUpdateTime").GetDateTime(),
-                                    ContentHash = elem.GetProperty("ContentHash").GetString() ?? "",
+                                    ContentHash = elem.GetProperty("ContentHash").GetString() ?? string.Empty,
                                     Size = elem.GetProperty("Size").GetInt64(),
-                                    SourceSite = elem.GetProperty("SourceSite").GetString() ?? "",
+                                    SourceSite = elem.GetProperty("SourceSite").GetString() ?? string.Empty,
                                     DistributionPoints = ParseStringArray(elem, "DistributionPoints"),
                                 });
                             }
@@ -132,10 +132,10 @@ internal sealed class ContentDistributionService : IDisposable
                             {
                                 results.Add(new PackageDistributionStatus
                                 {
-                                    PackageID = elem.GetProperty("PackageID").GetString() ?? "",
+                                    PackageID = elem.GetProperty("PackageID").GetString() ?? string.Empty,
                                     PackageVersion = elem.GetProperty("PackageVersion").GetInt32(),
-                                    AdvertisementID = elem.GetProperty("AdvertisementID").GetString() ?? "",
-                                    AssignmentID = elem.GetProperty("AssignmentID").GetString() ?? "",
+                                    AdvertisementID = elem.GetProperty("AdvertisementID").GetString() ?? string.Empty,
+                                    AssignmentID = elem.GetProperty("AssignmentID").GetString() ?? string.Empty,
                                     Status = elem.GetProperty("Status").GetInt32(),
                                     StatusText = GetStatusText(elem.GetProperty("Status").GetInt32()),
                                     LastUpdateTime = elem.GetProperty("LastUpdateTime").GetDateTime(),
@@ -262,7 +262,7 @@ internal sealed class ContentDistributionService : IDisposable
         {
             foreach (var elem2 in prop.EnumerateArray())
             {
-                list.Add(elem2.GetString() ?? "");
+                list.Add(elem2.GetString() ?? string.Empty);
             }
         }
         return list;
@@ -339,24 +339,24 @@ internal sealed class ContentDistributionService : IDisposable
 
 internal sealed class DpContentInfo
 {
-    public string PackageID { get; set; } = "";
+    public string PackageID { get; set; } = string.Empty;
     public int PackageType { get; set; }
     public int Version { get; set; }
     public DateTime? LastUpdateTime { get; set; }
-    public string ContentHash { get; set; } = "";
+    public string ContentHash { get; set; } = string.Empty;
     public long Size { get; set; }
-    public string SourceSite { get; set; } = "";
+    public string SourceSite { get; set; } = string.Empty;
     public List<string> DistributionPoints { get; set; } = new();
 }
 
 internal sealed class PackageDistributionStatus
 {
-    public string PackageID { get; set; } = "";
+    public string PackageID { get; set; } = string.Empty;
     public int PackageVersion { get; set; }
-    public string AdvertisementID { get; set; } = "";
-    public string AssignmentID { get; set; } = "";
+    public string AdvertisementID { get; set; } = string.Empty;
+    public string AssignmentID { get; set; } = string.Empty;
     public int Status { get; set; }
-    public string StatusText { get; set; } = "";
+    public string StatusText { get; set; } = string.Empty;
     public DateTime? LastUpdateTime { get; set; }
     public int ErrorCode { get; set; }
 }

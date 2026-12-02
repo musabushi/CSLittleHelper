@@ -202,7 +202,7 @@ internal sealed class ProcessManagerPage : Panel
         }
 
         var pid = (int)(_grid.CurrentRow.Cells["Id"].Value ?? 0);
-        var name = _grid.CurrentRow.Cells["ProcessName"].Value?.ToString() ?? "";
+        var name = _grid.CurrentRow.Cells["ProcessName"].Value?.ToString() ?? string.Empty;
 
         var confirm = MessageBox.Show($"Kill process '{name}' (PID: {pid})?\nThis action cannot be undone.", "Confirm Kill Process", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (confirm != DialogResult.Yes)

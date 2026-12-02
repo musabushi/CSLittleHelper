@@ -25,7 +25,7 @@ internal sealed class ReportGeneratorPage : Panel
         BackColor = Theme.Surface, ForeColor = Theme.Text, Font = Theme.Mono, Margin = new Padding(0),
     };
     private readonly Label _statusLabel = new() { Text = "Select a view and format, then click Generate Report.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
-    private string _lastGeneratedContent = "";
+    private string _lastGeneratedContent = string.Empty;
     private string _lastGeneratedFormat = "HTML";
 
     public ReportGeneratorPage(Func<Dictionary<string, string>?> getReportData, Action<string> setStatus)
@@ -285,7 +285,7 @@ internal sealed class ReportGeneratorPage : Panel
     {
         if (string.IsNullOrEmpty(value))
         {
-            return "";
+            return string.Empty;
         }
 
         return value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r')
@@ -299,7 +299,7 @@ internal sealed class ReportGeneratorPage : Panel
             ? data
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                [view] = data.TryGetValue(view, out var value) ? value : "",
+                [view] = data.TryGetValue(view, out var value) ? value : string.Empty,
             };
         return System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }
@@ -308,7 +308,7 @@ internal sealed class ReportGeneratorPage : Panel
     {
         if (string.IsNullOrEmpty(value))
         {
-            return "";
+            return string.Empty;
         }
 
         return value

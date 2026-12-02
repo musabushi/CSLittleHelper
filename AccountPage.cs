@@ -190,7 +190,7 @@ internal sealed class AccountPage : Panel
         }
 
         var accountName = user.GetValueOrDefault("User ID", user.GetValueOrDefault("Name", "unknown"));
-        var dn = user.GetValueOrDefault("DistinguishedName", "");
+        var dn = user.GetValueOrDefault("DistinguishedName", string.Empty);
         var actionWord = enable ? "enable" : "disable";
 
         var confirm = MessageBox.Show(
@@ -250,7 +250,7 @@ internal sealed class AccountPage : Panel
         }
 
         var accountName = user.GetValueOrDefault("User ID", user.GetValueOrDefault("Name", "unknown"));
-        var dn = user.GetValueOrDefault("DistinguishedName", "");
+        var dn = user.GetValueOrDefault("DistinguishedName", string.Empty);
 
         var confirm = MessageBox.Show(
             this,
@@ -316,7 +316,7 @@ internal sealed class AccountPage : Panel
 
         var accountName = user.GetValueOrDefault("User ID", user.GetValueOrDefault("Name", "unknown"));
         var computerName = user.GetValueOrDefault("Computer", string.Empty);
-        var dn = user.GetValueOrDefault("DistinguishedName", "");
+        var dn = user.GetValueOrDefault("DistinguishedName", string.Empty);
 
         var confirm = MessageBox.Show(
             this,

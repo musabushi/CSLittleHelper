@@ -326,7 +326,7 @@ internal sealed class ServiceNowPage : Panel
             _ticketsGrid.Rows.Clear();
             foreach (var t in tickets)
             {
-                _ticketsGrid.Rows.Add(t.Number, t.ShortDescription, t.State, t.CallerId ?? "", t.OpenedAt ?? "");
+                _ticketsGrid.Rows.Add(t.Number, t.ShortDescription, t.State, t.CallerId ?? string.Empty, t.OpenedAt ?? string.Empty);
             }
 
             _ticketsStatusLabel.Text = tickets.Count == 0

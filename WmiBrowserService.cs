@@ -107,7 +107,7 @@ internal sealed class WmiBrowserService : IDisposable
     public async Task<List<string>> GetNamespacesAsync(CancellationToken cancellationToken = default)
     {
         var results = await QueryAsync("SELECT Name FROM __Namespace", cancellationToken);
-        return results.Select(r => r.GetValueOrDefault("Name")?.ToString() ?? "").Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
+        return results.Select(r => r.GetValueOrDefault("Name")?.ToString() ?? string.Empty).Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ internal sealed class WmiBrowserService : IDisposable
     {
         var safeNs = namespacePath.Replace("\\", "\\\\");
         var results = await QueryAsync($"SELECT __CLASS FROM meta_class WHERE __this ISA '__Class'", cancellationToken);
-        return results.Select(r => r.GetValueOrDefault("__CLASS")?.ToString() ?? "").Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
+        return results.Select(r => r.GetValueOrDefault("__CLASS")?.ToString() ?? string.Empty).Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
     }
 
     /// <summary>
@@ -136,7 +136,7 @@ internal sealed class WmiBrowserService : IDisposable
                 {
                     if (p is PSObject psProp)
                     {
-                        props.Add(psProp.Properties["Name"]?.Value?.ToString() ?? "");
+                        props.Add(psProp.Properties["Name"]?.Value?.ToString() ?? string.Empty);
                     }
                 }
             }

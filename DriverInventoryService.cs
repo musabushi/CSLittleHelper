@@ -53,7 +53,7 @@ internal sealed class DriverInventoryService : IDisposable
 
                 var whereClause = whereClauses.Count > 0
                     ? $" | Where-Object {{ {string.Join(" -and ", whereClauses)} }}"
-                    : "";
+                    : string.Empty;
 
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
@@ -75,15 +75,15 @@ internal sealed class DriverInventoryService : IDisposable
                             {
                                 results.Add(new DriverInfo
                                 {
-                                    DeviceName = elem.GetProperty("DeviceName").GetString() ?? "",
-                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? "",
-                                    DriverVersion = elem.GetProperty("DriverVersion").GetString() ?? "",
-                                    DriverDate = elem.GetProperty("DriverDate").GetString() ?? "",
-                                    Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? "",
-                                    ProviderName = elem.GetProperty("ProviderName").GetString() ?? "",
-                                    InfName = elem.GetProperty("InfName").GetString() ?? "",
+                                    DeviceName = elem.GetProperty("DeviceName").GetString() ?? string.Empty,
+                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? string.Empty,
+                                    DriverVersion = elem.GetProperty("DriverVersion").GetString() ?? string.Empty,
+                                    DriverDate = elem.GetProperty("DriverDate").GetString() ?? string.Empty,
+                                    Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? string.Empty,
+                                    ProviderName = elem.GetProperty("ProviderName").GetString() ?? string.Empty,
+                                    InfName = elem.GetProperty("InfName").GetString() ?? string.Empty,
                                     IsSigned = elem.GetProperty("IsSigned").GetBoolean(),
-                                    Signer = elem.GetProperty("Signer").GetString() ?? "",
+                                    Signer = elem.GetProperty("Signer").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -138,14 +138,14 @@ internal sealed class DriverInventoryService : IDisposable
                             {
                                 results.Add(new DeviceProblemInfo
                                 {
-                                    Name = elem.GetProperty("Name").GetString() ?? "",
-                                    DeviceID = elem.GetProperty("DeviceID").GetString() ?? "",
+                                    Name = elem.GetProperty("Name").GetString() ?? string.Empty,
+                                    DeviceID = elem.GetProperty("DeviceID").GetString() ?? string.Empty,
                                     ErrorCode = elem.GetProperty("ConfigManagerErrorCode").GetInt32(),
                                     ErrorDescription = GetErrorDescription(elem.GetProperty("ConfigManagerErrorCode").GetInt32()),
-                                    Status = elem.GetProperty("Status").GetString() ?? "",
-                                    Description = elem.GetProperty("Description").GetString() ?? "",
-                                    Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? "",
-                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? "",
+                                    Status = elem.GetProperty("Status").GetString() ?? string.Empty,
+                                    Description = elem.GetProperty("Description").GetString() ?? string.Empty,
+                                    Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? string.Empty,
+                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -200,15 +200,15 @@ internal sealed class DriverInventoryService : IDisposable
                             {
                                 results.Add(new DeviceInfo
                                 {
-                                    Name = elem.GetProperty("Name").GetString() ?? "",
-                                    DeviceID = elem.GetProperty("DeviceID").GetString() ?? "",
+                                    Name = elem.GetProperty("Name").GetString() ?? string.Empty,
+                                    DeviceID = elem.GetProperty("DeviceID").GetString() ?? string.Empty,
                                     ErrorCode = elem.GetProperty("ConfigManagerErrorCode").GetInt32(),
-                                    Status = elem.GetProperty("Status").GetString() ?? "",
-                                    Description = elem.GetProperty("Description").GetString() ?? "",
-                                    Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? "",
-                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? "",
+                                    Status = elem.GetProperty("Status").GetString() ?? string.Empty,
+                                    Description = elem.GetProperty("Description").GetString() ?? string.Empty,
+                                    Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? string.Empty,
+                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? string.Empty,
                                     Present = elem.GetProperty("Present").GetBoolean(),
-                                    Service = elem.GetProperty("Service").GetString() ?? "",
+                                    Service = elem.GetProperty("Service").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -333,38 +333,38 @@ internal sealed class DriverInventoryService : IDisposable
 
 internal sealed class DriverInfo
 {
-    public string DeviceName { get; set; } = "";
-    public string ClassGuid { get; set; } = "";
-    public string DriverVersion { get; set; } = "";
-    public string DriverDate { get; set; } = "";
-    public string Manufacturer { get; set; } = "";
-    public string ProviderName { get; set; } = "";
-    public string InfName { get; set; } = "";
+    public string DeviceName { get; set; } = string.Empty;
+    public string ClassGuid { get; set; } = string.Empty;
+    public string DriverVersion { get; set; } = string.Empty;
+    public string DriverDate { get; set; } = string.Empty;
+    public string Manufacturer { get; set; } = string.Empty;
+    public string ProviderName { get; set; } = string.Empty;
+    public string InfName { get; set; } = string.Empty;
     public bool IsSigned { get; set; }
-    public string Signer { get; set; } = "";
+    public string Signer { get; set; } = string.Empty;
 }
 
 internal sealed class DeviceProblemInfo
 {
-    public string Name { get; set; } = "";
-    public string DeviceID { get; set; } = "";
+    public string Name { get; set; } = string.Empty;
+    public string DeviceID { get; set; } = string.Empty;
     public int ErrorCode { get; set; }
-    public string ErrorDescription { get; set; } = "";
-    public string Status { get; set; } = "";
-    public string Description { get; set; } = "";
-    public string Manufacturer { get; set; } = "";
-    public string ClassGuid { get; set; } = "";
+    public string ErrorDescription { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Manufacturer { get; set; } = string.Empty;
+    public string ClassGuid { get; set; } = string.Empty;
 }
 
 internal sealed class DeviceInfo
 {
-    public string Name { get; set; } = "";
-    public string DeviceID { get; set; } = "";
+    public string Name { get; set; } = string.Empty;
+    public string DeviceID { get; set; } = string.Empty;
     public int ErrorCode { get; set; }
-    public string Status { get; set; } = "";
-    public string Description { get; set; } = "";
-    public string Manufacturer { get; set; } = "";
-    public string ClassGuid { get; set; } = "";
+    public string Status { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Manufacturer { get; set; } = string.Empty;
+    public string ClassGuid { get; set; } = string.Empty;
     public bool Present { get; set; }
-    public string Service { get; set; } = "";
+    public string Service { get; set; } = string.Empty;
 }

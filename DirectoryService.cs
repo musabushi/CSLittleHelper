@@ -33,7 +33,7 @@ internal sealed class DirectoryService(string server)
             ["displayName", "sAMAccountName", "mail", "distinguishedName"], MaxSearchResults)
             .Skip(skip).Take(take)
             .Select(x => new DirectoryChoice(First(x, "displayName", First(x, "sAMAccountName", "Unknown")),
-                First(x, "sAMAccountName", ""), First(x, "mail", ""), First(x, "distinguishedName", "")))
+                First(x, "sAMAccountName", string.Empty), First(x, "mail", string.Empty), First(x, "distinguishedName", string.Empty)))
             .ToList();
     }
 
@@ -43,9 +43,9 @@ internal sealed class DirectoryService(string server)
         return Search($"(&(objectCategory=computer)(|(name=*{q}*)(sAMAccountName=*{q}*)(dNSHostName=*{q}*)(description=*{q}*)))",
             ["name", "sAMAccountName", "dNSHostName", "operatingSystem", "distinguishedName"], MaxSearchResults)
             .Skip(skip).Take(take)
-            .Select(x => new DirectoryChoice(First(x, "name", "Unknown"), First(x, "sAMAccountName", ""),
-                string.Join(" | ", new[] { First(x, "dNSHostName", ""), First(x, "operatingSystem", "") }.Where(s => s.Length > 0)),
-                First(x, "distinguishedName", "")))
+            .Select(x => new DirectoryChoice(First(x, "name", "Unknown"), First(x, "sAMAccountName", string.Empty),
+                string.Join(" | ", new[] { First(x, "dNSHostName", string.Empty), First(x, "operatingSystem", string.Empty) }.Where(s => s.Length > 0)),
+                First(x, "distinguishedName", string.Empty)))
             .ToList();
     }
 
@@ -61,17 +61,17 @@ internal sealed class DirectoryService(string server)
         Add("Telephone", "telephoneNumber"); Add("Mobile", "mobile"); Add("Title", "title");
         Add("Department", "department"); Add("Company", "company"); Add("Cost centre", "departmentNumber");
         Add("Building", "physicalDeliveryOfficeName"); Add("City", "l"); Add("Country", "co");
-        Add("Enabled", "", IsEnabled(row) ? "Yes" : "No");
-        Add("Account locked", "", IsLocked(row) ? "Yes" : "No");
-        Add("Password never expires", "", HasFlag(row, 0x10000) ? "Yes" : "No");
-        Add("Password expired", "", HasComputedFlag(row, 0x800000) ? "Yes" : "No");
-        Add("Password last set", "", FileTime(row, "pwdLastSet"));
-        Add("Password expires", "", PasswordExpiry(row));
-        Add("Created", "", DateValue(row, "whenCreated")); Add("Last modified", "", DateValue(row, "whenChanged"));
-        Add("Account expires", "", AccountExpiry(row)); Add("Last sign-in", "", FileTime(row, "lastLogonTimestamp"));
-        Add("Last bad password attempt", "", FileTime(row, "lastBadPasswordTime"));
-        Add("Manager", "", ManagerName(First(row, "manager", "")));
-        Add("Allowed logon computers", "", Multi(row, "logonWorkstations", "All computers"));
+        Add("Enabled", string.Empty, IsEnabled(row) ? "Yes" : "No");
+        Add("Account locked", string.Empty, IsLocked(row) ? "Yes" : "No");
+        Add("Password never expires", string.Empty, HasFlag(row, 0x10000) ? "Yes" : "No");
+        Add("Password expired", string.Empty, HasComputedFlag(row, 0x800000) ? "Yes" : "No");
+        Add("Password last set", string.Empty, FileTime(row, "pwdLastSet"));
+        Add("Password expires", string.Empty, PasswordExpiry(row));
+        Add("Created", string.Empty, DateValue(row, "whenCreated")); Add("Last modified", string.Empty, DateValue(row, "whenChanged"));
+        Add("Account expires", string.Empty, AccountExpiry(row)); Add("Last sign-in", string.Empty, FileTime(row, "lastLogonTimestamp"));
+        Add("Last bad password attempt", string.Empty, FileTime(row, "lastBadPasswordTime"));
+        Add("Manager", string.Empty, ManagerName(First(row, "manager", string.Empty)));
+        Add("Allowed logon computers", string.Empty, Multi(row, "logonWorkstations", "All computers"));
         Add("Home drive", "homeDrive"); Add("Home directory", "homeDirectory"); Add("Logon script", "scriptPath");
 
         var groups = Multi(row, "memberOf").Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
@@ -80,11 +80,11 @@ internal sealed class DirectoryService(string server)
         values["DirectGroupsRaw"] = string.Join("|", groups);
         Add("Employment type", "employeeType");
 
-        var dn = First(row, "distinguishedName", "");
+        var dn = First(row, "distinguishedName", string.Empty);
         if (dn.Length > 0)
         {
             var managed = Search($"(&(objectCategory=computer)(managedBy={Escape(dn)}))", ["name"], 200)
-                .Select(x => First(x, "name", "")).Where(x => x.Length > 0).OrderBy(x => x).ToList();
+                .Select(x => First(x, "name", string.Empty)).Where(x => x.Length > 0).OrderBy(x => x).ToList();
             values["Managed computers"] = managed.Count == 0 ? "—" : string.Join(Environment.NewLine, managed);
         }
 
@@ -100,7 +100,7 @@ internal sealed class DirectoryService(string server)
         values["Mobile WLAN"] = YesNoAny(groupDns, "^CN=WLAN_Access_Mobile,");
         values["VW Access"] = YesNoAny(groupDns, "^CN=EntNe_Netmgmt_VWAccess,");
         values["Proxy Deny"] = YesNoAny(groupDns, @"^CN=(ProxyDeny\w{1,2}|\w{1,6}ProxyDeny),");
-        values["Migrated to Office 365"] = First(row, "targetAddress", "").EndsWith("mail.onmicrosoft.com", StringComparison.OrdinalIgnoreCase) ? "Yes" : "No";
+        values["Migrated to Office 365"] = First(row, "targetAddress", string.Empty).EndsWith("mail.onmicrosoft.com", StringComparison.OrdinalIgnoreCase) ? "Yes" : "No";
         values["Skype access"] = YesNoAny(groupDns, "^CN=Lync Group Chat Members,");
         values["Primus access"] = YesNoAny(groupDns, "^CN=Primus_PRD_UserAccess,");
         values["Primus desktop"] = YesNoAny(groupDns, "^CN=PrimusUsr_App_Desktop,");
@@ -115,7 +115,7 @@ internal sealed class DirectoryService(string server)
         values["REFLEX"] = JoinDnMatches(groupDns, "^CN=SGI");
         values["SAIL"] = JoinDnMatches(groupDns, "^CN=NE_ORG_SAIL");
         values["SAIL2"] = JoinDnMatches(groupDns, "^CN=SAIL_");
-        var mappings = First(row, "msExchExtensionAttribute20", "").Split(';');
+        var mappings = First(row, "msExchExtensionAttribute20", string.Empty).Split(';');
         values["Global User"] = MappingAt(mappings, 0); values["Global Admin"] = MappingAt(mappings, 1);
         values["XDS User"] = MappingAt(mappings, 2); values["XDS Admin"] = MappingAt(mappings, 3);
         values["VW"] = MappingAt(mappings, 4);
@@ -130,17 +130,17 @@ internal sealed class DirectoryService(string server)
         {
             var account = DnName(mailboxGroup)["EntEx_Mail_".Length..];
             var mailboxUser = FindOne($"(&(objectCategory=person)(objectClass=user)(sAMAccountName={Escape(account)}))", ["mail"]);
-            mailboxes.Add($"{account} - {FirstOrDefault(mailboxUser, "mail", "")}".TrimEnd(' ', '-'));
+            mailboxes.Add($"{account} - {FirstOrDefault(mailboxUser, "mail", string.Empty)}".TrimEnd(' ', '-'));
         }
         values["Group mailbox access"] = mailboxes.Count == 0 ? "No group mailbox access found" : string.Join(Environment.NewLine, mailboxes);
 
-        var claAccount = First(row, "sAMAccountName", "");
+        var claAccount = First(row, "sAMAccountName", string.Empty);
         var claUser = claAccount.Length == 0 ? null : FindOne($"(&(objectCategory=person)(objectClass=user)(sAMAccountName=CLA{Escape(claAccount)}))", ["distinguishedName"]);
         if (claUser is not null)
         {
-            var claDn = First(claUser, "distinguishedName", "");
+            var claDn = First(claUser, "distinguishedName", string.Empty);
             var claGroups = Search($"(&(objectCategory=group)(member={Escape(claDn)})(sAMAccountName=CLA_*))", ["sAMAccountName"], 200)
-                .Select(x => First(x, "sAMAccountName", "").Replace("CLA_", "", StringComparison.OrdinalIgnoreCase))
+                .Select(x => First(x, "sAMAccountName", string.Empty).Replace("CLA_", string.Empty, StringComparison.OrdinalIgnoreCase))
                 .Where(x => x.Length > 0).OrderBy(x => x).ToList();
             values["CLA-related nodes"] = claGroups.Count == 0 ? "No CLA nodes found" : string.Join(Environment.NewLine, claGroups);
         }
@@ -160,7 +160,7 @@ internal sealed class DirectoryService(string server)
             ["DNS name"] = First(row, "dNSHostName", "—"), ["Description"] = First(row, "description", "—"),
             ["Operating system"] = First(row, "operatingSystem", "—"),
             ["OS version"] = First(row, "operatingSystemVersion", "—"),
-            ["Enabled"] = IsEnabled(row) ? "Yes" : "No", ["Managed by"] = ManagerName(First(row, "managedBy", "")),
+            ["Enabled"] = IsEnabled(row) ? "Yes" : "No", ["Managed by"] = ManagerName(First(row, "managedBy", string.Empty)),
             ["Last sign-in"] = FileTime(row, "lastLogonTimestamp"), ["Created"] = DateValue(row, "whenCreated"),
             ["Modified"] = DateValue(row, "whenChanged"),
             ["Direct groups"] = string.Join(Environment.NewLine, Multi(row, "memberOf").Split(Environment.NewLine,
@@ -176,7 +176,7 @@ internal sealed class DirectoryService(string server)
             ["name", "sAMAccountName", "displayName", "description", "distinguishedName"], MaxSearchResults)
             .Skip(skip).Take(take)
             .Select(x => new DirectoryChoice(First(x, "displayName", First(x, "name", "Unknown")),
-                First(x, "sAMAccountName", ""), First(x, "description", ""), First(x, "distinguishedName", "")))
+                First(x, "sAMAccountName", string.Empty), First(x, "description", string.Empty), First(x, "distinguishedName", string.Empty)))
             .ToList();
     }
 
@@ -216,7 +216,7 @@ internal sealed class DirectoryService(string server)
                 break;
             }
 
-            var members = ranged.Properties[returnedName].Cast<object>().Select(x => x.ToString() ?? "").ToList();
+            var members = ranged.Properties[returnedName].Cast<object>().Select(x => x.ToString() ?? string.Empty).ToList();
             foreach (var memberDn in members)
             {
                 var row = FindOne($"(distinguishedName={Escape(memberDn)})", ["name", "sAMAccountName", "objectClass"]);
@@ -229,7 +229,7 @@ internal sealed class DirectoryService(string server)
                 var type = classes.Contains("computer", StringComparison.OrdinalIgnoreCase) ? "Computer" :
                     classes.Contains("group", StringComparison.OrdinalIgnoreCase) ? "Group" : "User";
                 result.Add(new DirectoryChoice(First(row, "name", DnName(memberDn)),
-                    First(row, "sAMAccountName", ""), type, memberDn));
+                    First(row, "sAMAccountName", string.Empty), type, memberDn));
             }
             if (returnedName.EndsWith("-*", StringComparison.Ordinal))
             {
@@ -301,7 +301,7 @@ internal sealed class DirectoryService(string server)
         }
 
         var row = FindOne($"(distinguishedName={Escape(dn)})", ["sAMAccountName", "displayName"]);
-        return row is null ? DnName(dn) : $"{First(row, "sAMAccountName", "")} - {First(row, "displayName", DnName(dn))}";
+        return row is null ? DnName(dn) : $"{First(row, "sAMAccountName", string.Empty)} - {First(row, "displayName", DnName(dn))}";
     }
 
     internal static string JoinDnMatches(IEnumerable<string> dns, string pattern) =>
@@ -334,11 +334,11 @@ internal sealed class DirectoryService(string server)
     {
         if (!row.Properties.Contains(property) || row.Properties[property].Count == 0)
         {
-            return fallback ?? "";
+            return fallback ?? string.Empty;
         }
 
         return string.Join(Environment.NewLine, row.Properties[property].Cast<object>()
-            .Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? ""));
+            .Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? string.Empty));
     }
 
     internal static bool HasFlag(SearchResult row, int flag) =>
@@ -369,7 +369,7 @@ internal sealed class DirectoryService(string server)
 
     internal static string DateValue(SearchResult row, string property)
     {
-        var value = First(row, property, "");
+        var value = First(row, property, string.Empty);
         return FormatDateValue(value);
     }
 

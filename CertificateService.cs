@@ -65,14 +65,14 @@ internal sealed class CertificateService : IDisposable
                             {
                                 results.Add(new CertificateInfo
                                 {
-                                    Subject = elem.GetProperty("Subject").GetString() ?? "",
-                                    Issuer = elem.GetProperty("Issuer").GetString() ?? "",
-                                    Thumbprint = elem.GetProperty("Thumbprint").GetString() ?? "",
+                                    Subject = elem.GetProperty("Subject").GetString() ?? string.Empty,
+                                    Issuer = elem.GetProperty("Issuer").GetString() ?? string.Empty,
+                                    Thumbprint = elem.GetProperty("Thumbprint").GetString() ?? string.Empty,
                                     NotBefore = elem.GetProperty("NotBefore").GetDateTime(),
                                     NotAfter = elem.GetProperty("NotAfter").GetDateTime(),
-                                    SerialNumber = elem.GetProperty("SerialNumber").GetString() ?? "",
+                                    SerialNumber = elem.GetProperty("SerialNumber").GetString() ?? string.Empty,
                                     HasPrivateKey = elem.GetProperty("HasPrivateKey").GetBoolean(),
-                                    FriendlyName = elem.GetProperty("FriendlyName").GetString() ?? "",
+                                    FriendlyName = elem.GetProperty("FriendlyName").GetString() ?? string.Empty,
                                     DnsNames = ParseDnsNames(elem),
                                 });
                             }
@@ -99,7 +99,7 @@ internal sealed class CertificateService : IDisposable
             {
                 if (dns.TryGetProperty("Unicode", out var unicode))
                 {
-                    list.Add(unicode.GetString() ?? "");
+                    list.Add(unicode.GetString() ?? string.Empty);
                 }
             }
         }
@@ -143,7 +143,7 @@ internal sealed class CertificateService : IDisposable
                 EnsureRunspace();
                 if (_runspace is null || _powerShell is null)
                 {
-                    return "";
+                    return string.Empty;
                 }
 
                 var safeThumb = thumbprint.Replace("'", "''");
@@ -173,7 +173,7 @@ internal sealed class CertificateService : IDisposable
                         return b64;
                     }
                 }
-                return "";
+                return string.Empty;
             }, ct);
         }
         catch (OperationCanceledException) { throw; }
@@ -339,14 +339,14 @@ internal sealed class CertificateService : IDisposable
 
 internal sealed class CertificateInfo
 {
-    public string Subject { get; set; } = "";
-    public string Issuer { get; set; } = "";
-    public string Thumbprint { get; set; } = "";
+    public string Subject { get; set; } = string.Empty;
+    public string Issuer { get; set; } = string.Empty;
+    public string Thumbprint { get; set; } = string.Empty;
     public DateTime NotBefore { get; set; }
     public DateTime NotAfter { get; set; }
-    public string SerialNumber { get; set; } = "";
+    public string SerialNumber { get; set; } = string.Empty;
     public bool HasPrivateKey { get; set; }
-    public string FriendlyName { get; set; } = "";
+    public string FriendlyName { get; set; } = string.Empty;
     public List<string> DnsNames { get; set; } = new();
     public int DaysUntilExpiry => (int)(NotAfter - DateTime.UtcNow).TotalDays;
     public bool IsExpired => NotAfter < DateTime.UtcNow;

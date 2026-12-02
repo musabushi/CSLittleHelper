@@ -238,7 +238,7 @@ internal sealed class EventLogPage : Panel
                     continue;
                 }
 
-                var values = row.Cells.Cast<DataGridViewCell>().Select(c => EscapeCsv(c.Value?.ToString() ?? ""));
+                var values = row.Cells.Cast<DataGridViewCell>().Select(c => EscapeCsv(c.Value?.ToString() ?? string.Empty));
                 sb.AppendLine(string.Join(",", values));
             }
 

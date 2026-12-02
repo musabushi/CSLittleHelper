@@ -20,7 +20,7 @@ internal sealed class FileBrowserPage : Panel
     private readonly ModernButton _refreshButton = new() { Text = "Refresh", Glyph = "\uE72C", Width = 90, Height = Theme.ButtonHeight };
     private readonly BufferedGrid _grid = new();
     private readonly Label _statusLabel = new() { Text = "Enter a path and click Browse.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
-    private string _currentPath = "";
+    private string _currentPath = string.Empty;
     private CancellationTokenSource? _cts;
 
     public FileBrowserPage(Func<RemoteFileSystemService?> getService, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> initializeServices)
@@ -135,7 +135,7 @@ internal sealed class FileBrowserPage : Panel
             _grid.Rows.Clear();
             foreach (var item in items.OrderBy(i => i.IsDirectory ? 0 : 1).ThenBy(i => i.Name))
             {
-                var sizeText = item.IsDirectory ? "" : FormatSize(item.Length);
+                var sizeText = item.IsDirectory ? string.Empty : FormatSize(item.Length);
                 var rowIndex = _grid.Rows.Add(item.Name, item.IsDirectory ? "Folder" : "File", sizeText, item.LastWriteTime.ToString("yyyy-MM-dd HH:mm"), item.Attributes);
                 if (item.IsDirectory)
                 {

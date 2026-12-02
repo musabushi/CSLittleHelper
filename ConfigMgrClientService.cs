@@ -321,7 +321,7 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogTailScript,
             logName, Math.Clamp(lines, 25, 5000), problemsOnly);
         return output
-            .Select(item => Convert.ToString(item.BaseObject) ?? "")
+            .Select(item => Convert.ToString(item.BaseObject) ?? string.Empty)
             .Where(line => line.Length > 0)
             .Select(FormatClientLogLine)
             .ToList();
@@ -759,7 +759,7 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     }
 
     private static string ReadOutputString(PSObject source, string propertyName) =>
-        Convert.ToString(source.Properties[propertyName]?.Value)?.Trim() ?? "";
+        Convert.ToString(source.Properties[propertyName]?.Value)?.Trim() ?? string.Empty;
 
     private WSManConnectionInfo CreatePowerShellConnectionInfo(string computerName, SecureString? password)
     {

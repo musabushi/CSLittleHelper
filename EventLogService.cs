@@ -50,10 +50,10 @@ internal sealed class EventLogService : IDisposable
                         results.Add(new EventLogEntry
                         {
                             TimeCreated = psObj.Properties["TimeCreated"]?.Value as DateTime? ?? DateTime.MinValue,
-                            Level = psObj.Properties["LevelDisplayName"]?.Value?.ToString() ?? "",
-                            Source = psObj.Properties["ProviderName"]?.Value?.ToString() ?? "",
+                            Level = psObj.Properties["LevelDisplayName"]?.Value?.ToString() ?? string.Empty,
+                            Source = psObj.Properties["ProviderName"]?.Value?.ToString() ?? string.Empty,
                             EventId = (int)(psObj.Properties["Id"]?.Value ?? 0),
-                            Message = psObj.Properties["Message"]?.Value?.ToString() ?? "",
+                            Message = psObj.Properties["Message"]?.Value?.ToString() ?? string.Empty,
                             MachineName = psObj.Properties["MachineName"]?.Value?.ToString() ?? _computerName,
                         });
                     }
@@ -194,9 +194,9 @@ internal sealed class EventLogService : IDisposable
 internal sealed class EventLogEntry
 {
     public DateTime TimeCreated { get; set; }
-    public string Level { get; set; } = "";
-    public string Source { get; set; } = "";
+    public string Level { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
     public int EventId { get; set; }
-    public string Message { get; set; } = "";
-    public string MachineName { get; set; } = "";
+    public string Message { get; set; } = string.Empty;
+    public string MachineName { get; set; } = string.Empty;
 }

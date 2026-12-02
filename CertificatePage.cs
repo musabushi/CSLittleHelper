@@ -251,7 +251,7 @@ internal sealed class CertificatePage : Panel
             return;
         }
 
-        var thumbprint = _grid.CurrentRow.Cells["Thumbprint"].Value?.ToString() ?? "";
+        var thumbprint = _grid.CurrentRow.Cells["Thumbprint"].Value?.ToString() ?? string.Empty;
         if (string.IsNullOrEmpty(thumbprint))
         {
             _setStatus("No thumbprint available for selected certificate.");

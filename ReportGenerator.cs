@@ -24,7 +24,7 @@ internal static class ReportGenerator
                 sb.AppendLine(string.Join(",", columns.Select(c =>
                 {
                     var prop = Array.Find(props, p => p.Name.Equals(c, StringComparison.OrdinalIgnoreCase));
-                    return prop != null ? EscapeCsv(prop.GetValue(item)?.ToString() ?? "") : "";
+                    return prop != null ? EscapeCsv(prop.GetValue(item)?.ToString() ?? string.Empty) : string.Empty;
                 })));
             }
         }
@@ -33,7 +33,7 @@ internal static class ReportGenerator
             sb.AppendLine(string.Join(",", props.Select(p => EscapeCsv(p.Name))));
             foreach (var item in data)
             {
-                sb.AppendLine(string.Join(",", props.Select(p => EscapeCsv(p.GetValue(item)?.ToString() ?? ""))));
+                sb.AppendLine(string.Join(",", props.Select(p => EscapeCsv(p.GetValue(item)?.ToString() ?? string.Empty))));
             }
         }
         return sb.ToString();
@@ -87,7 +87,7 @@ internal static class ReportGenerator
             sb.AppendLine("<tr>");
             foreach (var prop in displayProps)
             {
-                var value = prop.GetValue(item)?.ToString() ?? "";
+                var value = prop.GetValue(item)?.ToString() ?? string.Empty;
                 sb.AppendLine($"<td>{EscapeHtml(value)}</td>");
             }
             sb.AppendLine("</tr>");
@@ -128,7 +128,7 @@ internal static class ReportGenerator
     {
         if (string.IsNullOrEmpty(value))
         {
-            return "";
+            return string.Empty;
         }
 
         var needsQuotes = value.Contains(",") || value.Contains("\"") || value.Contains("\n") || value.Contains("\r");
@@ -140,7 +140,7 @@ internal static class ReportGenerator
     {
         if (string.IsNullOrEmpty(value))
         {
-            return "";
+            return string.Empty;
         }
 
         return value

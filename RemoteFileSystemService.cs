@@ -67,11 +67,11 @@ internal sealed class RemoteFileSystemService : IDisposable
                             {
                                 results.Add(new RemoteFileInfo
                                 {
-                                    Name = elem.GetProperty("Name").GetString() ?? "",
-                                    FullName = elem.GetProperty("FullName").GetString() ?? "",
+                                    Name = elem.GetProperty("Name").GetString() ?? string.Empty,
+                                    FullName = elem.GetProperty("FullName").GetString() ?? string.Empty,
                                     LastWriteTime = elem.GetProperty("LastWriteTime").GetDateTime(),
                                     Length = elem.GetProperty("Length").GetInt64(),
-                                    Attributes = elem.GetProperty("Attributes").GetString() ?? "",
+                                    Attributes = elem.GetProperty("Attributes").GetString() ?? string.Empty,
                                     IsDirectory = elem.GetProperty("PSIsContainer").GetBoolean(),
                                 });
                             }
@@ -80,11 +80,11 @@ internal sealed class RemoteFileSystemService : IDisposable
                         {
                             results.Add(new RemoteFileInfo
                             {
-                                Name = doc.RootElement.GetProperty("Name").GetString() ?? "",
-                                FullName = doc.RootElement.GetProperty("FullName").GetString() ?? "",
+                                Name = doc.RootElement.GetProperty("Name").GetString() ?? string.Empty,
+                                FullName = doc.RootElement.GetProperty("FullName").GetString() ?? string.Empty,
                                 LastWriteTime = doc.RootElement.GetProperty("LastWriteTime").GetDateTime(),
                                 Length = doc.RootElement.GetProperty("Length").GetInt64(),
-                                Attributes = doc.RootElement.GetProperty("Attributes").GetString() ?? "",
+                                Attributes = doc.RootElement.GetProperty("Attributes").GetString() ?? string.Empty,
                                 IsDirectory = doc.RootElement.GetProperty("PSIsContainer").GetBoolean(),
                             });
                         }
@@ -114,7 +114,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                 EnsureRunspace();
                 if (_runspace is null || _powerShell is null)
                 {
-                    return "";
+                    return string.Empty;
                 }
 
                 var safePath = path.Replace("'", "''");
@@ -158,7 +158,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                 EnsureRunspace();
                 if (_runspace is null || _powerShell is null)
                 {
-                    return "";
+                    return string.Empty;
                 }
 
                 var safePath = path.Replace("'", "''");
@@ -182,7 +182,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                         return hash;
                     }
                 }
-                return "";
+                return string.Empty;
             }, ct);
         }
         catch (OperationCanceledException) { throw; }
@@ -249,7 +249,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                         {
                             foreach (var elem in subKeysElem.EnumerateArray())
                             {
-                                result.SubKeys.Add(elem.GetString() ?? "");
+                                result.SubKeys.Add(elem.GetString() ?? string.Empty);
                             }
                         }
 
@@ -259,9 +259,9 @@ internal sealed class RemoteFileSystemService : IDisposable
                             {
                                 result.Values.Add(new RegistryValueInfo
                                 {
-                                    Name = elem.GetProperty("Name").GetString() ?? "",
-                                    Value = elem.GetProperty("Value").GetString() ?? "",
-                                    Type = elem.GetProperty("Type").GetString() ?? "",
+                                    Name = elem.GetProperty("Name").GetString() ?? string.Empty,
+                                    Value = elem.GetProperty("Value").GetString() ?? string.Empty,
+                                    Type = elem.GetProperty("Type").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -342,10 +342,10 @@ internal sealed class RemoteFileSystemService : IDisposable
                                 results.Add(new RegistrySearchResult
                                 {
                                     Hive = hive,
-                                    Path = elem.GetProperty("Path").GetString() ?? "",
-                                    Name = elem.GetProperty("Name").GetString() ?? "",
-                                    Value = elem.GetProperty("Value").GetString() ?? "",
-                                    Type = elem.GetProperty("Type").GetString() ?? "",
+                                    Path = elem.GetProperty("Path").GetString() ?? string.Empty,
+                                    Name = elem.GetProperty("Name").GetString() ?? string.Empty,
+                                    Value = elem.GetProperty("Value").GetString() ?? string.Empty,
+                                    Type = elem.GetProperty("Type").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -421,34 +421,34 @@ internal sealed class RemoteFileSystemService : IDisposable
 // Result types
 internal sealed class RemoteFileInfo
 {
-    public string Name { get; set; } = "";
-    public string FullName { get; set; } = "";
+    public string Name { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
     public DateTime LastWriteTime { get; set; }
     public long Length { get; set; }
-    public string Attributes { get; set; } = "";
+    public string Attributes { get; set; } = string.Empty;
     public bool IsDirectory { get; set; }
 }
 
 internal sealed class RegistryKeyInfo
 {
-    public string Hive { get; set; } = "";
-    public string SubKey { get; set; } = "";
+    public string Hive { get; set; } = string.Empty;
+    public string SubKey { get; set; } = string.Empty;
     public List<string> SubKeys { get; set; } = new();
     public List<RegistryValueInfo> Values { get; set; } = new();
 }
 
 internal sealed class RegistryValueInfo
 {
-    public string Name { get; set; } = "";
-    public string Value { get; set; } = "";
-    public string Type { get; set; } = "";
+    public string Name { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
 }
 
 internal sealed class RegistrySearchResult
 {
-    public string Hive { get; set; } = "";
-    public string Path { get; set; } = "";
-    public string Name { get; set; } = "";
-    public string Value { get; set; } = "";
-    public string Type { get; set; } = "";
+    public string Hive { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
 }

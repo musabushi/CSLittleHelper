@@ -80,15 +80,15 @@ internal sealed class ScheduledTasksService : IDisposable
                             {
                                 results.Add(new ScheduledTaskInfo
                                 {
-                                    TaskName = elem.GetProperty("TaskName").GetString() ?? "",
-                                    TaskPath = elem.GetProperty("TaskPath").GetString() ?? "",
-                                    State = elem.GetProperty("State").GetString() ?? "",
+                                    TaskName = elem.GetProperty("TaskName").GetString() ?? string.Empty,
+                                    TaskPath = elem.GetProperty("TaskPath").GetString() ?? string.Empty,
+                                    State = elem.GetProperty("State").GetString() ?? string.Empty,
                                     Enabled = elem.GetProperty("Enabled").GetBoolean(),
                                     NextRunTime = elem.GetProperty("NextRunTime").GetDateTime(),
                                     LastRunTime = elem.GetProperty("LastRunTime").GetDateTime(),
                                     LastRunResult = elem.GetProperty("LastRunResult").GetInt32(),
-                                    Actions = elem.GetProperty("Actions").GetString() ?? "",
-                                    Triggers = elem.GetProperty("Triggers").GetString() ?? "",
+                                    Actions = elem.GetProperty("Actions").GetString() ?? string.Empty,
+                                    Triggers = elem.GetProperty("Triggers").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -97,15 +97,15 @@ internal sealed class ScheduledTasksService : IDisposable
                             var elem = doc.RootElement;
                             results.Add(new ScheduledTaskInfo
                             {
-                                TaskName = elem.GetProperty("TaskName").GetString() ?? "",
-                                TaskPath = elem.GetProperty("TaskPath").GetString() ?? "",
-                                State = elem.GetProperty("State").GetString() ?? "",
+                                TaskName = elem.GetProperty("TaskName").GetString() ?? string.Empty,
+                                TaskPath = elem.GetProperty("TaskPath").GetString() ?? string.Empty,
+                                State = elem.GetProperty("State").GetString() ?? string.Empty,
                                 Enabled = elem.GetProperty("Enabled").GetBoolean(),
                                 NextRunTime = elem.GetProperty("NextRunTime").GetDateTime(),
                                 LastRunTime = elem.GetProperty("LastRunTime").GetDateTime(),
                                 LastRunResult = elem.GetProperty("LastRunResult").GetInt32(),
-                                Actions = elem.GetProperty("Actions").GetString() ?? "",
-                                Triggers = elem.GetProperty("Triggers").GetString() ?? "",
+                                Actions = elem.GetProperty("Actions").GetString() ?? string.Empty,
+                                Triggers = elem.GetProperty("Triggers").GetString() ?? string.Empty,
                             });
                         }
                     }
@@ -252,8 +252,8 @@ internal sealed class ScheduledTasksService : IDisposable
                                 {
                                     TimeCreated = elem.GetProperty("TimeCreated").GetDateTime(),
                                     EventId = elem.GetProperty("Id").GetInt32(),
-                                    Level = elem.GetProperty("LevelDisplayName").GetString() ?? "",
-                                    Message = elem.GetProperty("Message").GetString() ?? "",
+                                    Level = elem.GetProperty("LevelDisplayName").GetString() ?? string.Empty,
+                                    Message = elem.GetProperty("Message").GetString() ?? string.Empty,
                                 });
                             }
                         }
@@ -328,21 +328,21 @@ internal sealed class ScheduledTasksService : IDisposable
 
 internal sealed class ScheduledTaskInfo
 {
-    public string TaskName { get; set; } = "";
-    public string TaskPath { get; set; } = "";
-    public string State { get; set; } = "";
+    public string TaskName { get; set; } = string.Empty;
+    public string TaskPath { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
     public bool Enabled { get; set; }
     public DateTime? NextRunTime { get; set; }
     public DateTime? LastRunTime { get; set; }
     public int LastRunResult { get; set; }
-    public string Actions { get; set; } = "";
-    public string Triggers { get; set; } = "";
+    public string Actions { get; set; } = string.Empty;
+    public string Triggers { get; set; } = string.Empty;
 }
 
 internal sealed class TaskHistoryEntry
 {
     public DateTime TimeCreated { get; set; }
     public int EventId { get; set; }
-    public string Level { get; set; } = "";
-    public string Message { get; set; } = "";
+    public string Level { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
 }

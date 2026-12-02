@@ -26,7 +26,7 @@ internal sealed class WmiBrowserControl : Panel
     private WmiBrowserService? _browser;
     private CancellationTokenSource? _cts;
     private string _selectedNamespace = "root\\cimv2";
-    private string _selectedClass = "";
+    private string _selectedClass = string.Empty;
 
     public WmiBrowserControl(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus)
     {
@@ -228,7 +228,7 @@ internal sealed class WmiBrowserControl : Panel
         {
             _selectedNamespace = nsPath;
             _classCombo.Items.Clear();
-            _classCombo.Text = "";
+            _classCombo.Text = string.Empty;
             await LoadClassesAsync();
         }
     }
@@ -330,7 +330,7 @@ internal sealed class WmiBrowserControl : Panel
             _resultsGrid.SuspendLayout();
             foreach (var row in results)
             {
-                var values = _resultsGrid.Columns.Cast<DataGridViewColumn>().Select(c => row.GetValueOrDefault(c.Name)?.ToString() ?? "").ToArray();
+                var values = _resultsGrid.Columns.Cast<DataGridViewColumn>().Select(c => row.GetValueOrDefault(c.Name)?.ToString() ?? string.Empty).ToArray();
                 _resultsGrid.Rows.Add(values);
             }
             _resultsGrid.ResumeLayout();
@@ -372,7 +372,7 @@ internal sealed class WmiBrowserControl : Panel
                 continue;
             }
 
-            sb.AppendLine(string.Join("\t", row.Cells.Cast<DataGridViewCell>().Select(c => c.Value?.ToString() ?? "")));
+            sb.AppendLine(string.Join("\t", row.Cells.Cast<DataGridViewCell>().Select(c => c.Value?.ToString() ?? string.Empty)));
         }
 
         if (ClipboardHelper.TryCopy(sb.ToString()))

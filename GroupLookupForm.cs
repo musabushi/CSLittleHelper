@@ -324,9 +324,9 @@ internal sealed class GroupLookupForm : Form
         }
 
         var row = _members.SelectedRows[0];
-        var memberName = Convert.ToString(row.Cells[0].Value) ?? "";
-        var memberAccount = Convert.ToString(row.Cells[1].Value) ?? "";
-        var memberDn = Convert.ToString(row.Cells[2].Value) ?? "";
+        var memberName = Convert.ToString(row.Cells[0].Value) ?? string.Empty;
+        var memberAccount = Convert.ToString(row.Cells[1].Value) ?? string.Empty;
+        var memberDn = Convert.ToString(row.Cells[2].Value) ?? string.Empty;
 
         var confirm = MessageBox.Show(
             this,

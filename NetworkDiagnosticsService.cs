@@ -73,8 +73,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                             {
                                 result.Replies.Add(new PingReply
                                 {
-                                    Status = elem.GetProperty("Status").GetString() ?? "",
-                                    Address = elem.GetProperty("Address").GetString() ?? "",
+                                    Status = elem.GetProperty("Status").GetString() ?? string.Empty,
+                                    Address = elem.GetProperty("Address").GetString() ?? string.Empty,
                                     RoundtripTime = elem.GetProperty("RoundtripTime").GetInt32(),
                                     TTL = elem.GetProperty("TTL").GetInt32(),
                                 });
@@ -84,8 +84,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                         {
                             result.Replies.Add(new PingReply
                             {
-                                Status = doc.RootElement.GetProperty("Status").GetString() ?? "",
-                                Address = doc.RootElement.GetProperty("Address").GetString() ?? "",
+                                Status = doc.RootElement.GetProperty("Status").GetString() ?? string.Empty,
+                                Address = doc.RootElement.GetProperty("Address").GetString() ?? string.Empty,
                                 RoundtripTime = doc.RootElement.GetProperty("RoundtripTime").GetInt32(),
                                 TTL = doc.RootElement.GetProperty("TTL").GetInt32(),
                             });
@@ -251,8 +251,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                                 result.Hops.Add(new TraceHop
                                 {
                                     Hop = elem.GetProperty("Hop").GetInt32(),
-                                    Address = elem.GetProperty("Address").GetString() ?? "",
-                                    Status = elem.GetProperty("Status").GetString() ?? "",
+                                    Address = elem.GetProperty("Address").GetString() ?? string.Empty,
+                                    Status = elem.GetProperty("Status").GetString() ?? string.Empty,
                                     RoundtripTime = elem.GetProperty("RoundtripTime").GetInt32(),
                                 });
                             }
@@ -331,7 +331,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 // Result types
 internal sealed class PingResult
 {
-    public string Target { get; set; } = "";
+    public string Target { get; set; } = string.Empty;
     public bool Success { get; set; }
     public int PacketsSent { get; set; }
     public int PacketsReceived { get; set; }
@@ -342,15 +342,15 @@ internal sealed class PingResult
 
 internal sealed class PingReply
 {
-    public string Status { get; set; } = "";
-    public string Address { get; set; } = "";
+    public string Status { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
     public int RoundtripTime { get; set; }
     public int TTL { get; set; }
 }
 
 internal sealed class PortTestResult
 {
-    public string Target { get; set; } = "";
+    public string Target { get; set; } = string.Empty;
     public int Port { get; set; }
     public string? ServiceName { get; set; }
     public bool Success { get; set; }
@@ -360,7 +360,7 @@ internal sealed class PortTestResult
 
 internal sealed class DnsLookupResult
 {
-    public string Target { get; set; } = "";
+    public string Target { get; set; } = string.Empty;
     public bool Success { get; set; }
     public string? HostName { get; set; }
     public List<string> Addresses { get; set; } = new();
@@ -370,7 +370,7 @@ internal sealed class DnsLookupResult
 
 internal sealed class TraceRouteResult
 {
-    public string Target { get; set; } = "";
+    public string Target { get; set; } = string.Empty;
     public bool Success { get; set; }
     public string? Error { get; set; }
     public List<TraceHop> Hops { get; set; } = new();
@@ -379,7 +379,7 @@ internal sealed class TraceRouteResult
 internal sealed class TraceHop
 {
     public int Hop { get; set; }
-    public string Address { get; set; } = "";
-    public string Status { get; set; } = "";
+    public string Address { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
     public int RoundtripTime { get; set; }
 }

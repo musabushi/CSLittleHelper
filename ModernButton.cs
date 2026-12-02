@@ -32,6 +32,8 @@ internal sealed class ModernButton : Button
     {
         get => _kind;
         set { _kind = value;
+            Radius = value == ButtonKind.Primary ? Theme.RadiusFull :
+                     value == ButtonKind.Danger ? Theme.RadiusSm : Theme.RadiusLg;
             Invalidate(); }
     }
 
@@ -82,6 +84,11 @@ internal sealed class ModernButton : Button
         Padding = new Padding(16, 0, 16, 0);
         Margin = new Padding(0, 0, Theme.SpacingSm, 0);
         TabStop = true;
+
+        // Apple DESIGN.md: primary buttons are full pill capsules (9999px radius)
+        // Danger/dark utility buttons use sm radius (8px)
+        Radius = _kind == ButtonKind.Primary ? Theme.RadiusFull :
+                 _kind == ButtonKind.Danger ? Theme.RadiusSm : Theme.RadiusLg;
     }
 
     [AllowNull]

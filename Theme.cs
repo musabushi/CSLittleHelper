@@ -240,7 +240,7 @@ internal static class Theme
         ["TextOnDark"] = Color.FromArgb(255, 255, 255),
         ["TextOnDarkMuted"] = Color.FromArgb(176, 176, 192),
 
-        ["Sidebar"] = Color.FromArgb(8, 8, 10),
+        ["Sidebar"] = Color.FromArgb(0, 0, 0),          // surface-black #000000
         ["SidebarHover"] = Color.FromArgb(20, 20, 26),
         ["SidebarActive"] = Color.FromArgb(28, 28, 36),
         ["SidebarLine"] = Color.FromArgb(32, 32, 40),
@@ -254,9 +254,9 @@ internal static class Theme
         ["NavyActive"] = Color.FromArgb(38, 38, 52),
         ["NavyLine"] = Color.FromArgb(32, 32, 40),
         ["NavyLight"] = Color.FromArgb(55, 55, 70),
-        ["Accent"] = Color.FromArgb(14, 132, 255),
-        ["AccentHover"] = Color.FromArgb(30, 150, 255),
-        ["AccentPressed"] = Color.FromArgb(10, 110, 220),
+        ["Accent"] = Color.FromArgb(0, 102, 204),       // Action Blue #0066cc
+        ["AccentHover"] = Color.FromArgb(0, 113, 227),  // primary-focus #0071e3
+        ["AccentPressed"] = Color.FromArgb(0, 90, 180),
         ["AccentLight"] = Color.FromArgb(28, 48, 72),
         ["AccentSoft"] = Color.FromArgb(20, 36, 56),
         ["ScaniaRed"] = Color.FromArgb(255, 70, 70),
@@ -389,6 +389,8 @@ internal static class Theme
     public static readonly Font Title = new("Segoe UI", 18F, FontStyle.Bold);
     public static readonly Font TitleMedium = new("Segoe UI", 14F, FontStyle.Bold);
     public static readonly Font Brand = new("Segoe UI", 16F, FontStyle.Bold);
+    public static readonly Font NavItemText = new("Segoe UI", 14F);
+    public static readonly Font NavItemSectionHeader = new("Segoe UI", 13F, FontStyle.Bold);
     public static readonly Font Mono = new("Consolas", 8.5F);
     public static readonly Font MonoSmall = new("Consolas", 8F);
 
@@ -422,9 +424,9 @@ internal static class Theme
     public const int ButtonHeightLg = 44;
     public const int InputHeight = 38;
     public const int InputHeightSm = 32;
-    public const int NavItemHeight = 32;
-    public const int NavWidth = 240;
-    public const int SidebarWidth = 248;
+    public const int NavItemHeight = 48;
+    public const int NavWidth = 260;
+    public const int SidebarWidth = 268;
     public const int TopBarHeight = 78;
     public const int PageHeaderHeight = 88;
     public const int StatusBarHeight = 34;

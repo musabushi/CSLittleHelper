@@ -8,7 +8,6 @@ internal interface IServiceNowClient
 {
     Task<ServiceNowRecord> CreateIncidentAsync(ServiceNowIncident incident, CancellationToken ct = default);
     Task<List<ServiceNowRecord>> SearchIncidentsAsync(string query, int limit = 10, CancellationToken ct = default);
-    void SetCredentials(string userName, string password);
 }
 
 internal record ServiceNowIncident(

@@ -179,10 +179,6 @@ internal sealed class MainForm : Form
     private int _searchPage = 0;
     private const int SearchPageSize = 50;
 
-    // Login credentials (set after LoginForm). Passed to ServiceNow for Basic auth.
-    private string? _loginEmail;
-    private string? _loginPassword;
-
     public MainForm(IServiceProvider serviceProvider, AuditService auditService)
     {
         _serviceProvider = serviceProvider;
@@ -409,20 +405,6 @@ internal sealed class MainForm : Form
         // palette is active) get their captured colours translated once here.
         Theme.ApplyTo(this);
         StyleSearchField();
-    }
-
-    /// <summary>
-    /// Called by Program.cs after the login dialog succeeds. Stores the credentials
-    /// and passes them to the Account page so ServiceNow can use Basic auth.
-    /// </summary>
-    public void SetLoginCredentials(string email, string password)
-    {
-        _loginEmail = email;
-        _loginPassword = password;
-
-        // Pass credentials to the Account page so it can configure the
-        // ServiceNow client with Basic auth.
-        _accountPage.SetServiceNowCredentials(email, password);
     }
 
     /// <summary>

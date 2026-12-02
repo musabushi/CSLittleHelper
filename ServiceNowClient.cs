@@ -6,17 +6,13 @@ using System.Text.Json;
 namespace CSLittleHelper.Services;
 
 /// <summary>
-/// ServiceNow REST client. Supports both Windows Integrated Authentication (SSO)
-/// and explicit username/password (Basic auth). When credentials are provided
-/// via <see cref="SetCredentials"/>, Basic auth is used; otherwise the logged-on
-/// Scania Windows credentials (Kerberos/NTLM) are used silently.
+/// ServiceNow REST client. Uses the logged-on Windows credentials
+/// (Kerberos/NTLM) when UseSso is enabled.
 /// </summary>
 internal sealed class ServiceNowClient : IServiceNowClient, IDisposable
 {
     private readonly HttpClient _http;
     private readonly ServiceNowSettings _settings;
-    private string? _userName;
-    private string? _password;
 
     public ServiceNowClient(HttpClient http, ServiceNowSettings settings)
     {
@@ -34,23 +30,6 @@ internal sealed class ServiceNowClient : IServiceNowClient, IDisposable
             BaseAddress = new Uri(settings.InstanceUrl.TrimEnd('/') + "/")
         };
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-    }
-
-    /// <summary>
-    /// Sets explicit username/password for Basic auth. Call this after login.
-    /// </summary>
-    public void SetCredentials(string userName, string password)
-    {
-        _userName = userName;
-        _password = password;
-
-        // Switch from Windows Integrated Auth to Basic auth.
-        var credentialBytes = Encoding.UTF8.GetBytes($"{_userName}:{_password}");
-        _http.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Basic", Convert.ToBase64String(credentialBytes));
-
-        // No longer need default Windows credentials.
-        if (_http.DefaultRequestHeaders.Contains("Authorization")) { }
     }
 
     public async Task<ServiceNowRecord> CreateIncidentAsync(ServiceNowIncident incident, CancellationToken ct = default)

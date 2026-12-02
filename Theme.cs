@@ -389,8 +389,8 @@ internal static class Theme
     public static readonly Font Title = new("Segoe UI", 18F, FontStyle.Bold);
     public static readonly Font TitleMedium = new("Segoe UI", 14F, FontStyle.Bold);
     public static readonly Font Brand = new("Segoe UI", 16F, FontStyle.Bold);
-    public static readonly Font NavItemText = new("Segoe UI", 14F);
-    public static readonly Font NavItemSectionHeader = new("Segoe UI", 13F, FontStyle.Bold);
+    public static readonly Font NavItemText = new("Segoe UI", 11F);
+    public static readonly Font NavItemSectionHeader = new("Segoe UI", 10F, FontStyle.Bold);
     public static readonly Font Mono = new("Consolas", 8.5F);
     public static readonly Font MonoSmall = new("Consolas", 8F);
 
@@ -424,9 +424,9 @@ internal static class Theme
     public const int ButtonHeightLg = 44;
     public const int InputHeight = 38;
     public const int InputHeightSm = 32;
-    public const int NavItemHeight = 48;
-    public const int NavWidth = 260;
-    public const int SidebarWidth = 268;
+    public const int NavItemHeight = 44;
+    public const int NavWidth = 252;
+    public const int SidebarWidth = 264;
     public const int TopBarHeight = 78;
     public const int PageHeaderHeight = 88;
     public const int StatusBarHeight = 34;

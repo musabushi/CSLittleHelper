@@ -192,8 +192,8 @@ internal sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        MinimumSize = new Size(1280, 800);
-        ClientSize = new Size(1600, 1000);
+        MinimumSize = new Size(1024, 680);
+        ClientSize = new Size(1280, 800);
         BackColor = Theme.Page;
         Font = Theme.Body;
         DoubleBuffered = true;

@@ -61,12 +61,13 @@ public class ThemeTests
     {
         Theme.SetMode(ThemeMode.Light);
         var lightSurface = Theme.Surface;
+        var lightText = Theme.Text;
         try
         {
             Theme.SetMode(ThemeMode.Dark);
 
             Theme.TranslateBack(lightSurface).Should().Be(Theme.Surface);
-            Theme.TranslateFore(Color.FromArgb(16, 28, 45)).Should().Be(Theme.Text);
+            Theme.TranslateFore(lightText).Should().Be(Theme.Text);
         }
         finally
         {

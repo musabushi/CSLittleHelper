@@ -18,7 +18,9 @@
     <Description>Scania directory and IT support application. Owner: Musa Bushi.</Description>
     <Copyright>Copyright © 2026 Musa Bushi</Copyright>
     <ApplicationIcon>media\scania.ico</ApplicationIcon>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- The UI is hand-painted with fixed pixel metrics, so let Windows scale
+         the whole window instead of scaling fonts without their containers. -->
+    <ApplicationHighDpiMode>DpiUnaware</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
 
     <!-- Code signing properties - configure via MSBuild properties or environment -->

@@ -77,6 +77,8 @@ internal sealed class ServiceNowSettings
     public string ApiVersion { get; set; } = "v2";
 
     public bool UseSso { get; set; } = true;
+    public string DefaultCallerDomain { get; set; } = "@scania.com";
 
     public string ApiBase => $"{InstanceUrl.TrimEnd('/')}/api/now/table/{Table}";
 }
+

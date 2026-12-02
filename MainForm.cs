@@ -220,7 +220,7 @@ internal sealed class MainForm : Form
             _auditService,
             msg => _status.Text = msg);
 
-        _serviceNowPage = new ServiceNowPage(_serviceProvider, _auditService, msg => _status.Text = msg);
+        _serviceNowPage = new ServiceNowPage(_serviceProvider, _auditService, _serviceProvider.GetRequiredService<ServiceNowSettings>(), msg => _status.Text = msg);
 
         BuildLayout();
         

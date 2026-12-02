@@ -25,6 +25,9 @@ internal sealed class IncidentService : IIncidentService
     public async Task<ServiceNowRecord> CreateTicketAsync(
         string targetAccount, string targetComputer, string summary, string details, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(targetAccount))
+            throw new ArgumentException("Target account cannot be empty.", nameof(targetAccount));
+
         var performedBy = Environment.UserName;
         var fromMachine = Environment.MachineName;
 
@@ -50,7 +53,10 @@ internal sealed class IncidentService : IIncidentService
 
     public async Task<List<ServiceNowRecord>> FindTicketsForUserAsync(string userName, CancellationToken ct = default)
     {
-        var query = $"caller_idLIKE{userName}^ORDERBYDESCopened_at";
+        if (string.IsNullOrWhiteSpace(userName))
+            throw new ArgumentException("User name cannot be empty.", nameof(userName));
+
+        var query = $"caller_idLIKE{ServiceNowClient.EscapeQueryValue(userName)}^ORDERBYDESCopened_at";
         return await _client.SearchIncidentsAsync(query, limit: 10, ct: ct);
     }
 }

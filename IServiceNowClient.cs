@@ -28,4 +28,7 @@ internal record ServiceNowRecord(
     string State,
     string Raw,
     string? CallerId = null,
-    string? OpenedAt = null);
+    string? OpenedAt = null,
+    string? Priority = null,
+    string? ConfigurationItem = null,
+    string? AssignedTo = null);

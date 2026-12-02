@@ -27,7 +27,11 @@ internal sealed class Spinner : Control
 
     public void Start()
     {
-        if (!_timer.Enabled) _timer.Start();
+        if (!_timer.Enabled)
+        {
+            _timer.Start();
+        }
+
         Visible = true;
     }
 
@@ -50,7 +54,11 @@ internal sealed class Spinner : Control
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _timer.Dispose();
+        if (disposing)
+        {
+            _timer.Dispose();
+        }
+
         base.Dispose(disposing);
     }
 }

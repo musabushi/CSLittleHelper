@@ -193,7 +193,11 @@ internal sealed class GroupLookupForm : Form
 
     private async Task LoadMembersAsync()
     {
-        if (_groupList.SelectedItem is not DirectoryChoice group) return;
+        if (_groupList.SelectedItem is not DirectoryChoice group)
+        {
+            return;
+        }
+
         _status.Text = "Loading direct members…";
         UseWaitCursor = true;
         try
@@ -219,7 +223,10 @@ internal sealed class GroupLookupForm : Form
         var filter = _filter.Text.Trim();
         foreach (var member in _currentMembers.Where(m => filter.Length == 0 || m.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                      m.Account.Contains(filter, StringComparison.OrdinalIgnoreCase) || m.Details.Contains(filter, StringComparison.OrdinalIgnoreCase)))
+        {
             _members.Rows.Add(member.Name, member.Account, member.Details);
+        }
+
         _status.Text = filter.Length == 0
             ? $"{_currentMembers.Count} direct member(s)."
             : $"{_members.Rows.Count} of {_currentMembers.Count} direct member(s) match the filter.";
@@ -245,11 +252,17 @@ internal sealed class GroupLookupForm : Form
 
     private async Task AddMemberAsync()
     {
-        if (_groupList.SelectedItem is not DirectoryChoice group) return;
+        if (_groupList.SelectedItem is not DirectoryChoice group)
+        {
+            return;
+        }
 
         var memberDn = PromptDialog.Show(this, "Add group member",
             $"Enter the distinguished name (DN) of the user or computer to add to '{group.Name}':");
-        if (string.IsNullOrWhiteSpace(memberDn)) return;
+        if (string.IsNullOrWhiteSpace(memberDn))
+        {
+            return;
+        }
 
         var confirm = MessageBox.Show(
             this,
@@ -258,7 +271,10 @@ internal sealed class GroupLookupForm : Form
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning);
 
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _status.Text = "Adding member…";
         UseWaitCursor = true;
@@ -297,8 +313,15 @@ internal sealed class GroupLookupForm : Form
 
     private async Task RemoveMemberAsync()
     {
-        if (_groupList.SelectedItem is not DirectoryChoice group) return;
-        if (_members.SelectedRows.Count == 0) return;
+        if (_groupList.SelectedItem is not DirectoryChoice group)
+        {
+            return;
+        }
+
+        if (_members.SelectedRows.Count == 0)
+        {
+            return;
+        }
 
         var row = _members.SelectedRows[0];
         var memberName = Convert.ToString(row.Cells[0].Value) ?? "";
@@ -312,7 +335,10 @@ internal sealed class GroupLookupForm : Form
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning);
 
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _status.Text = "Removing member…";
         UseWaitCursor = true;

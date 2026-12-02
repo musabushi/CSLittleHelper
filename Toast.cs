@@ -22,7 +22,10 @@ internal static class Toast
 
     public static void Show(Form? owner, string message, ToastKind kind = ToastKind.Success, string? detail = null)
     {
-        if (owner is null || owner.IsDisposed || !owner.IsHandleCreated) return;
+        if (owner is null || owner.IsDisposed || !owner.IsHandleCreated)
+        {
+            return;
+        }
 
         Open.RemoveAll(toast => toast.IsDisposed);
         while (Open.Count >= MaxVisible)
@@ -48,7 +51,11 @@ internal static class Toast
 
     internal static void Reposition(Form owner)
     {
-        if (owner.IsDisposed) return;
+        if (owner.IsDisposed)
+        {
+            return;
+        }
+
         var client = owner.RectangleToScreen(owner.ClientRectangle);
         var scale = Math.Max(1F, owner.DeviceDpi / 96F);
         var right = client.Right - (int)(20 * scale);
@@ -192,15 +199,27 @@ internal sealed class ToastForm : Form
 
     private void Advance()
     {
-        if (IsDisposed) return;
+        if (IsDisposed)
+        {
+            return;
+        }
+
         switch (_phase)
         {
             case 0:
                 Opacity = Math.Min(1, Opacity + 0.16);
-                if (Opacity >= 1) _phase = 1;
+                if (Opacity >= 1)
+                {
+                    _phase = 1;
+                }
+
                 break;
             case 1:
-                if (DateTime.UtcNow >= _holdUntil) _phase = 2;
+                if (DateTime.UtcNow >= _holdUntil)
+                {
+                    _phase = 2;
+                }
+
                 break;
             default:
                 Opacity = Math.Max(0, Opacity - 0.1);
@@ -230,7 +249,11 @@ internal sealed class ToastForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _animation.Dispose();
+        if (disposing)
+        {
+            _animation.Dispose();
+        }
+
         base.Dispose(disposing);
     }
 }

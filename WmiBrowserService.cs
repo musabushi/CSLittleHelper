@@ -35,7 +35,10 @@ internal sealed class WmiBrowserService : IDisposable
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 // Build the query script
                 var script = $@"
@@ -78,7 +81,10 @@ internal sealed class WmiBrowserService : IDisposable
                             {
                                 var dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                                 foreach (var prop in psObj.Properties)
+                                {
                                     dict[prop.Name] = prop.Value;
+                                }
+
                                 results.Add(dict);
                             }
                         }
@@ -129,7 +135,9 @@ internal sealed class WmiBrowserService : IDisposable
                 foreach (var p in enumProps)
                 {
                     if (p is PSObject psProp)
+                    {
                         props.Add(psProp.Properties["Name"]?.Value?.ToString() ?? "");
+                    }
                 }
             }
         }
@@ -164,7 +172,9 @@ internal sealed class WmiBrowserService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -204,7 +214,11 @@ internal sealed class WmiBrowserService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

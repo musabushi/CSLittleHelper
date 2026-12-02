@@ -98,7 +98,10 @@ internal sealed class ScheduledTasksPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var tasks = await service.GetTasksAsync(ct: ct);
 
@@ -151,7 +154,10 @@ internal sealed class ScheduledTasksPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var tasks = await service.GetCcmTasksAsync(ct);
 

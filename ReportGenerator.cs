@@ -68,12 +68,17 @@ internal static class ReportGenerator
         sb.AppendLine("</head><body>");
         sb.AppendLine($"<h1>{EscapeHtml(title)}</h1>");
         if (!string.IsNullOrWhiteSpace(subtitle))
+        {
             sb.AppendLine($"<div class='subtitle'>{EscapeHtml(subtitle)}</div>");
+        }
 
         sb.AppendLine("<table>");
         sb.AppendLine("<thead><tr>");
         foreach (var prop in displayProps)
+        {
             sb.AppendLine($"<th>{EscapeHtml(prop.Name)}</th>");
+        }
+
         sb.AppendLine("</tr></thead>");
         sb.AppendLine("<tbody>");
 
@@ -121,7 +126,11 @@ internal static class ReportGenerator
 
     private static string EscapeCsv(string? value)
     {
-        if (string.IsNullOrEmpty(value)) return "";
+        if (string.IsNullOrEmpty(value))
+        {
+            return "";
+        }
+
         var needsQuotes = value.Contains(",") || value.Contains("\"") || value.Contains("\n") || value.Contains("\r");
         var escaped = value.Replace("\"", "\"\"");
         return needsQuotes ? "\"" + escaped + "\"" : escaped;
@@ -129,7 +138,11 @@ internal static class ReportGenerator
 
     private static string EscapeHtml(string? value)
     {
-        if (string.IsNullOrEmpty(value)) return "";
+        if (string.IsNullOrEmpty(value))
+        {
+            return "";
+        }
+
         return value
             .Replace("&", "&amp;")
             .Replace("<", "&lt;")

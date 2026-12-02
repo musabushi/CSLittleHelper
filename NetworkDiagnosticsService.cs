@@ -38,7 +38,10 @@ internal sealed class NetworkDiagnosticsService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
@@ -94,7 +97,9 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                 result.PacketsSent = count;
                 result.PacketsReceived = result.Replies.Count(r => r.Status == "Success");
                 if (result.Replies.Any())
+                {
                     result.AverageRoundtripMs = (int)result.Replies.Where(r => r.Status == "Success").Average(r => r.RoundtripTime);
+                }
             }, ct);
         }
         catch (OperationCanceledException) { throw; }
@@ -207,7 +212,10 @@ internal sealed class NetworkDiagnosticsService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
@@ -267,7 +275,9 @@ internal sealed class NetworkDiagnosticsService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -307,7 +317,11 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

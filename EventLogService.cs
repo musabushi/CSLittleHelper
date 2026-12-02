@@ -33,7 +33,10 @@ internal sealed class EventLogService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = BuildGetLogScript(logName, maxEntries, level, source, since);
                 _powerShell.Commands.Clear();
@@ -76,7 +79,10 @@ internal sealed class EventLogService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 _powerShell.Commands.Clear();
                 _powerShell.AddScript("Get-WinEvent -ListLog * | Select-Object -ExpandProperty LogName");
@@ -85,7 +91,9 @@ internal sealed class EventLogService : IDisposable
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string name && !string.IsNullOrWhiteSpace(name))
+                    {
                         names.Add(name);
+                    }
                 }
             }, ct);
         }
@@ -108,13 +116,19 @@ internal sealed class EventLogService : IDisposable
         var whereClauses = new List<string> { "$_ -is [System.Diagnostics.Eventing.Reader.EventLogRecord]" };
 
         if (!string.IsNullOrWhiteSpace(level))
+        {
             whereClauses.Add($"$_.LevelDisplayName -eq '{level.Replace("'", "''")}'");
+        }
 
         if (!string.IsNullOrWhiteSpace(source))
+        {
             whereClauses.Add($"$_.ProviderName -like '*{source.Replace("'", "''")}*'");
+        }
 
         if (since.HasValue)
+        {
             whereClauses.Add($"$_.TimeCreated -ge '{since.Value:yyyy-MM-dd HH:mm:ss}'");
+        }
 
         sb.AppendLine($"Get-WinEvent -LogName $logName -MaxEvents $max -ErrorAction Stop | Where-Object {{ {string.Join(" -and ", whereClauses)} }} | Select-Object TimeCreated, LevelDisplayName, ProviderName, Id, Message, MachineName | ConvertTo-Json -Depth 3");
 
@@ -124,7 +138,9 @@ internal sealed class EventLogService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -164,7 +180,11 @@ internal sealed class EventLogService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

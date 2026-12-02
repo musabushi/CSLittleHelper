@@ -35,7 +35,10 @@ internal sealed class ContentDistributionService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = @"
                     $ErrorActionPreference = 'Stop'
@@ -99,7 +102,10 @@ internal sealed class ContentDistributionService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = @"
                     $ErrorActionPreference = 'Stop'
@@ -163,7 +169,10 @@ internal sealed class ContentDistributionService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = @"
                     $ErrorActionPreference = 'Stop'
@@ -218,7 +227,10 @@ internal sealed class ContentDistributionService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return false;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return false;
+                }
 
                 var safePkg = packageID.Replace("'", "''");
                 var safeHash = expectedHash.Replace("'", "''");
@@ -249,7 +261,9 @@ internal sealed class ContentDistributionService : IDisposable
         if (elem.TryGetProperty(propertyName, out var prop) && prop.ValueKind == System.Text.Json.JsonValueKind.Array)
         {
             foreach (var elem2 in prop.EnumerateArray())
+            {
                 list.Add(elem2.GetString() ?? "");
+            }
         }
         return list;
     }
@@ -270,7 +284,9 @@ internal sealed class ContentDistributionService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -310,7 +326,11 @@ internal sealed class ContentDistributionService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

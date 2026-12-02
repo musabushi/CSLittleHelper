@@ -16,8 +16,15 @@ internal sealed class ClientCenterConnectionSettings : IDisposable
 
     public ClientCenterConnectionSettings(string? userName, SecureString? password, int port, bool useSsl)
     {
-        if (port is < 1 or > 65535) throw new ArgumentOutOfRangeException(nameof(port));
-        if (userName is not null && password is null) throw new ArgumentException("A password is required for explicit credentials.");
+        if (port is < 1 or > 65535)
+        {
+            throw new ArgumentOutOfRangeException(nameof(port));
+        }
+
+        if (userName is not null && password is null)
+        {
+            throw new ArgumentException("A password is required for explicit credentials.");
+        }
 
         UserName = userName;
         _password = password;
@@ -201,7 +208,11 @@ internal sealed class ClientCenterConnectionDialog : Form
                 if (_password.Text.Length > 0)
                 {
                     securePassword = new SecureString();
-                    foreach (var character in _password.Text) securePassword.AppendChar(character);
+                    foreach (var character in _password.Text)
+                    {
+                        securePassword.AppendChar(character);
+                    }
+
                     securePassword.MakeReadOnly();
                     _password.Clear();
                 }

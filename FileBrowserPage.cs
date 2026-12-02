@@ -87,7 +87,7 @@ internal sealed class FileBrowserPage : Panel
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Size", HeaderText = "Size", FillWeight = 14, SortMode = DataGridViewColumnSortMode.Automatic, DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight, Font = Theme.Mono } });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "LastWriteTime", HeaderText = "Modified", FillWeight = 20, SortMode = DataGridViewColumnSortMode.Automatic });
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Attributes", HeaderText = "Attributes", FillWeight = 14, SortMode = DataGridViewColumnSortMode.Automatic });
-        _grid.CellDoubleClick += async (_, e) => { if (e.RowIndex >= 0) await OnItemDoubleClickAsync(e.RowIndex); };
+        _grid.CellDoubleClick += async (_, e) => { if (e.RowIndex >= 0) { await OnItemDoubleClickAsync(e.RowIndex); } };
         gridCard.Controls.Add(_grid);
         mainLayout.Controls.Add(gridCard, 0, 1);
 
@@ -124,7 +124,10 @@ internal sealed class FileBrowserPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var items = await service.ListDirectoryAsync(path, ct);
             _currentPath = path;
@@ -161,7 +164,10 @@ internal sealed class FileBrowserPage : Panel
 
     private async Task GoUpAsync()
     {
-        if (string.IsNullOrEmpty(_currentPath)) return;
+        if (string.IsNullOrEmpty(_currentPath))
+        {
+            return;
+        }
 
         var parent = System.IO.Path.GetDirectoryName(_currentPath);
         if (!string.IsNullOrEmpty(parent))

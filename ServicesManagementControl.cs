@@ -143,18 +143,27 @@ internal sealed class ServicesManagementControl : Panel
     private async Task ChangeServiceStateAsync(string action)
     {
         var computer = _getCurrentComputer();
-        if (string.IsNullOrWhiteSpace(computer) || _servicesGrid.SelectedRows.Count == 0) return;
+        if (string.IsNullOrWhiteSpace(computer) || _servicesGrid.SelectedRows.Count == 0)
+        {
+            return;
+        }
 
         var serviceNames = _servicesGrid.SelectedRows.Cast<DataGridViewRow>()
             .Select(r => r.Cells["Name"].Value?.ToString()!)
             .Where(s => !string.IsNullOrEmpty(s))
             .ToList();
 
-        if (serviceNames.Count == 0) return;
+        if (serviceNames.Count == 0)
+        {
+            return;
+        }
 
         var verb = action.ToLowerInvariant();
         var confirm = MessageBox.Show(this, $"{action} {serviceNames.Count} service(s)?", $"Confirm {action}", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         SetActionButtonsEnabled(false);
         _setStatus($"{action}ing {serviceNames.Count} service(s)...");
@@ -187,17 +196,26 @@ internal sealed class ServicesManagementControl : Panel
     private async Task ChangeStartupTypeAsync(string startType)
     {
         var computer = _getCurrentComputer();
-        if (string.IsNullOrWhiteSpace(computer) || _servicesGrid.SelectedRows.Count == 0) return;
+        if (string.IsNullOrWhiteSpace(computer) || _servicesGrid.SelectedRows.Count == 0)
+        {
+            return;
+        }
 
         var serviceNames = _servicesGrid.SelectedRows.Cast<DataGridViewRow>()
             .Select(r => r.Cells["Name"].Value?.ToString()!)
             .Where(s => !string.IsNullOrEmpty(s))
             .ToList();
 
-        if (serviceNames.Count == 0) return;
+        if (serviceNames.Count == 0)
+        {
+            return;
+        }
 
         var confirm = MessageBox.Show(this, $"Set startup type to {startType} for {serviceNames.Count} service(s)?", "Confirm Startup Type Change", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         SetActionButtonsEnabled(false);
         _setStatus($"Setting startup type to {startType}...");

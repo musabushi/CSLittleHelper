@@ -123,7 +123,10 @@ internal sealed class NetworkDiagnosticsPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var result = await service.PingAsync(ct: ct);
             AppendOutput($"PING {result.Target} ({result.Replies.FirstOrDefault()?.Address ?? "?"}):");
@@ -178,7 +181,10 @@ internal sealed class NetworkDiagnosticsPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var results = await service.TestCommonPortsAsync(ct);
             AppendOutput($"Port test results for {_getCurrentComputer()}:");
@@ -228,7 +234,10 @@ internal sealed class NetworkDiagnosticsPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var result = await service.TestPortAsync(port, ct: ct);
             var color = result.Success ? Theme.Success : Theme.Danger;
@@ -267,7 +276,10 @@ internal sealed class NetworkDiagnosticsPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var result = await service.DnsLookupAsync(ct);
             AppendOutput($"DNS Lookup for {result.HostName}:");
@@ -324,7 +336,10 @@ internal sealed class NetworkDiagnosticsPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var result = await service.TraceRouteAsync(ct: ct);
             AppendOutput($"Trace route to {result.Target}:");

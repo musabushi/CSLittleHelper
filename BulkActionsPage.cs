@@ -119,13 +119,21 @@ internal sealed class BulkActionsPage : Panel
         {
             // Results from the other object type cannot be acted on, so clear
             // them instead of risking a user DN being treated as a host name.
-            if (!_busy) ClearResults();
+            if (!_busy)
+            {
+                ClearResults();
+            }
+
             UpdateActions();
         };
         _searchButton.Click += async (_, _) => await SearchAsync();
         _search.KeyDown += async (_, e) =>
         {
-            if (e.KeyCode != Keys.Enter) return;
+            if (e.KeyCode != Keys.Enter)
+            {
+                return;
+            }
+
             e.SuppressKeyPress = true;
             await SearchAsync();
         };
@@ -140,7 +148,9 @@ internal sealed class BulkActionsPage : Panel
         _grid.CurrentCellDirtyStateChanged += (_, _) =>
         {
             if (_grid.IsCurrentCellDirty && _grid.CurrentCell is DataGridViewCheckBoxCell)
+            {
                 _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
         };
         _grid.CellValueChanged += (_, _) => UpdateSelectionState();
         _grid.CellContentClick += (_, _) => UpdateSelectionState();
@@ -324,7 +334,10 @@ internal sealed class BulkActionsPage : Panel
 
     private async Task SearchAsync()
     {
-        if (_busy) return;
+        if (_busy)
+        {
+            return;
+        }
 
         var text = _search.Text.Trim();
         if (text.Length < 2)
@@ -412,7 +425,10 @@ internal sealed class BulkActionsPage : Panel
     private void SetAllChecked(bool value)
     {
         foreach (DataGridViewRow row in _grid.Rows)
+        {
             row.Cells["Select"].Value = value;
+        }
+
         UpdateSelectionState();
     }
 
@@ -421,9 +437,15 @@ internal sealed class BulkActionsPage : Panel
         var selected = new List<(DataGridViewRow, DirectoryChoice)>();
         foreach (DataGridViewRow row in _grid.Rows)
         {
-            if (row.Tag is not DirectoryChoice choice) continue;
+            if (row.Tag is not DirectoryChoice choice)
+            {
+                continue;
+            }
+
             if (row.Cells["Select"].Value is true)
+            {
                 selected.Add((row, choice));
+            }
         }
 
         return selected;
@@ -431,7 +453,11 @@ internal sealed class BulkActionsPage : Panel
 
     private void UpdateSelectionState()
     {
-        if (_busy) return;
+        if (_busy)
+        {
+            return;
+        }
+
         var count = SelectedTargets().Count;
         _run.Enabled = count > 0 && _action.SelectedItem is not null;
         _summary.Text = count == 0
@@ -441,7 +467,10 @@ internal sealed class BulkActionsPage : Panel
 
     private async Task RunAsync()
     {
-        if (_busy) return;
+        if (_busy)
+        {
+            return;
+        }
 
         var targets = SelectedTargets();
         if (targets.Count == 0)
@@ -451,7 +480,10 @@ internal sealed class BulkActionsPage : Panel
         }
 
         var action = _action.SelectedItem?.ToString();
-        if (string.IsNullOrWhiteSpace(action)) return;
+        if (string.IsNullOrWhiteSpace(action))
+        {
+            return;
+        }
 
         var kind = _lastKind;
         var noun = kind == BulkKind.Computers ? "computer" : "user";

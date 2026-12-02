@@ -37,7 +37,10 @@ internal sealed class RemoteFileSystemService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var safePath = path.Replace("'", "''");
                 var script = $@"
@@ -109,7 +112,10 @@ internal sealed class RemoteFileSystemService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return "";
+                if (_runspace is null || _powerShell is null)
+                {
+                    return "";
+                }
 
                 var safePath = path.Replace("'", "''");
                 var script = $@"
@@ -125,7 +131,9 @@ internal sealed class RemoteFileSystemService : IDisposable
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject != null)
+                    {
                         sb.AppendLine(obj.BaseObject.ToString());
+                    }
                 }
                 return sb.ToString();
             }, ct);
@@ -148,7 +156,10 @@ internal sealed class RemoteFileSystemService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return "";
+                if (_runspace is null || _powerShell is null)
+                {
+                    return "";
+                }
 
                 var safePath = path.Replace("'", "''");
                 var script = $@"
@@ -167,7 +178,9 @@ internal sealed class RemoteFileSystemService : IDisposable
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string hash && !string.IsNullOrWhiteSpace(hash))
+                    {
                         return hash;
+                    }
                 }
                 return "";
             }, ct);
@@ -194,7 +207,10 @@ internal sealed class RemoteFileSystemService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var safeHive = hive.Replace("'", "''");
                 var safeSubKey = subKey.Replace("'", "''");
@@ -232,7 +248,9 @@ internal sealed class RemoteFileSystemService : IDisposable
                         if (root.TryGetProperty("SubKeys", out var subKeysElem) && subKeysElem.ValueKind == System.Text.Json.JsonValueKind.Array)
                         {
                             foreach (var elem in subKeysElem.EnumerateArray())
+                            {
                                 result.SubKeys.Add(elem.GetString() ?? "");
+                            }
                         }
 
                         if (root.TryGetProperty("Values", out var valuesElem) && valuesElem.ValueKind == System.Text.Json.JsonValueKind.Array)
@@ -273,7 +291,10 @@ internal sealed class RemoteFileSystemService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var safeHive = hive.Replace("'", "''");
                 var safeSubKey = subKey.Replace("'", "''");
@@ -344,7 +365,9 @@ internal sealed class RemoteFileSystemService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -384,7 +407,11 @@ internal sealed class RemoteFileSystemService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

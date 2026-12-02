@@ -134,7 +134,10 @@ internal sealed class DriverInventoryPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var drivers = await service.GetDriversAsync(ct: ct);
 
@@ -180,7 +183,10 @@ internal sealed class DriverInventoryPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var drivers = await service.GetDriversAsync(true, false, ct);
 
@@ -225,7 +231,10 @@ internal sealed class DriverInventoryPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var problems = await service.GetProblemDevicesAsync(ct);
 
@@ -270,7 +279,10 @@ internal sealed class DriverInventoryPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var devices = await service.GetAllDevicesAsync(ct);
 

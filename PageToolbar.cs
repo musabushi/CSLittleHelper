@@ -47,7 +47,9 @@ internal static class PageToolbar
             Anchor = AnchorStyles.Right
         };
         foreach (var action in actions)
+        {
             flow.Controls.Add(action);
+        }
 
         host.Controls.Add(flow, 1, 0);
         return host;

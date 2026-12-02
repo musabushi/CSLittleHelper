@@ -46,7 +46,11 @@ internal sealed class NavItem : Control
         get => _active;
         set
         {
-            if (_active == value) return;
+            if (_active == value)
+            {
+                return;
+            }
+
             _active = value;
             Invalidate();
         }

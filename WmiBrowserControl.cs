@@ -174,7 +174,10 @@ internal sealed class WmiBrowserControl : Panel
             foreach (var ns in namespaces.Where(n => n.StartsWith("root\\", StringComparison.OrdinalIgnoreCase)))
             {
                 var parts = ns.Split('\\');
-                if (parts.Length < 2) continue;
+                if (parts.Length < 2)
+                {
+                    continue;
+                }
 
                 TreeNode current = rootNode;
                 for (int i = 1; i < parts.Length; i++)
@@ -203,11 +206,18 @@ internal sealed class WmiBrowserControl : Panel
 
     private TreeNode? FindNode(TreeNode parent, string path)
     {
-        if (parent.Tag?.ToString() == path) return parent;
+        if (parent.Tag?.ToString() == path)
+        {
+            return parent;
+        }
+
         foreach (TreeNode child in parent.Nodes)
         {
             var found = FindNode(child, path);
-            if (found != null) return found;
+            if (found != null)
+            {
+                return found;
+            }
         }
         return null;
     }
@@ -225,10 +235,16 @@ internal sealed class WmiBrowserControl : Panel
 
     private async Task LoadClassesAsync()
     {
-        if (_browser == null) return;
+        if (_browser == null)
+        {
+            return;
+        }
 
         var computer = _getCurrentComputer();
-        if (string.IsNullOrWhiteSpace(computer)) return;
+        if (string.IsNullOrWhiteSpace(computer))
+        {
+            return;
+        }
 
         _setStatus($"Loading classes in {_selectedNamespace}...");
         _loadClassesBtn.Enabled = false;
@@ -291,7 +307,9 @@ internal sealed class WmiBrowserControl : Panel
         try
         {
             if (_browser == null)
+            {
                 _browser = new WmiBrowserService(_connection, computer);
+            }
 
             var results = await _browser.QueryAsync(query, _cts.Token);
 
@@ -338,7 +356,10 @@ internal sealed class WmiBrowserControl : Panel
 
     private void CopyResults()
     {
-        if (_resultsGrid.Rows.Count == 0) return;
+        if (_resultsGrid.Rows.Count == 0)
+        {
+            return;
+        }
 
         var sb = new StringBuilder();
         // Headers
@@ -346,14 +367,22 @@ internal sealed class WmiBrowserControl : Panel
         // Rows
         foreach (DataGridViewRow row in _resultsGrid.Rows)
         {
-            if (row.IsNewRow) continue;
+            if (row.IsNewRow)
+            {
+                continue;
+            }
+
             sb.AppendLine(string.Join("\t", row.Cells.Cast<DataGridViewCell>().Select(c => c.Value?.ToString() ?? "")));
         }
 
         if (ClipboardHelper.TryCopy(sb.ToString()))
+        {
             _statusLabel.Text = $"Copied {_resultsGrid.Rows.Count} row(s) to clipboard.";
+        }
         else
+        {
             _statusLabel.Text = "Clipboard busy, try again.";
+        }
     }
 
     public async Task InitializeAsync()

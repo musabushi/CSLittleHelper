@@ -134,10 +134,16 @@ internal sealed class CacheManagementControl : Panel
     private async Task CleanupOrphanedAsync()
     {
         var computer = _getCurrentComputer();
-        if (string.IsNullOrWhiteSpace(computer)) return;
+        if (string.IsNullOrWhiteSpace(computer))
+        {
+            return;
+        }
 
         var confirm = MessageBox.Show(this, "Remove orphaned cache items (content no longer referenced)?", "Cleanup Orphaned Cache", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _cleanupBtn.Enabled = false;
         _setStatus("Cleaning up orphaned cache...");
@@ -165,7 +171,10 @@ internal sealed class CacheManagementControl : Panel
     private async Task OpenCacheFolderAsync()
     {
         var computer = _getCurrentComputer();
-        if (string.IsNullOrWhiteSpace(computer)) return;
+        if (string.IsNullOrWhiteSpace(computer))
+        {
+            return;
+        }
 
         try
         {
@@ -182,10 +191,16 @@ internal sealed class CacheManagementControl : Panel
     private async Task DeleteSelectedAsync()
     {
         var computer = _getCurrentComputer();
-        if (string.IsNullOrWhiteSpace(computer) || _cacheGrid.SelectedRows.Count == 0) return;
+        if (string.IsNullOrWhiteSpace(computer) || _cacheGrid.SelectedRows.Count == 0)
+        {
+            return;
+        }
 
         var confirm = MessageBox.Show(this, $"Delete {_cacheGrid.SelectedRows.Count} selected cache item(s)?", "Delete Cache Items", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _deleteSelectedBtn.Enabled = false;
         _setStatus("Deleting selected items...");
@@ -203,7 +218,10 @@ internal sealed class CacheManagementControl : Panel
                     if (!string.IsNullOrEmpty(packageId) && !string.IsNullOrEmpty(contentId))
                     {
                         var success = await Task.Run(() => new ConfigMgrClientService(connection).DeleteCacheItem(computer, packageId, contentId));
-                        if (success) deleted++;
+                        if (success)
+                        {
+                            deleted++;
+                        }
                     }
                 }
                 _statusLabel.Text = $"Deleted {deleted} item(s).";

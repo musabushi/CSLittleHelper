@@ -184,7 +184,10 @@ internal sealed class AccountPage : Panel
     private async Task ConfirmAndSetAccountEnabled(bool enable)
     {
         var user = _getCurrentUser?.Invoke();
-        if (user is null) return;
+        if (user is null)
+        {
+            return;
+        }
 
         var accountName = user.GetValueOrDefault("User ID", user.GetValueOrDefault("Name", "unknown"));
         var dn = user.GetValueOrDefault("DistinguishedName", "");
@@ -197,7 +200,10 @@ internal sealed class AccountPage : Panel
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning);
 
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _setStatus($"{actionWord}ing account {accountName}...");
 
@@ -238,7 +244,10 @@ internal sealed class AccountPage : Panel
     private async Task ConfirmAndUnlockAccount()
     {
         var user = _getCurrentUser?.Invoke();
-        if (user is null) return;
+        if (user is null)
+        {
+            return;
+        }
 
         var accountName = user.GetValueOrDefault("User ID", user.GetValueOrDefault("Name", "unknown"));
         var dn = user.GetValueOrDefault("DistinguishedName", "");
@@ -250,7 +259,10 @@ internal sealed class AccountPage : Panel
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning);
 
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _setStatus($"Unlocking account {accountName}...");
 
@@ -297,7 +309,10 @@ internal sealed class AccountPage : Panel
         }
 
         var user = _getCurrentUser?.Invoke();
-        if (user is null) return;
+        if (user is null)
+        {
+            return;
+        }
 
         var accountName = user.GetValueOrDefault("User ID", user.GetValueOrDefault("Name", "unknown"));
         var computerName = user.GetValueOrDefault("Computer", string.Empty);
@@ -310,7 +325,10 @@ internal sealed class AccountPage : Panel
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Question);
 
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _setStatus("Creating ServiceNow incident...");
 

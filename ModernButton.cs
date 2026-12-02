@@ -57,7 +57,10 @@ internal sealed class ModernButton : Button
         set
         {
             _autoSizeToContent = value;
-            if (value) ResizeToContent();
+            if (value)
+            {
+                ResizeToContent();
+            }
         }
     }
 
@@ -162,8 +165,15 @@ internal sealed class ModernButton : Button
 
     private void ResizeToContent()
     {
-        if (!_autoSizeToContent) return;
-        if (!IsHandleCreated && string.IsNullOrEmpty(Text) && string.IsNullOrEmpty(Glyph)) return;
+        if (!_autoSizeToContent)
+        {
+            return;
+        }
+
+        if (!IsHandleCreated && string.IsNullOrEmpty(Text) && string.IsNullOrEmpty(Glyph))
+        {
+            return;
+        }
 
         var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
         var textWidth = string.IsNullOrEmpty(Text)
@@ -241,7 +251,10 @@ internal sealed class ModernButton : Button
         }
 
         var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
-        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return;
+        }
 
         var (fill, fill2, border, fore) = Palette();
 

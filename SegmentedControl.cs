@@ -33,7 +33,11 @@ internal sealed class SegmentedControl : Control
         set
         {
             var next = Math.Clamp(value, 0, _items.Length - 1);
-            if (next == _selectedIndex) return;
+            if (next == _selectedIndex)
+            {
+                return;
+            }
+
             _selectedIndex = next;
             Invalidate();
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
@@ -56,7 +60,11 @@ internal sealed class SegmentedControl : Control
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left) return;
+        if (e.Button != MouseButtons.Left)
+        {
+            return;
+        }
+
         var segmentWidth = (Width - 6) / (float)_items.Length;
         var index = Math.Clamp((int)((e.X - 3) / segmentWidth), 0, _items.Length - 1);
         SelectedIndex = index;
@@ -65,9 +73,19 @@ internal sealed class SegmentedControl : Control
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Left) SelectedIndex = Math.Max(0, _selectedIndex - 1);
-        else if (e.KeyCode == Keys.Right) SelectedIndex = Math.Min(_items.Length - 1, _selectedIndex + 1);
-        else if (e.KeyCode is Keys.Enter or Keys.Space) SelectedIndex = _selectedIndex;
+        if (e.KeyCode == Keys.Left)
+        {
+            SelectedIndex = Math.Max(0, _selectedIndex - 1);
+        }
+        else if (e.KeyCode == Keys.Right)
+        {
+            SelectedIndex = Math.Min(_items.Length - 1, _selectedIndex + 1);
+        }
+        else if (e.KeyCode is Keys.Enter or Keys.Space)
+        {
+            SelectedIndex = _selectedIndex;
+        }
+
         base.OnKeyDown(e);
     }
 

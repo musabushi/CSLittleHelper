@@ -21,7 +21,11 @@ internal static class ScriptRepository
     {
         try
         {
-            if (!File.Exists(ScriptsFile)) return new List<PowerShellScript>();
+            if (!File.Exists(ScriptsFile))
+            {
+                return new List<PowerShellScript>();
+            }
+
             var json = File.ReadAllText(ScriptsFile);
             return JsonSerializer.Deserialize<List<PowerShellScript>>(json, JsonOptions) ?? new List<PowerShellScript>();
         }
@@ -36,7 +40,11 @@ internal static class ScriptRepository
         try
         {
             var dir = Path.GetDirectoryName(ScriptsFile);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
             var json = JsonSerializer.Serialize(scripts, JsonOptions);
             File.WriteAllText(ScriptsFile, json);
         }
@@ -70,7 +78,11 @@ internal static class ScriptRepository
     {
         var scripts = Load();
         var removed = scripts.RemoveAll(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) > 0;
-        if (removed) Save(scripts);
+        if (removed)
+        {
+            Save(scripts);
+        }
+
         return removed;
     }
 

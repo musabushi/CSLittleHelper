@@ -113,7 +113,10 @@ internal sealed class CertificatePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var certs = await service.GetCertificatesAsync(storeName, storeLocation, ct);
 
@@ -160,7 +163,10 @@ internal sealed class CertificatePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var certs = await service.GetExpiringCertificatesAsync(30, ct);
 
@@ -204,7 +210,10 @@ internal sealed class CertificatePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var certs = await service.GetSmsCertificatesAsync(ct);
 
@@ -260,7 +269,10 @@ internal sealed class CertificatePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var base64 = await service.ExportCertificateAsync(thumbprint, "Base64", ct);
             var path = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), $"Cert_{thumbprint}_{DateTime.Now:yyyyMMdd_HHmmss}.cer");

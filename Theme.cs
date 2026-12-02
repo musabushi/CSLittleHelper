@@ -42,7 +42,9 @@ internal static class Theme
     static Theme()
     {
         foreach (var field in ColorFields)
+        {
             LightPalette[field.Name] = (Color)(field.GetValue(null) ?? Color.Empty);
+        }
     }
 
     /// <summary>Current palette.</summary>
@@ -57,7 +59,10 @@ internal static class Theme
     /// </summary>
     public static void SetMode(ThemeMode mode)
     {
-        if (mode == Mode) return;
+        if (mode == Mode)
+        {
+            return;
+        }
 
         var source = mode == ThemeMode.Dark ? LightPalette : DarkPalette;
         var target = mode == ThemeMode.Dark ? DarkPalette : LightPalette;
@@ -66,12 +71,23 @@ internal static class Theme
         ForeMap.Clear();
         foreach (var field in ColorFields)
         {
-            if (!target.TryGetValue(field.Name, out var value)) continue;
+            if (!target.TryGetValue(field.Name, out var value))
+            {
+                continue;
+            }
+
             field.SetValue(null, value);
 
-            if (!source.TryGetValue(field.Name, out var previous) || previous == value) continue;
+            if (!source.TryGetValue(field.Name, out var previous) || previous == value)
+            {
+                continue;
+            }
+
             BackMap[previous] = value;
-            if (ForegroundTokens.Contains(field.Name)) ForeMap[previous] = value;
+            if (ForegroundTokens.Contains(field.Name))
+            {
+                ForeMap[previous] = value;
+            }
         }
 
         Mode = mode;
@@ -90,7 +106,10 @@ internal static class Theme
     /// </summary>
     public static void ApplyTo(Control control)
     {
-        foreach (Control child in control.Controls) ApplyTo(child);
+        foreach (Control child in control.Controls)
+        {
+            ApplyTo(child);
+        }
 
         switch (control)
         {
@@ -146,9 +165,14 @@ internal static class Theme
         }
 
         if (control.BackColor != Color.Transparent && control.BackColor.A != 0)
+        {
             control.BackColor = TranslateBack(control.BackColor);
+        }
+
         if (control.ForeColor.A != 0)
+        {
             control.ForeColor = TranslateFore(control.ForeColor);
+        }
 
         if (control is LinkLabel link)
         {
@@ -169,17 +193,26 @@ internal static class Theme
     {
         combo.BackColor = Surface;
         combo.ForeColor = Text;
-        if (combo.DrawMode == DrawMode.OwnerDrawFixed) return;
+        if (combo.DrawMode == DrawMode.OwnerDrawFixed)
+        {
+            return;
+        }
 
         combo.DrawMode = DrawMode.OwnerDrawFixed;
         combo.ItemHeight = Math.Max(combo.ItemHeight, combo.Font.Height + 6);
         combo.DrawItem += (_, e) =>
         {
-            if (e.Index < 0) return;
+            if (e.Index < 0)
+            {
+                return;
+            }
 
             var selected = (e.State & DrawItemState.Selected) != 0;
             using (var back = new SolidBrush(selected ? Selection : Surface))
+            {
                 e.Graphics.FillRectangle(back, e.Bounds);
+            }
+
             TextRenderer.DrawText(e.Graphics, combo.Items[e.Index]?.ToString() ?? string.Empty,
                 combo.Font, e.Bounds, selected ? Text : TextSecondary,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
@@ -468,7 +501,11 @@ internal static class Theme
     public static GraphicsPath RoundedRect(Rectangle bounds, int radius)
     {
         var path = new GraphicsPath();
-        if (bounds.Width <= 0 || bounds.Height <= 0) return path;
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return path;
+        }
+
         radius = Math.Max(0, Math.Min(radius, Math.Min(bounds.Width, bounds.Height) / 2));
         if (radius == 0) { path.AddRectangle(bounds); return path; }
         var d = radius * 2;
@@ -490,9 +527,16 @@ internal static class Theme
     {
         for (var parent = control.Parent; parent is not null; parent = parent.Parent)
         {
-            if (parent is CardPanel card) return card.FillColor;
+            if (parent is CardPanel card)
+            {
+                return card.FillColor;
+            }
+
             var color = parent.BackColor;
-            if (color.A == 255) return color;
+            if (color.A == 255)
+            {
+                return color;
+            }
         }
 
         return Page;
@@ -540,7 +584,11 @@ internal static class Theme
 
     public static void DrawElevation(Graphics g, Rectangle bounds, int radius, int elevation)
     {
-        if (elevation <= 0) return;
+        if (elevation <= 0)
+        {
+            return;
+        }
+
         g.SmoothingMode = SmoothingMode.AntiAlias;
         
         // Modern layered shadow with blur-like effect
@@ -682,7 +730,11 @@ internal static class KryptonScania
 
     private static Image? GetGlyphImage(string glyph, int size)
     {
-        if (string.IsNullOrEmpty(glyph)) return null;
+        if (string.IsNullOrEmpty(glyph))
+        {
+            return null;
+        }
+
         var bmp = new Bitmap(size, size);
         using (var g = Graphics.FromImage(bmp))
         {

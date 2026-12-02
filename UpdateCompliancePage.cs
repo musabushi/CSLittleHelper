@@ -103,7 +103,10 @@ internal sealed class UpdateCompliancePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var updates = await service.GetUpdatesAsync(ct);
 
@@ -158,7 +161,10 @@ internal sealed class UpdateCompliancePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var updates = await service.GetMissingUpdatesAsync(ct);
 
@@ -212,7 +218,10 @@ internal sealed class UpdateCompliancePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var updates = await service.GetNonCompliantUpdatesAsync(ct);
 
@@ -266,7 +275,10 @@ internal sealed class UpdateCompliancePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var deployments = await service.GetDeploymentStatusAsync(ct);
 
@@ -317,7 +329,10 @@ internal sealed class UpdateCompliancePage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var history = await service.GetScanHistoryAsync(ct);
 

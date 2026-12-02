@@ -63,7 +63,9 @@ internal sealed class PowerShellRunnerPage : Panel
         {
             var maxDistance = mainSplit.ClientSize.Width - mainSplit.SplitterWidth - 25;
             if (maxDistance >= 25)
+            {
                 mainSplit.SplitterDistance = Math.Clamp((int)(mainSplit.ClientSize.Width * 0.22), Math.Min(220, maxDistance), maxDistance);
+            }
         };
 
         // LEFT: Script library
@@ -106,7 +108,9 @@ internal sealed class PowerShellRunnerPage : Panel
         {
             var maxDistance = rightSplit.ClientSize.Height - rightSplit.SplitterWidth - 25;
             if (maxDistance >= 25)
+            {
                 rightSplit.SplitterDistance = Math.Clamp((int)(rightSplit.ClientSize.Height * 0.52), Math.Min(220, maxDistance), maxDistance);
+            }
         };
 
         // Editor area
@@ -265,7 +269,10 @@ internal sealed class PowerShellRunnerPage : Panel
         {
             var preview = _currentScript.Script.Length > 500 ? _currentScript.Script.Substring(0, 500) + "..." : _currentScript.Script;
             var confirm = MessageBox.Show(this, $"Run this script on {computer}?\n\n{preview}", "Confirm Script Execution", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm != DialogResult.Yes) return;
+            if (confirm != DialogResult.Yes)
+            {
+                return;
+            }
         }
 
         _runButton.Enabled = false;
@@ -298,13 +305,20 @@ internal sealed class PowerShellRunnerPage : Panel
             if (!string.IsNullOrEmpty(result.Output))
             {
                 _output.AppendText(result.Output);
-                if (!result.Output.EndsWith("\n")) _output.AppendText("\n");
+                if (!result.Output.EndsWith("\n"))
+                {
+                    _output.AppendText("\n");
+                }
             }
             if (!string.IsNullOrEmpty(result.Error))
             {
                 _output.SelectionColor = Theme.Warning;
                 _output.AppendText(result.Error);
-                if (!result.Error.EndsWith("\n")) _output.AppendText("\n");
+                if (!result.Error.EndsWith("\n"))
+                {
+                    _output.AppendText("\n");
+                }
+
                 _output.SelectionColor = Theme.LogText;
             }
             _output.AppendText($"<<< Exit code: {result.ExitCode} | Duration: {result.Duration.TotalSeconds:F1}s\n");
@@ -367,7 +381,11 @@ internal sealed class PowerShellRunnerPage : Panel
 
     private void CopyOutput()
     {
-        if (string.IsNullOrEmpty(_output.Text)) return;
+        if (string.IsNullOrEmpty(_output.Text))
+        {
+            return;
+        }
+
         ClipboardHelper.TryCopy(_output.Text);
         _statusLabel.Text = "Output copied to clipboard";
     }
@@ -378,13 +396,20 @@ internal sealed class PowerShellRunnerPage : Panel
         _scriptList.Items.Clear();
         var scripts = ScriptRepository.Load();
         foreach (var script in scripts.OrderBy(s => s.Name))
+        {
             _scriptList.Items.Add(script);
+        }
+
         _scriptList.EndUpdate();
 
         if (_scriptList.Items.Count > 0)
+        {
             _scriptList.SelectedIndex = 0;
+        }
         else
+        {
             NewScript();
+        }
     }
 
     private void OnScriptSelected(object? sender, EventArgs e)
@@ -439,10 +464,16 @@ internal sealed class PowerShellRunnerPage : Panel
 
     private void SaveScript()
     {
-        if (_currentScript == null) return;
+        if (_currentScript == null)
+        {
+            return;
+        }
 
         var name = PromptDialog.Show(this, "Save Script", "Enter a name for this script:");
-        if (string.IsNullOrWhiteSpace(name)) return;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
 
         _currentScript.Name = name;
         _currentScript.TimeoutSeconds = GetTimeoutSeconds();
@@ -465,9 +496,16 @@ internal sealed class PowerShellRunnerPage : Panel
 
     private async Task DeleteScriptAsync()
     {
-        if (_currentScript == null) return;
+        if (_currentScript == null)
+        {
+            return;
+        }
+
         var confirm = MessageBox.Show(this, $"Delete script '{_currentScript.Name}'?", "Delete Script", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         ScriptRepository.Delete(_currentScript.Name);
         LoadScripts();

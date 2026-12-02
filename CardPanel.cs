@@ -77,7 +77,10 @@ internal sealed class CardPanel : Panel
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
-        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return;
+        }
 
         // Fill background
         Theme.FillRounded(e.Graphics, bounds, Radius, FillColor);

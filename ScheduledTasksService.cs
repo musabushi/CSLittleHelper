@@ -35,7 +35,10 @@ internal sealed class ScheduledTasksService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var safePath = (taskPath ?? @"\").Replace("'", "''");
                 var script = $@"
@@ -137,7 +140,10 @@ internal sealed class ScheduledTasksService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return false;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return false;
+                }
 
                 var safeName = taskName.Replace("'", "''");
                 var safePath = taskPath.Replace("'", "''");
@@ -175,7 +181,10 @@ internal sealed class ScheduledTasksService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return false;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return false;
+                }
 
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
@@ -212,7 +221,10 @@ internal sealed class ScheduledTasksService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var safeName = taskName.Replace("'", "''");
                 var safePath = taskPath.Replace("'", "''");
@@ -261,7 +273,9 @@ internal sealed class ScheduledTasksService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -301,7 +315,11 @@ internal sealed class ScheduledTasksService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

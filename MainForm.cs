@@ -367,19 +367,33 @@ internal sealed class MainForm : Form
         };
         _global.CheckedChanged += (_, _) =>
         {
-            if (_global.Checked && _xds.Checked) _xds.Checked = false;
+            if (_global.Checked && _xds.Checked)
+            {
+                _xds.Checked = false;
+            }
+
             SyncDirectoryChoice();
         };
         _xds.CheckedChanged += (_, _) =>
         {
-            if (_xds.Checked && _global.Checked) _global.Checked = false;
+            if (_xds.Checked && _global.Checked)
+            {
+                _global.Checked = false;
+            }
+
             SyncDirectoryChoice();
         };
         _xdsDc.SelectedIndexChanged += (_, _) => { UpdateButtons(); UpdateStatusSegments(); };
         _directorySwitch.SelectedIndexChanged += (_, _) =>
         {
-            if (_directorySwitch.SelectedIndex == 0) _global.Checked = true;
-            else _xds.Checked = true;
+            if (_directorySwitch.SelectedIndex == 0)
+            {
+                _global.Checked = true;
+            }
+            else
+            {
+                _xds.Checked = true;
+            }
         };
         KeyDown += async (_, e) =>
         {
@@ -431,7 +445,11 @@ internal sealed class MainForm : Form
     private void SyncDirectoryChoice()
     {
         var index = _xds.Checked ? 1 : 0;
-        if (_directorySwitch.SelectedIndex != index) _directorySwitch.SelectedIndex = index;
+        if (_directorySwitch.SelectedIndex != index)
+        {
+            _directorySwitch.SelectedIndex = index;
+        }
+
         UpdateButtons();
         UpdateStatusSegments();
     }
@@ -722,9 +740,15 @@ internal sealed class MainForm : Form
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var circle = new Rectangle(0, 0, 31, 31);
             using (var brush = new LinearGradientBrush(circle, Theme.Accent, Theme.NavyActive, 55f))
+            {
                 g.FillEllipse(brush, circle);
+            }
+
             using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255)))
+            {
                 g.DrawEllipse(pen, circle);
+            }
+
             TextRenderer.DrawText(g, initials, Theme.CaptionStrong, circle, Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
@@ -1150,7 +1174,9 @@ internal sealed class MainForm : Form
         page.Resize += (_, _) =>
         {
             if (page.Controls.OfType<TableLayoutPanel>().FirstOrDefault() is { } layout)
+            {
                 layout.Width = Math.Max(560, page.ClientSize.Width - 20);
+            }
         };
         return page;
     }
@@ -1172,12 +1198,18 @@ internal sealed class MainForm : Form
     /// rail, so it is hidden; the rail still scrolls with the mouse wheel.</summary>
     private void HideNavScrollBar()
     {
-        if (_navigation.IsHandleCreated) ShowScrollBar(_navigation.Handle, 1, false);
+        if (_navigation.IsHandleCreated)
+        {
+            ShowScrollBar(_navigation.Handle, 1, false);
+        }
     }
 
     private void AddNavSection(string title)
     {
-        if (!_navSections.Add(title)) return;
+        if (!_navSections.Add(title))
+        {
+            return;
+        }
         // Use NavItem as section header
         var header = new NavItem(title, null);
         _navigation.Controls.Add(header);
@@ -1212,7 +1244,10 @@ internal sealed class MainForm : Form
     {
         page.Dock = DockStyle.Fill;
         _pages[key] = page;
-        if (section is not null) AddNavSection(section);
+        if (section is not null)
+        {
+            AddNavSection(section);
+        }
 
         var item = new NavItem(label, glyph) { Tag = key };
         item.Click += async (_, _) =>
@@ -1566,12 +1601,19 @@ internal sealed class MainForm : Form
             : "Select Load installed software to retrieve the current list.";
         _loadSoftwareInventory.Enabled = _softwareInventoryTarget is not null;
         DisplaySoftwareInventory();
-        if (_activePage == "SoftwareInventory") ApplyPageHero("SoftwareInventory");
+        if (_activePage == "SoftwareInventory")
+        {
+            ApplyPageHero("SoftwareInventory");
+        }
     }
 
     private void DisplaySoftwareInventory()
     {
-        if (_softwareInventoryGrid.Columns.Count == 0) return;
+        if (_softwareInventoryGrid.Columns.Count == 0)
+        {
+            return;
+        }
+
         var filter = _softwareInventoryFilter.Text.Trim();
         var visibleItems = _softwareInventoryItems.Where(item =>
             filter.Length == 0 ||
@@ -1690,7 +1732,11 @@ internal sealed class MainForm : Form
         actions.Controls.AddRange([_remoteAssistance, _requestPolicy, _evaluatePolicy, _hardwareInventory, _gpUpdate,
             _discoveryRecord, _requestUserPolicy, _evaluateUserPolicy, _softwareUpdateScan,
             _softwareUpdateEvaluation, _applicationEvaluation, _clearCcmCache, _uninstallProgram, _installProgram]);
-        foreach (Control action in actions.Controls) action.Margin = new Padding(0, 2, 8, 2);
+        foreach (Control action in actions.Controls)
+        {
+            action.Margin = new Padding(0, 2, 8, 2);
+        }
+
         actionsCard.Controls.Add(actions);
         _clientCenterLayout = layout;
         _clientCenterActions = actions;
@@ -1740,7 +1786,10 @@ internal sealed class MainForm : Form
     private static void ReplacePageContent(Control host, Control page)
     {
         foreach (var child in host.Controls.Cast<Control>().ToArray())
+        {
             child.Dispose();
+        }
+
         host.Controls.Clear();
         host.Controls.Add(page);
     }
@@ -1859,7 +1908,10 @@ internal sealed class MainForm : Form
     /// </summary>
     private async Task InitializeServicesIfNeeded()
     {
-        if (_currentComputerDnsName is null) return;
+        if (_currentComputerDnsName is null)
+        {
+            return;
+        }
 
         _eventLogService ??= new EventLogService(_clientCenterConnection, _currentComputerDnsName);
         _networkDiagnosticsService ??= new NetworkDiagnosticsService(_clientCenterConnection, _currentComputerDnsName);
@@ -1888,7 +1940,10 @@ internal sealed class MainForm : Form
         _updateComplianceService?.Dispose(); _updateComplianceService = null;
         _driverInventoryService?.Dispose(); _driverInventoryService = null;
         _contentDistributionService?.Dispose(); _contentDistributionService = null;
-        if (!IsDisposed && !_shuttingDown) RebuildClientToolPages();
+        if (!IsDisposed && !_shuttingDown)
+        {
+            RebuildClientToolPages();
+        }
     }
 
     /// <summary>
@@ -1916,14 +1971,26 @@ internal sealed class MainForm : Form
     /// </summary>
     private void FitClientCenterActions()
     {
-        if (_clientCenterLayout is null || _clientCenterActions is null) return;
+        if (_clientCenterLayout is null || _clientCenterActions is null)
+        {
+            return;
+        }
+
         var width = _clientCenterActions.ClientSize.Width;
-        if (width <= 0) width = Math.Max(320, _clientCenterPage.ClientSize.Width - 48);
+        if (width <= 0)
+        {
+            width = Math.Max(320, _clientCenterPage.ClientSize.Width - 48);
+        }
+
         var needed = _clientCenterActions.GetPreferredSize(new Size(width, 0)).Height;
         var cardMargin = _clientCenterActions.Parent?.Margin.Vertical ?? 0;
         var height = Math.Max(46, needed + 12 + cardMargin);
         var row = _clientCenterLayout.RowStyles[1];
-        if (Math.Abs(row.Height - height) < 0.5F) return;
+        if (Math.Abs(row.Height - height) < 0.5F)
+        {
+            return;
+        }
+
         row.Height = height;
         _clientCenterLayout.PerformLayout();
     }
@@ -2059,7 +2126,10 @@ internal sealed class MainForm : Form
             ? "Search for a computer to read its Configuration Manager logs."
             : "Read client status to load the log list.";
         UpdateClientLogControls();
-        if (_activePage == "ClientCenter") ApplyPageHero("ClientCenter");
+        if (_activePage == "ClientCenter")
+        {
+            ApplyPageHero("ClientCenter");
+        }
     }
 
     private void AddClientCenterSection(string title)
@@ -2076,7 +2146,11 @@ internal sealed class MainForm : Form
     private void AddClientCenterRow(string field, string value, bool flag = false)
     {
         var index = _clientCenterGrid.Rows.Add(field, value);
-        if (!flag) return;
+        if (!flag)
+        {
+            return;
+        }
+
         var style = _clientCenterGrid.Rows[index].DefaultCellStyle;
         style.ForeColor = Theme.Danger;
         style.Font = Theme.BodyStrong;
@@ -2118,7 +2192,9 @@ internal sealed class MainForm : Form
             AddClientCenterRow("Query result", info.StatusDetails);
             AddClientCenterSection("Client health (read-only)");
             foreach (var entry in health)
+            {
                 AddClientCenterRow(entry.Field, entry.Value, IsHealthFlag(entry.Field, entry.Value));
+            }
 
             try
             {
@@ -2151,14 +2227,22 @@ internal sealed class MainForm : Form
             return;
         }
 
-        foreach (var log in _clientLogItems) _clientLogs.Items.Add(log);
+        foreach (var log in _clientLogItems)
+        {
+            _clientLogs.Items.Add(log);
+        }
+
         var preferred = _clientLogItems.FirstOrDefault(log => log.Name.Equals("CcmExec.log", StringComparison.OrdinalIgnoreCase))
             ?? _clientLogItems[0];
         _clientLogs.SelectedItem = preferred;
         _clientLogSummary.Text = $"{_clientLogItems.Count} log files available on {_currentComputerName} (times are client local).";
         UpdateClientLogControls();
 
-        if (!readFirst) return;
+        if (!readFirst)
+        {
+            return;
+        }
+
         try
         {
             await ReadClientLogCoreAsync(target, preferred);
@@ -2189,8 +2273,15 @@ internal sealed class MainForm : Form
 
     private async Task ReadSelectedClientLogAsync()
     {
-        if (string.IsNullOrWhiteSpace(_currentComputerDnsName)) return;
-        if (_clientLogs.SelectedItem is not ConfigMgrClientLog log) return;
+        if (string.IsNullOrWhiteSpace(_currentComputerDnsName))
+        {
+            return;
+        }
+
+        if (_clientLogs.SelectedItem is not ConfigMgrClientLog log)
+        {
+            return;
+        }
 
         var target = _currentComputerDnsName;
         await WithBusyAsync(async () =>
@@ -2211,7 +2302,10 @@ internal sealed class MainForm : Form
         _clientLogContents.SuspendLayout();
         _clientLogContents.Clear();
         for (var index = 0; index < content.Count; index++)
+        {
             AppendClientLogLine(index + 1, content[index]);
+        }
+
         _clientLogContents.SelectionStart = _clientLogContents.TextLength;
         _clientLogContents.SelectionLength = 0;
         _clientLogContents.ScrollToCaret();
@@ -2244,7 +2338,11 @@ internal sealed class MainForm : Form
 
     private void CopyClientLog()
     {
-        if (_clientLogContents.TextLength == 0) return;
+        if (_clientLogContents.TextLength == 0)
+        {
+            return;
+        }
+
         if (TryCopyToClipboard(_clientLogContents.Text))
         {
             _status.Text = "Visible log lines copied to clipboard.";
@@ -2256,7 +2354,11 @@ internal sealed class MainForm : Form
 
     private void SaveClientLog()
     {
-        if (_clientLogContents.TextLength == 0) return;
+        if (_clientLogContents.TextLength == 0)
+        {
+            return;
+        }
+
         var logName = _clientLogs.SelectedItem is ConfigMgrClientLog log
             ? Path.GetFileNameWithoutExtension(log.Name)
             : "client-log";
@@ -2266,7 +2368,10 @@ internal sealed class MainForm : Form
             Filter = "Text file (*.txt)|*.txt|Log file (*.log)|*.log|All files (*.*)|*.*",
             FileName = $"{_currentComputerName ?? "client"}-{logName}-{DateTime.Now:yyyyMMdd-HHmm}.txt"
         };
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
 
         try
         {
@@ -2305,7 +2410,10 @@ internal sealed class MainForm : Form
         var answer = MessageBox.Show(this,
             $"{explanation}{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Run this Configuration Manager action now?",
             $"Confirm {actionName}", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         await WithBusyAsync(async () =>
         {
@@ -2346,7 +2454,10 @@ internal sealed class MainForm : Form
         var answer = MessageBox.Show(this,
             $"This runs gpupdate /force for computer policy on the selected computer. It does not start a restart automatically; some policy changes may still require a later restart.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Run GPUpdate now?",
             "Confirm GPUpdate", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         await WithBusyAsync(async () =>
         {
@@ -2379,7 +2490,10 @@ internal sealed class MainForm : Form
         var answer = MessageBox.Show(this,
             $"This clears the entire ConfigMgr client cache (CCMCache folder) on the selected computer. Cached content will be re-downloaded as needed.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Clear CCM cache now?",
             "Confirm clear CCM cache", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         await WithBusyAsync(async () =>
         {
@@ -2410,13 +2524,19 @@ internal sealed class MainForm : Form
 
         var programName = PromptDialog.Show(this, "Uninstall program",
             "Enter the exact program name (as shown in Installed software) to uninstall:");
-        if (string.IsNullOrWhiteSpace(programName)) return;
+        if (string.IsNullOrWhiteSpace(programName))
+        {
+            return;
+        }
 
         var target = _currentComputerDnsName;
         var answer = MessageBox.Show(this,
             $"This uninstalls '{programName}' from the selected computer using Win32_Product. This may trigger a Windows Installer consistency check.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}Program: {programName}{Environment.NewLine}{Environment.NewLine}Uninstall now?",
             "Confirm uninstall program", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         await WithBusyAsync(async () =>
         {
@@ -2447,7 +2567,10 @@ internal sealed class MainForm : Form
 
         var installerPath = PromptDialog.Show(this, "Install program",
             "Enter the full path to the installer (must be accessible from the target computer):");
-        if (string.IsNullOrWhiteSpace(installerPath)) return;
+        if (string.IsNullOrWhiteSpace(installerPath))
+        {
+            return;
+        }
 
         var arguments = PromptDialog.Show(this, "Install program",
             "Enter installer command-line arguments (optional):") ?? "";
@@ -2456,7 +2579,10 @@ internal sealed class MainForm : Form
         var answer = MessageBox.Show(this,
             $"This runs the installer on the selected computer.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}Installer: {installerPath}{Environment.NewLine}Arguments: {arguments}{Environment.NewLine}{Environment.NewLine}Install now?",
             "Confirm install program", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         await WithBusyAsync(async () =>
         {
@@ -2489,7 +2615,10 @@ internal sealed class MainForm : Form
         var answer = MessageBox.Show(this,
             $"This launches Windows Remote Assistance (msra.exe) to offer remote assistance to the selected computer.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Offer Remote Assistance now?",
             "Confirm Remote Assistance", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-        if (answer != DialogResult.Yes) return;
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
 
         await WithBusyAsync(async () =>
         {
@@ -2549,7 +2678,10 @@ internal sealed class MainForm : Form
     private void ConfigureClientCenterConnection()
     {
         using var dialog = new ClientCenterConnectionDialog(_clientCenterConnection);
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Result is null) return;
+        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Result is null)
+        {
+            return;
+        }
 
         _clientCenterConnection.Dispose();
         _clientCenterConnection = dialog.Result;
@@ -2560,7 +2692,11 @@ internal sealed class MainForm : Form
 
     private void ShowPage(string key)
     {
-        if (!_pages.TryGetValue(key, out var page)) return;
+        if (!_pages.TryGetValue(key, out var page))
+        {
+            return;
+        }
+
         _activePage = key;
         _contentHost.SuspendLayout();
         _contentHost.Controls.Clear();
@@ -2571,7 +2707,11 @@ internal sealed class MainForm : Form
             item.Active = name.Equals(key, StringComparison.OrdinalIgnoreCase);
         _heroEyebrow.Text = PageEyebrow(key);
         ApplyPageHero(key);
-        if (key == "ClientCenter") FitClientCenterActions();
+        if (key == "ClientCenter")
+        {
+            FitClientCenterActions();
+        }
+
         UpdateStatusSegments();
     }
 
@@ -2609,7 +2749,10 @@ internal sealed class MainForm : Form
             "Computer" => _currentComputer is not null,
             _ => false
         };
-        if (keepLoadedRecord) return;
+        if (keepLoadedRecord)
+        {
+            return;
+        }
 
         _heroTitle.Text = PageTitle(key);
         _heroIdentity.Text = PageSubtitle(key);
@@ -2793,9 +2936,15 @@ internal sealed class MainForm : Form
         try
         {
             var iconPath = Path.Combine(AppContext.BaseDirectory, "media", "scania.ico");
-            if (File.Exists(iconPath)) return new Icon(iconPath);
+            if (File.Exists(iconPath))
+            {
+                return new Icon(iconPath);
+            }
+
             if (Environment.ProcessPath is { } executablePath)
+            {
                 return Icon.ExtractAssociatedIcon(executablePath);
+            }
         }
         catch
         {
@@ -2812,7 +2961,11 @@ internal sealed class MainForm : Form
             var names = Dns.GetHostAddresses("xds.scania.com")
                 .SelectMany(address => { try { return new[] { Dns.GetHostEntry(address).HostName.Split('.')[0] }; } catch { return Array.Empty<string>(); } })
                 .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
-            if (names.Count == 0) names.Add("xds.scania.com");
+            if (names.Count == 0)
+            {
+                names.Add("xds.scania.com");
+            }
+
             _xdsDc.Items.AddRange(names.Cast<object>().ToArray()); _xdsDc.SelectedIndex = 0;
         }
         catch { _xdsDc.Items.Add("xds.scania.com"); _xdsDc.SelectedIndex = 0; }
@@ -2851,7 +3004,11 @@ internal sealed class MainForm : Form
             return;
         }
 
-        if (resetPage) _searchPage = 0;
+        if (resetPage)
+        {
+            _searchPage = 0;
+        }
+
         _lastSearchKind = kind;
         await WithBusyAsync(async () =>
         {
@@ -2879,7 +3036,11 @@ internal sealed class MainForm : Form
             _pageInfoLabel.Visible = true;
 
             var selected = choices.Count == 1 ? choices[0] : ChooseItem(choices, kind == SearchKind.User ? "Select matching user" : "Select matching computer");
-            if (selected is null) return;
+            if (selected is null)
+            {
+                return;
+            }
+
             if (kind == SearchKind.User)
             {
                 var data = await Task.Run(() => service.GetUser(selected.DistinguishedName));
@@ -2910,7 +3071,10 @@ internal sealed class MainForm : Form
                 _currentComputerName = data.GetValueOrDefault("Computer name", selected.Name);
                 _currentComputerDnsName = data.GetValueOrDefault("DNS name", "");
                 if (string.IsNullOrWhiteSpace(_currentComputerDnsName) || _currentComputerDnsName == "—")
+                {
                     _currentComputerDnsName = _currentComputerName;
+                }
+
                 SetSoftwareInventoryTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
                 var alerts = GetComputerAlerts(data);
@@ -2934,7 +3098,11 @@ internal sealed class MainForm : Form
 
     private List<DirectoryAlert> PopulateUserReport(Dictionary<string, string> data)
     {
-        _reportData.Clear(); foreach (var pair in data) _reportData[pair.Key] = pair.Value;
+        _reportData.Clear(); foreach (var pair in data)
+        {
+            _reportData[pair.Key] = pair.Value;
+        }
+
         FillReportPage(_profilePage, data,
             ("User information", new[] { "First name", "Last name", "Telephone", "Mobile", "Email", "Title", "Employment type" }),
             ("Location information", new[] { "City", "Country", "Company", "Department", "Cost centre", "Building" }));
@@ -3052,9 +3220,14 @@ internal sealed class MainForm : Form
         bool Is(string name, string expected) => Value(name).Equals(expected, StringComparison.OrdinalIgnoreCase);
 
         if (Is("Enabled", "No"))
+        {
             alerts.Add(new DirectoryAlert(AlertLevel.Critical, "The account is disabled."));
+        }
+
         if (Is("Account locked", "Yes"))
+        {
             alerts.Add(new DirectoryAlert(AlertLevel.Critical, "The account is currently locked."));
+        }
 
         var passwordExpired = Is("Password expired", "Yes") || Is("Password expires", "Expired");
         if (passwordExpired)
@@ -3063,20 +3236,34 @@ internal sealed class MainForm : Form
                      DateTimeStyles.None, out var passwordExpiry))
         {
             var days = (passwordExpiry.Date - DateTime.Today).Days;
-            if (days < 0) alerts.Add(new DirectoryAlert(AlertLevel.Critical, $"The password expiration date has passed ({passwordExpiry:yyyy-MM-dd})."));
-            else if (days <= 14) alerts.Add(new DirectoryAlert(AlertLevel.Warning, ExpiryMessage("Password", passwordExpiry, days)));
+            if (days < 0)
+            {
+                alerts.Add(new DirectoryAlert(AlertLevel.Critical, $"The password expiration date has passed ({passwordExpiry:yyyy-MM-dd})."));
+            }
+            else if (days <= 14)
+            {
+                alerts.Add(new DirectoryAlert(AlertLevel.Warning, ExpiryMessage("Password", passwordExpiry, days)));
+            }
         }
 
         if (DateTime.TryParseExact(Value("Account expires"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var accountExpiry))
         {
             var days = (accountExpiry.Date - DateTime.Today).Days;
-            if (days < 0) alerts.Add(new DirectoryAlert(AlertLevel.Critical, $"The account expiration date has passed ({accountExpiry:yyyy-MM-dd})."));
-            else if (days <= 30) alerts.Add(new DirectoryAlert(AlertLevel.Warning, ExpiryMessage("Account", accountExpiry, days)));
+            if (days < 0)
+            {
+                alerts.Add(new DirectoryAlert(AlertLevel.Critical, $"The account expiration date has passed ({accountExpiry:yyyy-MM-dd})."));
+            }
+            else if (days <= 30)
+            {
+                alerts.Add(new DirectoryAlert(AlertLevel.Warning, ExpiryMessage("Account", accountExpiry, days)));
+            }
         }
 
         if (Is("Password never expires", "Yes"))
+        {
             alerts.Add(new DirectoryAlert(AlertLevel.Information, "The password is configured to never expire."));
+        }
 
         return alerts;
     }
@@ -3094,7 +3281,9 @@ internal sealed class MainForm : Form
         string Value(string name) => data.TryGetValue(name, out var value) ? value.Trim() : "";
 
         if (Value("Enabled").Equals("No", StringComparison.OrdinalIgnoreCase))
+        {
             alerts.Add(new DirectoryAlert(AlertLevel.Critical, "The computer account is disabled."));
+        }
 
         var lastSignIn = Value("Last sign-in");
         if (lastSignIn is "" or "—")
@@ -3351,9 +3540,19 @@ internal sealed class MainForm : Form
             _cardToolTip.SetToolTip(valueView, "Click to copy this value");
             void CopyValue(object? sender, EventArgs args)
             {
-                if (string.IsNullOrWhiteSpace(value) || value == "—") return;
-                if (TryCopyToClipboard(value)) Notify("Copied to clipboard", ToastKind.Success, name);
-                else Notify("The clipboard is busy. Try again.", ToastKind.Warning);
+                if (string.IsNullOrWhiteSpace(value) || value == "—")
+                {
+                    return;
+                }
+
+                if (TryCopyToClipboard(value))
+                {
+                    Notify("Copied to clipboard", ToastKind.Success, name);
+                }
+                else
+                {
+                    Notify("The clipboard is busy. Try again.", ToastKind.Warning);
+                }
             }
 
             card.Cursor = Cursors.Hand;
@@ -3369,11 +3568,23 @@ internal sealed class MainForm : Form
     {
         if (value.Equals("Yes", StringComparison.OrdinalIgnoreCase) &&
             (name.Contains("enabled", StringComparison.OrdinalIgnoreCase) || name.Contains("access", StringComparison.OrdinalIgnoreCase) ||
-             name.Contains("MFA", StringComparison.OrdinalIgnoreCase) || name.Equals("VPN", StringComparison.OrdinalIgnoreCase))) return Theme.Success;
+             name.Contains("MFA", StringComparison.OrdinalIgnoreCase) || name.Equals("VPN", StringComparison.OrdinalIgnoreCase)))
+        {
+            return Theme.Success;
+        }
+
         if (value.Equals("No", StringComparison.OrdinalIgnoreCase) &&
             (name.Contains("enabled", StringComparison.OrdinalIgnoreCase) || name.Contains("access", StringComparison.OrdinalIgnoreCase) ||
-             name.Contains("MFA", StringComparison.OrdinalIgnoreCase) || name.Equals("VPN", StringComparison.OrdinalIgnoreCase))) return Theme.Danger;
-        if (value.Equals("Locked", StringComparison.OrdinalIgnoreCase) || value.Equals("Expired", StringComparison.OrdinalIgnoreCase)) return Theme.Danger;
+             name.Contains("MFA", StringComparison.OrdinalIgnoreCase) || name.Equals("VPN", StringComparison.OrdinalIgnoreCase)))
+        {
+            return Theme.Danger;
+        }
+
+        if (value.Equals("Locked", StringComparison.OrdinalIgnoreCase) || value.Equals("Expired", StringComparison.OrdinalIgnoreCase))
+        {
+            return Theme.Danger;
+        }
+
         return Theme.Text;
     }
 
@@ -3513,16 +3724,28 @@ internal sealed class MainForm : Form
 
     private async Task CompareAsync()
     {
-        if (_currentUser is null || _currentUserChoice is null || _currentServer is null) return;
+        if (_currentUser is null || _currentUserChoice is null || _currentServer is null)
+        {
+            return;
+        }
+
         var query = PromptDialog.Show(this, "Compare accounts", "Enter the second user ID, name or email:");
-        if (string.IsNullOrWhiteSpace(query)) return;
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return;
+        }
+
         await WithBusyAsync(async () =>
         {
             var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(_currentServer);
             var matches = await Task.Run(() => service.SearchUsers(query.Trim()));
             if (matches.Count == 0) { MessageBox.Show("No matching account found.", "Compare accounts"); return; }
             var selected = matches.Count == 1 ? matches[0] : ChooseItem(matches, "Select the second account");
-            if (selected is null) return;
+            if (selected is null)
+            {
+                return;
+            }
+
             var other = await Task.Run(() => service.GetUser(selected.DistinguishedName));
             var fields = new[]
             {
@@ -3561,7 +3784,15 @@ internal sealed class MainForm : Form
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        if (busy) _spinner.Start(); else _spinner.Stop();
+        if (busy)
+        {
+            _spinner.Start();
+        }
+        else
+        {
+            _spinner.Stop();
+        }
+
         UpdateButtons();
         _clear.Enabled = !busy;
         _collectCaseFile.Enabled = !busy && _currentComputer is not null;
@@ -3601,7 +3832,11 @@ internal sealed class MainForm : Form
             BackColor = Theme.Surface,
             ForeColor = Theme.Text
         };
-        foreach (var item in choices) list.Items.Add(item);
+        foreach (var item in choices)
+        {
+            list.Items.Add(item);
+        }
+
         var footer = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
@@ -3619,7 +3854,7 @@ internal sealed class MainForm : Form
         picker.Controls.Add(card);
         picker.AcceptButton = select;
         picker.CancelButton = cancel;
-        list.DoubleClick += (_, _) => { if (list.SelectedItem is not null) picker.DialogResult = DialogResult.OK; };
+        list.DoubleClick += (_, _) => { if (list.SelectedItem is not null) { picker.DialogResult = DialogResult.OK; } };
         return picker.ShowDialog() == DialogResult.OK ? list.SelectedItem as DirectoryChoice : null;
     }
 
@@ -3639,7 +3874,11 @@ internal sealed class MainForm : Form
 
     private void CopySummary()
     {
-        if (_currentUser is null) return;
+        if (_currentUser is null)
+        {
+            return;
+        }
+
         var summary = _reportData.Where(p => !p.Key.EndsWith("Raw", StringComparison.OrdinalIgnoreCase))
             .Select(p => $"{p.Key}: {p.Value}");
         _status.Text = TryCopyToClipboard(string.Join(Environment.NewLine, summary))
@@ -3666,7 +3905,10 @@ internal sealed class MainForm : Form
             DefaultExt = "txt",
             AddExtension = true
         };
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
 
         var connection = _clientCenterConnection;
         ConfigMgrClientInfo? client = null;
@@ -3710,7 +3952,11 @@ internal sealed class MainForm : Form
 
             _status.Text = $"Case file saved to {dialog.FileName}.";
             var message = new List<string> { "Case file saved:", dialog.FileName };
-            if (csvPath is not null) message.Add(csvPath);
+            if (csvPath is not null)
+            {
+                message.Add(csvPath);
+            }
+
             if (notes.Count > 0)
             {
                 message.Add(string.Empty);
@@ -3769,7 +4015,9 @@ internal sealed class MainForm : Form
         foreach (var field in (string[])["Computer name", "Account", "DNS name", "Description",
                      "Operating system", "OS version", "Enabled", "Managed by", "Last sign-in",
                      "Created", "Modified", "Direct groups"])
+        {
             Line(FormatCaseFileField(field, computer.GetValueOrDefault(field, "—")));
+        }
 
         Section("CONFIGURATION MANAGER CLIENT");
         if (client is null)
@@ -3788,8 +4036,17 @@ internal sealed class MainForm : Form
         }
 
         Section("CLIENT HEALTH (READ-ONLY)");
-        if (health.Count == 0) Line("No health details were collected.");
-        else foreach (var entry in health) Line(FormatCaseFileField(entry.Field, entry.Value));
+        if (health.Count == 0)
+        {
+            Line("No health details were collected.");
+        }
+        else
+        {
+            foreach (var entry in health)
+            {
+                Line(FormatCaseFileField(entry.Field, entry.Value));
+            }
+        }
 
         Section("CLIENT LOG EXCERPTS (ERRORS AND WARNINGS)");
         if (excerpts.Count == 0)
@@ -3803,7 +4060,10 @@ internal sealed class MainForm : Form
             {
                 Line();
                 Line($"{excerpt.LogName} ({excerpt.Lines.Count} matching line(s))");
-                foreach (var line in excerpt.Lines) Line($"  {line}");
+                foreach (var line in excerpt.Lines)
+                {
+                    Line($"  {line}");
+                }
             }
         }
 
@@ -3816,12 +4076,23 @@ internal sealed class MainForm : Form
         {
             Line($"{"Program",-44} {"Version",-18} {"Publisher",-30} {"Installed",-12} Architecture");
             foreach (var item in software)
+            {
                 Line($"{item.Name,-44} {item.Version,-18} {item.Publisher,-30} {item.InstallDate,-12} {item.Architecture}");
+            }
         }
 
         Section("NOTES");
-        if (notes.Count == 0) Line("All requested sections were collected.");
-        else foreach (var note in notes) Line($"- {note}");
+        if (notes.Count == 0)
+        {
+            Line("All requested sections were collected.");
+        }
+        else
+        {
+            foreach (var note in notes)
+            {
+                Line($"- {note}");
+            }
+        }
 
         Line();
         Line("Collected with read-only queries by CS Little Helper. Directory data and log lines may");
@@ -3833,10 +4104,18 @@ internal sealed class MainForm : Form
     private static string FormatCaseFileField(string label, string value)
     {
         var normalized = (value ?? "").Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd();
-        if (normalized.Length == 0) normalized = "—";
+        if (normalized.Length == 0)
+        {
+            normalized = "—";
+        }
+
         var lines = normalized.Split('\n');
         var first = $"{label,-24} : {lines[0]}";
-        if (lines.Length == 1) return first;
+        if (lines.Length == 1)
+        {
+            return first;
+        }
+
         return string.Join(Environment.NewLine,
             new[] { first }.Concat(lines.Skip(1).Select(extra => $"{new string(' ', 27)}{extra}")));
     }

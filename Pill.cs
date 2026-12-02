@@ -65,7 +65,11 @@ internal sealed class Pill : Control
 
     private void ResizeToContent()
     {
-        if (string.IsNullOrEmpty(Text)) return;
+        if (string.IsNullOrEmpty(Text))
+        {
+            return;
+        }
+
         var width = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + 28;
         Width = Math.Max(64, width);

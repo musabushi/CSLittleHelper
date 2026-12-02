@@ -35,11 +35,21 @@ internal sealed class DriverInventoryService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var whereClauses = new List<string>();
-                if (onlyUnsigned) whereClauses.Add("$_.IsSigned -eq $$false");
-                if (onlyProblemDevices) whereClauses.Add("$_.Problem -ne 0 -and $_.Problem -ne $$null");
+                if (onlyUnsigned)
+                {
+                    whereClauses.Add("$_.IsSigned -eq $$false");
+                }
+
+                if (onlyProblemDevices)
+                {
+                    whereClauses.Add("$_.Problem -ne 0 -and $_.Problem -ne $$null");
+                }
 
                 var whereClause = whereClauses.Count > 0
                     ? $" | Where-Object {{ {string.Join(" -and ", whereClauses)} }}"
@@ -103,7 +113,10 @@ internal sealed class DriverInventoryService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = @"
                     $ErrorActionPreference = 'Stop'
@@ -162,7 +175,10 @@ internal sealed class DriverInventoryService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = @"
                     $ErrorActionPreference = 'Stop'
@@ -262,7 +278,9 @@ internal sealed class DriverInventoryService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -302,7 +320,11 @@ internal sealed class DriverInventoryService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

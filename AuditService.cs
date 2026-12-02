@@ -27,7 +27,10 @@ internal sealed class AuditService : IDisposable
     /// </summary>
     public void Record(string action, string targetAccount, string targetDn, string performedBy, string fromMachine, string? details = null)
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
 
         var entry = new AuditEntry(
             DateTimeOffset.UtcNow,

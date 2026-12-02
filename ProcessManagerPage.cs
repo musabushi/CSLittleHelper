@@ -98,7 +98,10 @@ internal sealed class ProcessManagerPage : Panel
         var ct = _cts.Token;
 
         var filter = _filterInput.Text.Trim();
-        if (string.IsNullOrWhiteSpace(filter)) filter = null;
+        if (string.IsNullOrWhiteSpace(filter))
+        {
+            filter = null;
+        }
 
         _setStatus("Loading processes...");
         _loadProcessesButton.Enabled = false;
@@ -108,7 +111,10 @@ internal sealed class ProcessManagerPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var processes = await service.GetProcessesAsync(filter, ct);
 
@@ -153,7 +159,10 @@ internal sealed class ProcessManagerPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var processes = await service.GetCcmProcessesAsync(ct);
 
@@ -196,7 +205,10 @@ internal sealed class ProcessManagerPage : Panel
         var name = _grid.CurrentRow.Cells["ProcessName"].Value?.ToString() ?? "";
 
         var confirm = MessageBox.Show($"Kill process '{name}' (PID: {pid})?\nThis action cannot be undone.", "Confirm Kill Process", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-        if (confirm != DialogResult.Yes) return;
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
 
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
@@ -209,7 +221,10 @@ internal sealed class ProcessManagerPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var success = await service.KillProcessAsync(pid, ct);
             if (success)

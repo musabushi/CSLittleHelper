@@ -53,7 +53,10 @@ internal sealed class BufferedGrid : DataGridView
         CellMouseEnter += (_, e) => SetHoverRow(e.RowIndex);
         CellMouseLeave += (_, _) =>
         {
-            if (!RectangleToScreen(ClientRectangle).Contains(Cursor.Position)) SetHoverRow(-1);
+            if (!RectangleToScreen(ClientRectangle).Contains(Cursor.Position))
+            {
+                SetHoverRow(-1);
+            }
         };
         MouseLeave += (_, _) => SetHoverRow(-1);
         RowsRemoved += (_, _) => _hoverRow = -1;
@@ -62,7 +65,11 @@ internal sealed class BufferedGrid : DataGridView
 
     private void SetHoverRow(int rowIndex)
     {
-        if (rowIndex == _hoverRow) return;
+        if (rowIndex == _hoverRow)
+        {
+            return;
+        }
+
         if (_hoverRow >= 0 && _hoverRow < Rows.Count)
         {
             Rows[_hoverRow].DefaultCellStyle.BackColor = Color.Empty;

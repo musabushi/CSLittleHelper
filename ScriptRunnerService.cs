@@ -166,7 +166,9 @@ internal sealed class ScriptRunnerService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
 
@@ -236,7 +238,11 @@ internal sealed class ScriptRunnerService : IDisposable
             var first = true;
             foreach (var param in script.Parameters)
             {
-                if (!first) sb.AppendLine(",");
+                if (!first)
+                {
+                    sb.AppendLine(",");
+                }
+
                 sb.Append($"    [string]${param.Key} = '{EscapeSingleQuotes(param.Value)}'");
                 first = false;
             }
@@ -256,22 +262,38 @@ internal sealed class ScriptRunnerService : IDisposable
         if (message.Contains("access denied", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("0x80070005", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("unauthorized", StringComparison.OrdinalIgnoreCase))
+        {
             return "Access denied. Verify the account's remote WinRM/WMI permissions.";
+        }
+
         if (message.Contains("invalid namespace", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+        {
             return "The target could not be reached. Verify the computer name and WinRM listener.";
+        }
+
         if (message.Contains("refused", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("timed out", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("cannot connect", StringComparison.OrdinalIgnoreCase))
+        {
             return "The computer could not be reached over WinRM. Verify the target, network, and WinRM listener.";
+        }
+
         if (message.Contains("WinRM") || message.Contains("wsman"))
+        {
             return "WinRM connection failed. Verify the target has WinRM enabled and the port is reachable.";
+        }
+
         return message;
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         StopRunspace();
     }

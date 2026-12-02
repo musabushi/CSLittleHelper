@@ -204,22 +204,38 @@ internal sealed class DirectoryService(string server)
                 PropertiesToLoad = { rangeName }
             };
             var ranged = rangedSearch.FindOne();
-            if (ranged is null) break;
+            if (ranged is null)
+            {
+                break;
+            }
+
             var returnedName = ranged.Properties.PropertyNames.Cast<string>()
                 .FirstOrDefault(s => s.StartsWith("member;range=", StringComparison.OrdinalIgnoreCase));
-            if (returnedName is null) break;
+            if (returnedName is null)
+            {
+                break;
+            }
+
             var members = ranged.Properties[returnedName].Cast<object>().Select(x => x.ToString() ?? "").ToList();
             foreach (var memberDn in members)
             {
                 var row = FindOne($"(distinguishedName={Escape(memberDn)})", ["name", "sAMAccountName", "objectClass"]);
-                if (row is null) continue;
+                if (row is null)
+                {
+                    continue;
+                }
+
                 var classes = Multi(row, "objectClass");
                 var type = classes.Contains("computer", StringComparison.OrdinalIgnoreCase) ? "Computer" :
                     classes.Contains("group", StringComparison.OrdinalIgnoreCase) ? "Group" : "User";
                 result.Add(new DirectoryChoice(First(row, "name", DnName(memberDn)),
                     First(row, "sAMAccountName", ""), type, memberDn));
             }
-            if (returnedName.EndsWith("-*", StringComparison.Ordinal)) break;
+            if (returnedName.EndsWith("-*", StringComparison.Ordinal))
+            {
+                break;
+            }
+
             start += 1500;
         }
         return result.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -247,7 +263,10 @@ internal sealed class DirectoryService(string server)
             ClientTimeout = SearchTimeout,
             ServerTimeLimit = SearchTimeout
         };
-        foreach (var property in properties) searcher.PropertiesToLoad.Add(property);
+        foreach (var property in properties)
+        {
+            searcher.PropertiesToLoad.Add(property);
+        }
 
         ct.ThrowIfCancellationRequested();
         using var results = searcher.FindAll();
@@ -266,13 +285,21 @@ internal sealed class DirectoryService(string server)
             ClientTimeout = SearchTimeout,
             ServerTimeLimit = SearchTimeout
         };
-        foreach (var property in properties) searcher.PropertiesToLoad.Add(property);
+        foreach (var property in properties)
+        {
+            searcher.PropertiesToLoad.Add(property);
+        }
+
         return searcher.FindOne();
     }
 
     internal string ManagerName(string dn)
     {
-        if (string.IsNullOrWhiteSpace(dn)) return "No manager registered";
+        if (string.IsNullOrWhiteSpace(dn))
+        {
+            return "No manager registered";
+        }
+
         var row = FindOne($"(distinguishedName={Escape(dn)})", ["sAMAccountName", "displayName"]);
         return row is null ? DnName(dn) : $"{First(row, "sAMAccountName", "")} - {First(row, "displayName", DnName(dn))}";
     }
@@ -292,7 +319,11 @@ internal sealed class DirectoryService(string server)
 
     internal static string First(SearchResult row, string property, string fallback = "—")
     {
-        if (property.Length == 0 || !row.Properties.Contains(property) || row.Properties[property].Count == 0) return fallback;
+        if (property.Length == 0 || !row.Properties.Contains(property) || row.Properties[property].Count == 0)
+        {
+            return fallback;
+        }
+
         return Convert.ToString(row.Properties[property][0], CultureInfo.InvariantCulture) ?? fallback;
     }
 
@@ -301,7 +332,11 @@ internal sealed class DirectoryService(string server)
 
     internal static string Multi(SearchResult row, string property, string? fallback = null)
     {
-        if (!row.Properties.Contains(property) || row.Properties[property].Count == 0) return fallback ?? "";
+        if (!row.Properties.Contains(property) || row.Properties[property].Count == 0)
+        {
+            return fallback ?? "";
+        }
+
         return string.Join(Environment.NewLine, row.Properties[property].Cast<object>()
             .Select(x => Convert.ToString(x, CultureInfo.InvariantCulture) ?? ""));
     }
@@ -349,23 +384,43 @@ internal sealed class DirectoryService(string server)
 
     internal static string FormatFileTime(string value)
     {
-        if (!long.TryParse(value, out var filetime) || filetime <= 0 || filetime == long.MaxValue) return "—";
+        if (!long.TryParse(value, out var filetime) || filetime <= 0 || filetime == long.MaxValue)
+        {
+            return "—";
+        }
+
         try { return DateTime.FromFileTimeUtc(filetime).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); }
         catch (ArgumentOutOfRangeException) { return "—"; }
     }
 
     internal static string FormatPasswordExpiry(bool neverExpires, bool computedExpired, string computedValue)
     {
-        if (neverExpires) return "Never expires";
-        if (computedExpired) return "Expired";
-        if (!long.TryParse(computedValue, out var filetime) || filetime <= 0 || filetime == long.MaxValue) return "Not available";
+        if (neverExpires)
+        {
+            return "Never expires";
+        }
+
+        if (computedExpired)
+        {
+            return "Expired";
+        }
+
+        if (!long.TryParse(computedValue, out var filetime) || filetime <= 0 || filetime == long.MaxValue)
+        {
+            return "Not available";
+        }
+
         try { return DateTime.FromFileTimeUtc(filetime).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         catch (ArgumentOutOfRangeException) { return "Not available"; }
     }
 
     internal static string FormatAccountExpiry(string value)
     {
-        if (!long.TryParse(value, out var filetime) || filetime <= 0 || filetime == long.MaxValue) return "No expiry date";
+        if (!long.TryParse(value, out var filetime) || filetime <= 0 || filetime == long.MaxValue)
+        {
+            return "No expiry date";
+        }
+
         try { return DateTime.FromFileTimeUtc(filetime).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
         catch (ArgumentOutOfRangeException) { return "No expiry date"; }
     }
@@ -387,7 +442,10 @@ internal sealed class DirectoryService(string server)
     internal static int ApplyAccountEnabledFlag(int userAccountControl, bool enable)
     {
         if (enable)
+        {
             return userAccountControl & ~0x2; // clear ACCOUNTDISABLE -> enabled
+        }
+
         return userAccountControl | 0x2;      // set ACCOUNTDISABLE -> disabled
     }
 
@@ -400,7 +458,10 @@ internal sealed class DirectoryService(string server)
         using var entry = new DirectoryEntry($"{_root}/{distinguishedName}");
         var uacValue = FirstProperty(entry, "userAccountControl", "512");
         if (!int.TryParse(uacValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var uac))
+        {
             uac = 512; // normal enabled account default
+        }
+
         uac = ApplyAccountEnabledFlag(uac, enable);
         entry.Properties["userAccountControl"].Value = uac;
         entry.CommitChanges();
@@ -419,7 +480,10 @@ internal sealed class DirectoryService(string server)
     private static string FirstProperty(DirectoryEntry entry, string property, string fallback)
     {
         if (!entry.Properties.Contains(property) || entry.Properties[property].Value is null)
+        {
             return fallback;
+        }
+
         return Convert.ToString(entry.Properties[property].Value, CultureInfo.InvariantCulture) ?? fallback;
     }
 
@@ -438,7 +502,9 @@ internal sealed class DirectoryService(string server)
             foreach (var existing in enumerable)
             {
                 if (Convert.ToString(existing, CultureInfo.InvariantCulture) == memberDistinguishedName)
+                {
                     return; // already a member
+                }
             }
         }
         members.Add(memberDistinguishedName);
@@ -460,11 +526,16 @@ internal sealed class DirectoryService(string server)
             {
                 var dn = Convert.ToString(existing, CultureInfo.InvariantCulture);
                 if (dn == memberDistinguishedName)
+                {
                     toRemove.Add(dn);
+                }
             }
         }
         foreach (var dn in toRemove)
+        {
             members.Remove(dn);
+        }
+
         entry.CommitChanges();
     }
 }

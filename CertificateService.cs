@@ -36,7 +36,10 @@ internal sealed class CertificateService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return;
+                }
 
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
@@ -95,7 +98,9 @@ internal sealed class CertificateService : IDisposable
             foreach (var dns in dnsElem.EnumerateArray())
             {
                 if (dns.TryGetProperty("Unicode", out var unicode))
+                {
                     list.Add(unicode.GetString() ?? "");
+                }
             }
         }
         return list;
@@ -136,7 +141,10 @@ internal sealed class CertificateService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return "";
+                if (_runspace is null || _powerShell is null)
+                {
+                    return "";
+                }
 
                 var safeThumb = thumbprint.Replace("'", "''");
                 var script = format.Equals("PFX", StringComparison.OrdinalIgnoreCase)
@@ -161,7 +169,9 @@ internal sealed class CertificateService : IDisposable
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string b64 && !string.IsNullOrWhiteSpace(b64))
+                    {
                         return b64;
+                    }
                 }
                 return "";
             }, ct);
@@ -184,7 +194,10 @@ internal sealed class CertificateService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return false;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return false;
+                }
 
                 var safeB64 = base64Cert.Replace("'", "''");
                 var safePass = password.Replace("'", "''");
@@ -236,7 +249,10 @@ internal sealed class CertificateService : IDisposable
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
-                if (_runspace is null || _powerShell is null) return false;
+                if (_runspace is null || _powerShell is null)
+                {
+                    return false;
+                }
 
                 var safeThumb = thumbprint.Replace("'", "''");
                 var script = $@"
@@ -268,7 +284,9 @@ internal sealed class CertificateService : IDisposable
     private void EnsureRunspace()
     {
         if (_runspace != null && _runspace.RunspaceStateInfo.State == RunspaceState.Opened)
+        {
             return;
+        }
 
         _runspace?.Dispose();
         _powerShell?.Dispose();
@@ -308,7 +326,11 @@ internal sealed class CertificateService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _disposed = true;
         _powerShell?.Dispose();
         _runspace?.Dispose();

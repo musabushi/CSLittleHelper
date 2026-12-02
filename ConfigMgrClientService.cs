@@ -314,7 +314,9 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     public IReadOnlyList<string> ReadClientLogTail(string computerName, string logName, int lines, bool problemsOnly)
     {
         if (!IsValidLogName(logName))
+        {
             throw new ArgumentException("Select a Configuration Manager log file from the list.", nameof(logName));
+        }
 
         var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogTailScript,
             logName, Math.Clamp(lines, 25, 5000), problemsOnly);
@@ -339,7 +341,11 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         foreach (var item in output)
         {
             var name = ReadOutputString(item, "LogName");
-            if (name.Length == 0) continue;
+            if (name.Length == 0)
+            {
+                continue;
+            }
+
             if (!grouped.TryGetValue(name, out var lines))
             {
                 lines = [];
@@ -348,7 +354,10 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             }
 
             var line = FormatClientLogLine(ReadOutputString(item, "Line"));
-            if (line.Length > 0) lines.Add(line);
+            if (line.Length > 0)
+            {
+                lines.Add(line);
+            }
         }
 
         return order.Select(name => new ClientLogExcerpt(name, grouped[name])).ToList();
@@ -385,7 +394,9 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         }
 
         if (output.Length == 0 || output[^1].BaseObject is null)
+        {
             return null;
+        }
 
         try
         {
@@ -408,7 +419,9 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         powerShell.Runspace = runspace;
         powerShell.AddScript(script);
         foreach (var argument in arguments)
+        {
             powerShell.AddArgument(argument);
+        }
 
         var output = powerShell.Invoke();
         if (powerShell.HadErrors)
@@ -713,12 +726,19 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     private static string FormatClientLogLine(string line)
     {
         var match = ClientLogLinePattern.Match(line);
-        if (!match.Success) return line;
+        if (!match.Success)
+        {
+            return line;
+        }
 
         var date = NormalizeLogDate(match.Groups["date"].Value);
         var time = match.Groups["time"].Value;
         var stamp = time.Length >= 8 ? time[..8] : time;
-        if (date.Length > 0 && stamp.Length > 0) stamp = $"{date} {stamp}";
+        if (date.Length > 0 && stamp.Length > 0)
+        {
+            stamp = $"{date} {stamp}";
+        }
+
         var component = match.Groups["component"].Value;
         var message = match.Groups["message"].Value.Trim();
         return component.Length == 0 ? $"{stamp}  {message}" : $"{stamp}  {component,-20}  {message}";
@@ -730,7 +750,9 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         foreach (var format in (string[])["MM-dd-yyyy", "M-d-yyyy"])
         {
             if (DateTime.TryParseExact(date, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            {
                 return parsed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
         }
 
         return date;
@@ -777,7 +799,9 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         {
             var separator = connection.UserName.IndexOf('\\');
             if (separator <= 0 || separator == connection.UserName.Length - 1)
+            {
                 throw new InvalidOperationException("Enter the account as DOMAIN\\username, for example GLOBAL\\adminname.");
+            }
 
             using var password = connection.CopyPassword()
                 ?? throw new InvalidOperationException("Enter the password for the selected account.");
@@ -793,7 +817,10 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     {
         var host = computerName.Trim().TrimEnd('.');
         if (host.Length == 0)
+        {
             throw new ArgumentException("A computer name is required.", nameof(computerName));
+        }
+
         return host;
     }
 
@@ -806,7 +833,11 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     private static string ReadBoolean(CimInstance source, string property)
     {
         var value = source.CimInstanceProperties[property]?.Value;
-        if (value is bool boolean) return boolean ? "Enabled" : "Disabled";
+        if (value is bool boolean)
+        {
+            return boolean ? "Enabled" : "Disabled";
+        }
+
         return bool.TryParse(Convert.ToString(value), out var parsed)
             ? parsed ? "Enabled" : "Disabled"
             : "Unknown";
@@ -818,14 +849,23 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         if (message.Contains("access denied", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("0x80070005", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("unauthorized", StringComparison.OrdinalIgnoreCase))
+        {
             return "Access denied. Verify the account's remote WMI/WinRM permissions.";
+        }
+
         if (message.Contains("invalid namespace", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+        {
             return "The Configuration Manager WMI namespace was not found; the client may not be installed.";
+        }
+
         if (message.Contains("refused", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("timed out", StringComparison.OrdinalIgnoreCase) ||
             message.Contains("cannot connect", StringComparison.OrdinalIgnoreCase))
+        {
             return "The computer could not be reached over WinRM. Verify the target, network, and WinRM listener.";
+        }
+
         return message;
     }
 

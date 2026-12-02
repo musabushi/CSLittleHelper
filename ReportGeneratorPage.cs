@@ -96,7 +96,10 @@ internal sealed class ReportGeneratorPage : Panel
     private async Task RefreshViewsAsync()
     {
         var data = _getReportData?.Invoke();
-        if (data is null) return;
+        if (data is null)
+        {
+            return;
+        }
 
         var current = _viewCombo.SelectedItem?.ToString();
         _viewCombo.BeginUpdate();
@@ -107,9 +110,14 @@ internal sealed class ReportGeneratorPage : Panel
             _viewCombo.Items.Add(key);
         }
         if (!string.IsNullOrEmpty(current) && _viewCombo.Items.Contains(current))
+        {
             _viewCombo.SelectedItem = current;
+        }
         else if (_viewCombo.Items.Count > 0)
+        {
             _viewCombo.SelectedIndex = 0;
+        }
+
         _viewCombo.EndUpdate();
 
         await GeneratePreviewAsync();
@@ -275,7 +283,11 @@ internal sealed class ReportGeneratorPage : Panel
 
     private static string EscapeCsv(string value)
     {
-        if (string.IsNullOrEmpty(value)) return "";
+        if (string.IsNullOrEmpty(value))
+        {
+            return "";
+        }
+
         return value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r')
             ? "\"" + value.Replace("\"", "\"\"") + "\""
             : value;
@@ -294,7 +306,11 @@ internal sealed class ReportGeneratorPage : Panel
 
     private static string EscapeHtml(string value)
     {
-        if (string.IsNullOrEmpty(value)) return "";
+        if (string.IsNullOrEmpty(value))
+        {
+            return "";
+        }
+
         return value
             .Replace("&", "&" + "amp;")
             .Replace("<", "&" + "lt;")

@@ -126,17 +126,29 @@ internal sealed class EventLogPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var names = await service.GetLogNamesAsync();
             var current = _logCombo.SelectedItem?.ToString();
             _logCombo.BeginUpdate();
             _logCombo.Items.Clear();
-            foreach (var name in names.OrderBy(n => n)) _logCombo.Items.Add(name);
+            foreach (var name in names.OrderBy(n => n))
+            {
+                _logCombo.Items.Add(name);
+            }
+
             if (!string.IsNullOrEmpty(current) && _logCombo.Items.Contains(current))
+            {
                 _logCombo.SelectedItem = current;
+            }
             else if (_logCombo.Items.Count > 0)
+            {
                 _logCombo.SelectedIndex = 0;
+            }
+
             _logCombo.EndUpdate();
             _setStatus($"Loaded {names.Count} event logs.");
         }
@@ -166,7 +178,10 @@ internal sealed class EventLogPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var level = _levelCombo.SelectedIndex > 0 ? _levelCombo.SelectedItem?.ToString() : null;
             var entries = await service.GetLogsAsync(logName, (int)_maxEntries.Value, level, ct: ct);
@@ -218,7 +233,11 @@ internal sealed class EventLogPage : Panel
             sb.AppendLine("Time,Level,Source,EventId,Message");
             foreach (DataGridViewRow row in _grid.Rows)
             {
-                if (row.IsNewRow) continue;
+                if (row.IsNewRow)
+                {
+                    continue;
+                }
+
                 var values = row.Cells.Cast<DataGridViewCell>().Select(c => EscapeCsv(c.Value?.ToString() ?? ""));
                 sb.AppendLine(string.Join(",", values));
             }

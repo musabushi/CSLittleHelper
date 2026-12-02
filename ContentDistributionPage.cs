@@ -107,7 +107,10 @@ internal sealed class ContentDistributionPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var content = await service.GetDpContentStatusAsync(ct);
 
@@ -165,7 +168,10 @@ internal sealed class ContentDistributionPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var packages = await service.GetPackageDistributionStatusAsync(ct);
 
@@ -226,7 +232,10 @@ internal sealed class ContentDistributionPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var library = await service.GetContentLibraryInfoAsync(ct);
 
@@ -280,7 +289,10 @@ internal sealed class ContentDistributionPage : Panel
         {
             await _initializeServices();
             var service = _getService();
-            if (service is null) return;
+            if (service is null)
+            {
+                return;
+            }
 
             var isValid = await service.VerifyContentHashAsync(packageId, expectedHash, ct);
             var color = isValid ? Theme.Success : Theme.Danger;

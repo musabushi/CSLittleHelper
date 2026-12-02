@@ -24,6 +24,7 @@ internal sealed class ReportGeneratorPage : Panel
         ScrollBars = RichTextBoxScrollBars.Both, BorderStyle = BorderStyle.None,
         BackColor = Theme.Surface, ForeColor = Theme.Text, Font = Theme.Mono, Margin = new Padding(0),
     };
+
     private readonly Label _statusLabel = new() { Text = "Select a view and format, then click Generate Report.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private string _lastGeneratedContent = string.Empty;
     private string _lastGeneratedFormat = "HTML";

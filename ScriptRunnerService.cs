@@ -10,11 +10,17 @@ namespace CSLittleHelper;
 internal sealed class ScriptExecutionResult
 {
     public bool Success { get; set; }
+
     public string Output { get; set; } = string.Empty;
+
     public string Error { get; set; } = string.Empty;
+
     public int ExitCode { get; set; }
+
     public TimeSpan Duration { get; set; }
+
     public string ComputerName { get; set; } = string.Empty;
+
     public DateTime ExecutedUtc { get; set; } = DateTime.UtcNow;
 }
 

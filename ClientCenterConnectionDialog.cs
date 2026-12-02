@@ -7,9 +7,13 @@ internal sealed class ClientCenterConnectionSettings : IDisposable
     private readonly SecureString? _password;
 
     public string? UserName { get; }
+
     public int Port { get; }
+
     public bool UseSsl { get; }
+
     public bool UsesExplicitCredentials => UserName is not null;
+
     public string Description => UsesExplicitCredentials
         ? $"{UserName} · WinRM {Port}{(UseSsl ? " HTTPS" : " HTTP")}" 
         : $"Current Windows account · WinRM {Port}{(UseSsl ? " HTTPS" : " HTTP")}";

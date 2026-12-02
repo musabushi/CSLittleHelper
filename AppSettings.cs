@@ -71,8 +71,11 @@ internal static class AppPaths
 internal sealed class ServiceNowSettings
 {
     public string InstanceUrl { get; set; } = "https://scania.service-now.com";
+
     public string Table { get; set; } = "incident";
+
     public string ApiVersion { get; set; } = "v2";
+
     public bool UseSso { get; set; } = true;
 
     public string ApiBase => $"{InstanceUrl.TrimEnd('/')}/api/now/table/{Table}";

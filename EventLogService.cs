@@ -196,9 +196,14 @@ internal sealed class EventLogService : IDisposable
 internal sealed class EventLogEntry
 {
     public DateTime TimeCreated { get; set; }
+
     public string Level { get; set; } = string.Empty;
+
     public string Source { get; set; } = string.Empty;
+
     public int EventId { get; set; }
+
     public string Message { get; set; } = string.Empty;
+
     public string MachineName { get; set; } = string.Empty;
 }

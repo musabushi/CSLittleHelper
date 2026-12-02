@@ -334,20 +334,31 @@ internal sealed class ScheduledTasksService : IDisposable
 internal sealed class ScheduledTaskInfo
 {
     public string TaskName { get; set; } = string.Empty;
+
     public string TaskPath { get; set; } = string.Empty;
+
     public string State { get; set; } = string.Empty;
+
     public bool Enabled { get; set; }
+
     public DateTime? NextRunTime { get; set; }
+
     public DateTime? LastRunTime { get; set; }
+
     public int LastRunResult { get; set; }
+
     public string Actions { get; set; } = string.Empty;
+
     public string Triggers { get; set; } = string.Empty;
 }
 
 internal sealed class TaskHistoryEntry
 {
     public DateTime TimeCreated { get; set; }
+
     public int EventId { get; set; }
+
     public string Level { get; set; } = string.Empty;
+
     public string Message { get; set; } = string.Empty;
 }

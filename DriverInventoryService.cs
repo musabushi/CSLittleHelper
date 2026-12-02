@@ -337,37 +337,60 @@ internal sealed class DriverInventoryService : IDisposable
 internal sealed class DriverInfo
 {
     public string DeviceName { get; set; } = string.Empty;
+
     public string ClassGuid { get; set; } = string.Empty;
+
     public string DriverVersion { get; set; } = string.Empty;
+
     public string DriverDate { get; set; } = string.Empty;
+
     public string Manufacturer { get; set; } = string.Empty;
+
     public string ProviderName { get; set; } = string.Empty;
+
     public string InfName { get; set; } = string.Empty;
+
     public bool IsSigned { get; set; }
+
     public string Signer { get; set; } = string.Empty;
 }
 
 internal sealed class DeviceProblemInfo
 {
     public string Name { get; set; } = string.Empty;
+
     public string DeviceID { get; set; } = string.Empty;
+
     public int ErrorCode { get; set; }
+
     public string ErrorDescription { get; set; } = string.Empty;
+
     public string Status { get; set; } = string.Empty;
+
     public string Description { get; set; } = string.Empty;
+
     public string Manufacturer { get; set; } = string.Empty;
+
     public string ClassGuid { get; set; } = string.Empty;
 }
 
 internal sealed class DeviceInfo
 {
     public string Name { get; set; } = string.Empty;
+
     public string DeviceID { get; set; } = string.Empty;
+
     public int ErrorCode { get; set; }
+
     public string Status { get; set; } = string.Empty;
+
     public string Description { get; set; } = string.Empty;
+
     public string Manufacturer { get; set; } = string.Empty;
+
     public string ClassGuid { get; set; } = string.Empty;
+
     public bool Present { get; set; }
+
     public string Service { get; set; } = string.Empty;
 }

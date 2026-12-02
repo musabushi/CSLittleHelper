@@ -30,6 +30,7 @@ internal sealed class MainForm : Form
         Margin = new Padding(0),
         Padding = new Padding(1, 0, 0, 0),
     };
+
     private readonly RadioButton _global = new() { Text = "GLOBAL", Checked = true, AutoSize = true, Visible = false };
     private readonly RadioButton _xds = new() { Text = "XDS", AutoSize = true, Visible = false };
     private readonly ComboBox _xdsDc = new() { Width = 210, DropDownStyle = ComboBoxStyle.DropDownList, Visible = false };
@@ -85,6 +86,7 @@ internal sealed class MainForm : Form
         Dock = DockStyle.Fill,
         Margin = new Padding(0, 8, 0, 0),
     };
+
     private TableLayoutPanel? _clientCenterLayout;
     private FlowLayoutPanel? _clientCenterActions;
     private readonly Dictionary<string, Control> _pages = new(StringComparer.OrdinalIgnoreCase);
@@ -95,6 +97,7 @@ internal sealed class MainForm : Form
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
         Margin = new Padding(0),
     };
+
     private readonly KryptonDataGridView _clientCenterGrid = new();
     private readonly KryptonDataGridView _softwareInventoryGrid = new();
     private readonly KryptonTextBox _softwareInventoryFilter = new() { Width = 330 };
@@ -135,11 +138,13 @@ internal sealed class MainForm : Form
         BackColor = Theme.LogBack, ForeColor = Theme.LogText,
         Font = Theme.Mono,
     };
+
     private readonly ModernButton _queryClear = new()
     {
         Text = string.Empty, Visible = false, Width = 28,
         Margin = new Padding(0), Padding = new Padding(0),
     };
+
     private readonly Label _statusDirectory = new() { Text = "GLOBAL" };
     private readonly Label _statusConnection = new() { Text = "Current Windows account" };
     private readonly Label _statusUpdated = new() { Text = "Not updated" };
@@ -4222,7 +4227,10 @@ internal sealed class MainForm : Form
     }
 
     private enum SearchKind { User, Computer }
+
     private enum AlertLevel { Clear, Information, Warning, Critical }
+
     private sealed record DirectoryAlert(AlertLevel Level, string Message);
+
     private sealed record CompareRow(string Field, string First, string Second);
 }

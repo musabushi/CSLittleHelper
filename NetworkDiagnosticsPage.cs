@@ -26,6 +26,7 @@ internal sealed class NetworkDiagnosticsPage : Panel
         ScrollBars = RichTextBoxScrollBars.Both, BorderStyle = BorderStyle.None,
         BackColor = Theme.LogBack, ForeColor = Theme.LogText, Font = Theme.Mono, Margin = new Padding(0),
     };
+
     private readonly Label _statusLabel = new() { Text = "Ready. Select a test to run.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private CancellationTokenSource? _cts;
 

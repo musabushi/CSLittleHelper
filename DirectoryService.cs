@@ -353,8 +353,11 @@ internal sealed class DirectoryService(string server)
 
     internal static bool HasFlag(SearchResult row, int flag) =>
         int.TryParse(First(row, "userAccountControl", "0"), out var flags) && (flags & flag) != 0;
+
     internal static bool IsEnabled(SearchResult row) => CheckEnabled(int.TryParse(First(row, "userAccountControl", "0"), out var flags) ? flags : 0);
+
     internal static bool IsLocked(SearchResult row) => HasComputedFlag(row, 0x10);
+
     internal static bool HasComputedFlag(SearchResult row, int flag) =>
         int.TryParse(First(row, "msDS-User-Account-Control-Computed", "0"), out var flags) && (flags & flag) != 0;
 

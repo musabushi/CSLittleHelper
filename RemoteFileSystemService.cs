@@ -429,33 +429,47 @@ internal sealed class RemoteFileSystemService : IDisposable
 internal sealed class RemoteFileInfo
 {
     public string Name { get; set; } = string.Empty;
+
     public string FullName { get; set; } = string.Empty;
+
     public DateTime LastWriteTime { get; set; }
+
     public long Length { get; set; }
+
     public string Attributes { get; set; } = string.Empty;
+
     public bool IsDirectory { get; set; }
 }
 
 internal sealed class RegistryKeyInfo
 {
     public string Hive { get; set; } = string.Empty;
+
     public string SubKey { get; set; } = string.Empty;
+
     public List<string> SubKeys { get; set; } = new();
+
     public List<RegistryValueInfo> Values { get; set; } = new();
 }
 
 internal sealed class RegistryValueInfo
 {
     public string Name { get; set; } = string.Empty;
+
     public string Value { get; set; } = string.Empty;
+
     public string Type { get; set; } = string.Empty;
 }
 
 internal sealed class RegistrySearchResult
 {
     public string Hive { get; set; } = string.Empty;
+
     public string Path { get; set; } = string.Empty;
+
     public string Name { get; set; } = string.Empty;
+
     public string Value { get; set; } = string.Empty;
+
     public string Type { get; set; } = string.Empty;
 }

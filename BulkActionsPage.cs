@@ -27,6 +27,7 @@ internal sealed class BulkActionsPage : Panel
         ForeColor = Theme.Text,
         PlaceholderText = "Search users or computers (at least 2 characters)",
     };
+
     private readonly SegmentedControl _kindSwitch = new("Users", "Computers");
     private readonly ModernButton _searchButton = new() { Text = "Search", Glyph = Theme.GlyphSearch, Kind = ButtonKind.Primary, AutoSizeToContent = false, Width = 116 };
     private readonly ModernButton _selectAll = new() { Text = "Select all", Kind = ButtonKind.Ghost };
@@ -40,6 +41,7 @@ internal sealed class BulkActionsPage : Panel
         ForeColor = Theme.Text,
         FlatStyle = FlatStyle.Flat,
     };
+
     private readonly ModernButton _run = new() { Text = "Run action", Kind = ButtonKind.Primary, Enabled = false };
     private readonly ModernButton _stop = new() { Text = "Stop", Kind = ButtonKind.Danger, Enabled = false };
     private readonly Label _summary = new()
@@ -51,6 +53,7 @@ internal sealed class BulkActionsPage : Panel
         ForeColor = Theme.TextSecondary,
         Text = "Search to load targets.",
     };
+
     private readonly Label _statusLine = new()
     {
         AutoSize = false,
@@ -60,6 +63,7 @@ internal sealed class BulkActionsPage : Panel
         ForeColor = Theme.TextSecondary,
         Text = "Bulk actions run one target at a time. Up to 200 results are loaded per search.",
     };
+
     private readonly BufferedGrid _grid = new();
     private readonly ProgressBar _progress = new()
     {

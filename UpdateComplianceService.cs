@@ -342,35 +342,56 @@ internal sealed class UpdateComplianceService : IDisposable
 internal sealed class UpdateInfo
 {
     public string Title { get; set; } = string.Empty;
+
     public string Description { get; set; } = string.Empty;
+
     public List<string> KBIDs { get; set; } = new();
+
     public string SupportUrl { get; set; } = string.Empty;
+
     public bool IsInstalled { get; set; }
+
     public bool IsDownloaded { get; set; }
+
     public bool IsHidden { get; set; }
+
     public string Severity { get; set; } = string.Empty;
+
     public string BulletinID { get; set; } = string.Empty;
+
     public List<string> Categories { get; set; } = new();
+
     public DateTime LastDeploymentChange { get; set; }
+
     public bool IsCompliant => IsInstalled || IsHidden;
 }
 
 internal sealed class DeploymentStatus
 {
     public string UpdateID { get; set; } = string.Empty;
+
     public int Status { get; set; }
+
     public string StatusText { get; set; } = string.Empty;
+
     public DateTime? LastEnforcementTime { get; set; }
+
     public int ErrorCode { get; set; }
+
     public int HResult { get; set; }
 }
 
 internal sealed class ScanHistoryEntry
 {
     public DateTime Date { get; set; }
+
     public string Title { get; set; } = string.Empty;
+
     public string Description { get; set; } = string.Empty;
+
     public int ResultCode { get; set; }
+
     public string ResultText { get; set; } = string.Empty;
+
     public string Operation { get; set; } = string.Empty;
 }

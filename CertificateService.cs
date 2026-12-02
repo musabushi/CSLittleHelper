@@ -346,15 +346,26 @@ internal sealed class CertificateService : IDisposable
 internal sealed class CertificateInfo
 {
     public string Subject { get; set; } = string.Empty;
+
     public string Issuer { get; set; } = string.Empty;
+
     public string Thumbprint { get; set; } = string.Empty;
+
     public DateTime NotBefore { get; set; }
+
     public DateTime NotAfter { get; set; }
+
     public string SerialNumber { get; set; } = string.Empty;
+
     public bool HasPrivateKey { get; set; }
+
     public string FriendlyName { get; set; } = string.Empty;
+
     public List<string> DnsNames { get; set; } = new();
+
     public int DaysUntilExpiry => (int)(NotAfter - DateTime.UtcNow).TotalDays;
+
     public bool IsExpired => NotAfter < DateTime.UtcNow;
+
     public bool IsExpiringSoon => DaysUntilExpiry <= 30 && !IsExpired;
 }

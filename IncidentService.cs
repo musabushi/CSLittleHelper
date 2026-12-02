@@ -7,6 +7,7 @@ namespace CSLittleHelper.Services;
 internal interface IIncidentService
 {
     Task<ServiceNowRecord> CreateTicketAsync(string targetAccount, string targetComputer, string summary, string details, CancellationToken ct = default);
+
     Task<List<ServiceNowRecord>> FindTicketsForUserAsync(string userName, CancellationToken ct = default);
 }
 

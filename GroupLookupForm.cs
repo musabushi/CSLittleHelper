@@ -24,6 +24,7 @@ internal sealed class GroupLookupForm : Form
         ForeColor = Theme.Text,
         Font = Theme.BodyMedium,
     };
+
     private readonly TextBox _filter = new()
     {
         Dock = DockStyle.Fill,
@@ -33,6 +34,7 @@ internal sealed class GroupLookupForm : Form
         BackColor = Theme.Surface,
         ForeColor = Theme.Text,
     };
+
     private readonly BufferedGrid _members = new();
     private readonly Label _status = new()
     {
@@ -43,6 +45,7 @@ internal sealed class GroupLookupForm : Form
         Font = Theme.Small,
         AutoEllipsis = true,
     };
+
     private List<DirectoryChoice> _currentMembers = [];
     private ModernButton? _groupPrevButton;
     private ModernButton? _groupNextButton;

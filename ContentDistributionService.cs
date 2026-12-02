@@ -345,31 +345,48 @@ internal sealed class ContentDistributionService : IDisposable
 internal sealed class DpContentInfo
 {
     public string PackageID { get; set; } = string.Empty;
+
     public int PackageType { get; set; }
+
     public int Version { get; set; }
+
     public DateTime? LastUpdateTime { get; set; }
+
     public string ContentHash { get; set; } = string.Empty;
+
     public long Size { get; set; }
+
     public string SourceSite { get; set; } = string.Empty;
+
     public List<string> DistributionPoints { get; set; } = new();
 }
 
 internal sealed class PackageDistributionStatus
 {
     public string PackageID { get; set; } = string.Empty;
+
     public int PackageVersion { get; set; }
+
     public string AdvertisementID { get; set; } = string.Empty;
+
     public string AssignmentID { get; set; } = string.Empty;
+
     public int Status { get; set; }
+
     public string StatusText { get; set; } = string.Empty;
+
     public DateTime? LastUpdateTime { get; set; }
+
     public int ErrorCode { get; set; }
 }
 
 internal sealed class ContentLibraryInfo
 {
     public long TotalSize { get; set; }
+
     public long FreeSize { get; set; }
+
     public int ContentCount { get; set; }
+
     public int PackageCount { get; set; }
 }

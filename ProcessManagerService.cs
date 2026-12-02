@@ -308,34 +308,49 @@ internal sealed class ProcessManagerService : IDisposable
 internal sealed class ProcessInfo
 {
     public int Id { get; set; }
+
     public string ProcessName { get; set; } = string.Empty;
+
     public double CPU { get; set; }
+
     public long WorkingSet { get; set; }
+
     public long VirtualMemory { get; set; }
+
     public DateTime StartTime { get; set; }
+
     public bool Responding { get; set; }
+
     public string MainWindowTitle { get; set; } = string.Empty;
+
     public int SessionId { get; set; }
 }
 
 internal sealed class ProcessDetail
 {
     public int ProcessId { get; set; }
+
     public List<ProcessModuleInfo> Modules { get; set; } = new();
+
     public List<ProcessThreadInfo> Threads { get; set; } = new();
 }
 
 internal sealed class ProcessModuleInfo
 {
     public string ModuleName { get; set; } = string.Empty;
+
     public string FileName { get; set; } = string.Empty;
+
     public string FileVersion { get; set; } = string.Empty;
 }
 
 internal sealed class ProcessThreadInfo
 {
     public int Id { get; set; }
+
     public DateTime StartTime { get; set; }
+
     public string PriorityLevel { get; set; } = string.Empty;
+
     public string ThreadState { get; set; } = string.Empty;
 }

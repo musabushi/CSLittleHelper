@@ -338,54 +338,79 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 internal sealed class PingResult
 {
     public string Target { get; set; } = string.Empty;
+
     public bool Success { get; set; }
+
     public int PacketsSent { get; set; }
+
     public int PacketsReceived { get; set; }
+
     public int AverageRoundtripMs { get; set; }
+
     public string? Error { get; set; }
+
     public List<PingReply> Replies { get; set; } = new();
 }
 
 internal sealed class PingReply
 {
     public string Status { get; set; } = string.Empty;
+
     public string Address { get; set; } = string.Empty;
+
     public int RoundtripTime { get; set; }
+
     public int TTL { get; set; }
 }
 
 internal sealed class PortTestResult
 {
     public string Target { get; set; } = string.Empty;
+
     public int Port { get; set; }
+
     public string? ServiceName { get; set; }
+
     public bool Success { get; set; }
+
     public int LatencyMs { get; set; }
+
     public string? Error { get; set; }
 }
 
 internal sealed class DnsLookupResult
 {
     public string Target { get; set; } = string.Empty;
+
     public bool Success { get; set; }
+
     public string? HostName { get; set; }
+
     public List<string> Addresses { get; set; } = new();
+
     public List<string> Aliases { get; set; } = new();
+
     public string? Error { get; set; }
 }
 
 internal sealed class TraceRouteResult
 {
     public string Target { get; set; } = string.Empty;
+
     public bool Success { get; set; }
+
     public string? Error { get; set; }
+
     public List<TraceHop> Hops { get; set; } = new();
 }
 
 internal sealed class TraceHop
 {
     public int Hop { get; set; }
+
     public string Address { get; set; } = string.Empty;
+
     public string Status { get; set; } = string.Empty;
+
     public int RoundtripTime { get; set; }
 }

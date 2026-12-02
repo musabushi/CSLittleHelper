@@ -439,9 +439,13 @@ internal static class Theme
 
     // ---- Elevation levels -------------------------------------------------
     public static int ElevationNone => 0;
+
     public static int ElevationSm => 1;
+
     public static int ElevationMd => 2;
+
     public static int ElevationLg => 3;
+
     public static int ElevationXl => 4;
 
     // ---- Glyphs (Segoe Fluent Icons) --------------------------------------

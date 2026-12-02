@@ -918,11 +918,17 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     public sealed class ClientCacheItem
     {
         public string PackageID { get; }
+
         public string ContentID { get; }
+
         public string Version { get; }
+
         public long SizeBytes { get; }
+
         public string Location { get; }
+
         public string LastReferenced { get; }
+
         public int ReferenceCount { get; }
 
         public ClientCacheItem(string packageID, string contentID, string version, long sizeBytes, string location, string lastReferenced, int referenceCount)
@@ -1019,9 +1025,13 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     public sealed class ServiceInfo
     {
         public string Name { get; }
+
         public string DisplayName { get; }
+
         public string Status { get; }
+
         public string StartMode { get; }
+
         public string Description { get; }
 
         public ServiceInfo(string name, string displayName, string status, string startMode, string description)

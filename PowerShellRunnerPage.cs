@@ -9,7 +9,7 @@ namespace CSLittleHelper;
 /// </summary>
 internal sealed class PowerShellRunnerPage : Panel
 {
-    private readonly ClientCenterConnectionSettings _connection;
+    private readonly Func<ClientCenterConnectionSettings> _connection;
     private readonly Func<string?> _getCurrentComputer;
     private readonly Action<string> _setStatus;
     private readonly Func<Task> _refreshCurrentView;
@@ -42,7 +42,7 @@ internal sealed class PowerShellRunnerPage : Panel
     private bool _scriptIsSaved;
     private bool _isDirty;
 
-    public PowerShellRunnerPage(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> refreshCurrentView, AuditService auditService)
+    public PowerShellRunnerPage(Func<ClientCenterConnectionSettings> connection, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> refreshCurrentView, AuditService auditService)
     {
         _connection = connection;
         _getCurrentComputer = getCurrentComputer;
@@ -197,11 +197,12 @@ internal sealed class PowerShellRunnerPage : Panel
 
     private void UpdateConnectionStatus()
     {
-        var scheme = _connection.UseSsl ? "https" : "http";
-        var auth = _connection.UsesExplicitCredentials
-            ? $"{_connection.UserName}"
+        var connection = _connection();
+        var scheme = connection.UseSsl ? "https" : "http";
+        var auth = connection.UsesExplicitCredentials
+            ? $"{connection.UserName}"
             : "Current Windows account";
-        _connectionStatus.Text = $"{auth} · WinRM {scheme}://{_connection.Port}";
+        _connectionStatus.Text = $"{auth} · WinRM {scheme}://{connection.Port}";
         _connectionStatus.ForeColor = Theme.TextMuted;
     }
 
@@ -223,7 +224,7 @@ internal sealed class PowerShellRunnerPage : Panel
 
         try
         {
-            using var runner = new ScriptRunnerService(_connection, computer);
+            using var runner = new ScriptRunnerService(_connection(), computer);
             var result = await runner.TestConnectionAsync();
 
             if (result == "OK")
@@ -307,7 +308,7 @@ internal sealed class PowerShellRunnerPage : Panel
 
         try
         {
-            _runner = new ScriptRunnerService(_connection, computer);
+            _runner = new ScriptRunnerService(_connection(), computer);
             var result = await _runner.ExecuteAsync(scriptToRun, _cts.Token);
 
             RecordScriptAudit(computer, scriptToRun.Name, result.Success ? "success" : "failed", result.Duration);

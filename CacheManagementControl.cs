@@ -9,7 +9,7 @@ namespace CSLittleHelper;
 /// </summary>
 internal sealed class CacheManagementControl : Panel
 {
-    private readonly ClientCenterConnectionSettings _connection;
+    private readonly Func<ClientCenterConnectionSettings> _connection;
     private readonly Func<string?> _getCurrentComputer;
     private readonly Action<string> _setStatus;
 
@@ -21,7 +21,7 @@ internal sealed class CacheManagementControl : Panel
     private readonly Label _totalSizeLabel = new() { Text = "Total: 0 MB", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private readonly Label _statusLabel = new() { Text = "Ready", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
 
-    public CacheManagementControl(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus)
+    public CacheManagementControl(Func<ClientCenterConnectionSettings> connection, Func<string?> getCurrentComputer, Action<string> setStatus)
     {
         _connection = connection;
         _getCurrentComputer = getCurrentComputer;
@@ -96,7 +96,7 @@ internal sealed class CacheManagementControl : Panel
         {
             await WithBusyAsync(async () =>
             {
-                var connection = _connection;
+                var connection = _connection();
                 var items = await Task.Run(() => new ConfigMgrClientService(connection).ReadClientCache(computer));
                 
                 long totalBytes = 0;
@@ -153,7 +153,7 @@ internal sealed class CacheManagementControl : Panel
         {
             await WithBusyAsync(async () =>
             {
-                var connection = _connection;
+                var connection = _connection();
                 var result = await Task.Run(() => new ConfigMgrClientService(connection).CleanupOrphanedCache(computer));
                 _statusLabel.Text = result;
                 await LoadCacheAsync();
@@ -210,7 +210,7 @@ internal sealed class CacheManagementControl : Panel
         {
             await WithBusyAsync(async () =>
             {
-                var connection = _connection;
+                var connection = _connection();
                 var deleted = 0;
                 foreach (DataGridViewRow row in _cacheGrid.SelectedRows)
                 {

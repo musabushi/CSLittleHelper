@@ -66,6 +66,9 @@ internal sealed class MainForm : Form
     private readonly Panel _powerShellRunnerPage = CreateReportPage();
     // New service pages
     private readonly Panel _eventLogPage = CreateReportPage();
+    private readonly Panel _servicesPage = CreateReportPage();
+    private readonly Panel _wmiBrowserPage = CreateReportPage();
+    private readonly Panel _ccmCachePage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
     private readonly Panel _scheduledTasksPage = CreateReportPage();
@@ -564,6 +567,9 @@ internal sealed class MainForm : Form
         BuildClientCenterPage();
         BuildPowerShellRunnerPage();
         BuildEventLogPage();
+        BuildServicesPage();
+        BuildWmiBrowserPage();
+        BuildCcmCachePage();
         BuildNetworkDiagnosticsPage();
         BuildFileBrowserPage();
         BuildScheduledTasksPage();
@@ -591,6 +597,9 @@ internal sealed class MainForm : Form
         RegisterPage("BulkActions", "Bulk actions", _bulkActionsPage, Theme.GlyphBulk, "TOOLS");
         // New service pages - CLIENT section
         RegisterPage("EventLog", "Event Logs", _eventLogPage, Theme.GlyphEventLog, "CLIENT");
+        RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
+        RegisterPage("WmiBrowser", "WMI Browser", _wmiBrowserPage, Theme.GlyphWMI, "CLIENT");
+        RegisterPage("CcmCache", "CCM cache", _ccmCachePage, Theme.GlyphPackage, "CLIENT");
         RegisterPage("NetworkDiagnostics", "Network Diagnostics", _networkDiagnosticsPage, Theme.GlyphNetwork, "CLIENT");
         RegisterPage("FileBrowser", "File Browser", _fileBrowserPage, Theme.GlyphFolder, "CLIENT");
         RegisterPage("ScheduledTasks", "Scheduled Tasks", _scheduledTasksPage, Theme.GlyphTasks, "CLIENT");
@@ -1843,7 +1852,7 @@ internal sealed class MainForm : Form
     private void BuildPowerShellRunnerPage()
     {
         var page = new PowerShellRunnerPage(
-            _clientCenterConnection,
+            () => _clientCenterConnection,
             () => _currentComputerDnsName,
             msg => _status.Text = msg,
             RefreshCurrentViewAsync,
@@ -1859,6 +1868,33 @@ internal sealed class MainForm : Form
             msg => _status.Text = msg,
             () => InitializeServicesIfNeeded());
         ReplacePageContent(_eventLogPage, page);
+    }
+
+    private void BuildServicesPage()
+    {
+        var page = new ServicesManagementControl(
+            () => _clientCenterConnection,
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        ReplacePageContent(_servicesPage, page);
+    }
+
+    private void BuildWmiBrowserPage()
+    {
+        var page = new WmiBrowserControl(
+            () => _clientCenterConnection,
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        ReplacePageContent(_wmiBrowserPage, page);
+    }
+
+    private void BuildCcmCachePage()
+    {
+        var page = new CacheManagementControl(
+            () => _clientCenterConnection,
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        ReplacePageContent(_ccmCachePage, page);
     }
 
     private void BuildNetworkDiagnosticsPage()

@@ -9,7 +9,7 @@ namespace CSLittleHelper;
 /// </summary>
 internal sealed class ServicesManagementControl : Panel
 {
-    private readonly ClientCenterConnectionSettings _connection;
+    private readonly Func<ClientCenterConnectionSettings> _connection;
     private readonly Func<string?> _getCurrentComputer;
     private readonly Action<string> _setStatus;
 
@@ -24,7 +24,7 @@ internal sealed class ServicesManagementControl : Panel
     private readonly CheckBox _cmOnlyCheck = new() { Text = "CM Services Only", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private readonly Label _statusLabel = new() { Text = "Ready", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
 
-    public ServicesManagementControl(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus)
+    public ServicesManagementControl(Func<ClientCenterConnectionSettings> connection, Func<string?> getCurrentComputer, Action<string> setStatus)
     {
         _connection = connection;
         _getCurrentComputer = getCurrentComputer;
@@ -99,7 +99,7 @@ internal sealed class ServicesManagementControl : Panel
         {
             await WithBusyAsync(async () =>
             {
-                var connection = _connection;
+                var connection = _connection();
                 var services = await Task.Run(() => new ConfigMgrClientService(connection).ReadServices(computer, _cmOnlyCheck.Checked));
                 
                 _servicesGrid.SuspendLayout();
@@ -172,7 +172,7 @@ internal sealed class ServicesManagementControl : Panel
         {
             await WithBusyAsync(async () =>
             {
-                var connection = _connection;
+                var connection = _connection();
                 var results = new List<string>();
                 foreach (var name in serviceNames)
                 {
@@ -225,7 +225,7 @@ internal sealed class ServicesManagementControl : Panel
         {
             await WithBusyAsync(async () =>
             {
-                var connection = _connection;
+                var connection = _connection();
                 var results = new List<string>();
                 foreach (var name in serviceNames)
                 {

@@ -10,7 +10,7 @@ namespace CSLittleHelper;
 /// </summary>
 internal sealed class WmiBrowserControl : Panel
 {
-    private readonly ClientCenterConnectionSettings _connection;
+    private readonly Func<ClientCenterConnectionSettings> _connection;
     private readonly Func<string?> _getCurrentComputer;
     private readonly Action<string> _setStatus;
 
@@ -28,7 +28,7 @@ internal sealed class WmiBrowserControl : Panel
     private string _selectedNamespace = "root\\cimv2";
     private string _selectedClass = string.Empty;
 
-    public WmiBrowserControl(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus)
+    public WmiBrowserControl(Func<ClientCenterConnectionSettings> connection, Func<string?> getCurrentComputer, Action<string> setStatus)
     {
         _connection = connection;
         _getCurrentComputer = getCurrentComputer;
@@ -165,7 +165,7 @@ internal sealed class WmiBrowserControl : Panel
 
         try
         {
-            _browser = new WmiBrowserService(_connection, computer);
+            _browser = new WmiBrowserService(_connection(), computer);
             var namespaces = await _browser.GetNamespacesAsync();
 
             var rootNode = new TreeNode("root") { Tag = "root", ImageIndex = 0, SelectedImageIndex = 0 };
@@ -310,7 +310,7 @@ internal sealed class WmiBrowserControl : Panel
         {
             if (_browser == null)
             {
-                _browser = new WmiBrowserService(_connection, computer);
+                _browser = new WmiBrowserService(_connection(), computer);
             }
 
             var results = await _browser.QueryAsync(query, _cts.Token, _selectedNamespace);

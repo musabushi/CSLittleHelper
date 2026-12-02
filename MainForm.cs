@@ -1700,8 +1700,10 @@ internal sealed class MainForm : Form
         _clientCenterGrid.Columns.Clear();
         _clientCenterGrid.Columns.Add("field", "Information");
         _clientCenterGrid.Columns.Add("value", "Value");
-        _clientCenterGrid.Columns[0].FillWeight = 32;
-        _clientCenterGrid.Columns[1].FillWeight = 68;
+        _clientCenterGrid.Columns[0].FillWeight = 38;
+        _clientCenterGrid.Columns[1].FillWeight = 62;
+        _clientCenterGrid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        _clientCenterGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders;
 
         var split = new TableLayoutPanel
         {
@@ -1712,8 +1714,8 @@ internal sealed class MainForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
         split.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var gridHost = new CardPanel

@@ -55,8 +55,13 @@ internal sealed class PowerShellRunnerPage : Panel
         {
             Dock = DockStyle.Fill,
             SplitterDistance = 280,
-            FixedPanel = FixedPanel.Panel1,
             BackColor = Theme.Page
+        };
+        mainSplit.SizeChanged += (_, _) =>
+        {
+            var maxDistance = mainSplit.ClientSize.Width - mainSplit.SplitterWidth - 25;
+            if (maxDistance >= 25)
+                mainSplit.SplitterDistance = Math.Clamp((int)(mainSplit.ClientSize.Width * 0.22), Math.Min(220, maxDistance), maxDistance);
         };
 
         // LEFT: Script library
@@ -93,8 +98,13 @@ internal sealed class PowerShellRunnerPage : Panel
             Dock = DockStyle.Fill,
             Orientation = Orientation.Horizontal,
             SplitterDistance = 400,
-            FixedPanel = FixedPanel.Panel1,
             BackColor = Theme.Page
+        };
+        rightSplit.SizeChanged += (_, _) =>
+        {
+            var maxDistance = rightSplit.ClientSize.Height - rightSplit.SplitterWidth - 25;
+            if (maxDistance >= 25)
+                rightSplit.SplitterDistance = Math.Clamp((int)(rightSplit.ClientSize.Height * 0.52), Math.Min(220, maxDistance), maxDistance);
         };
 
         // Editor area

@@ -2,13 +2,12 @@
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <assemblyIdentity version="1.0.0.0" name="CSLittleHelper.app" />
 
-  <!-- Scania IT support runs this tool with the personal admin account: the
-       app needs elevation to read AD, query ConfigMgr/WMI and manage remote
-       computers. Windows therefore shows the UAC credential prompt at launch. -->
+  <!-- The app runs as the signed-in user; IT support enters the Scania admin
+       account in the in-app sign-in, which is used for AD and remote actions. -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

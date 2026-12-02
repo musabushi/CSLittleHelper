@@ -165,7 +165,9 @@ internal sealed class MainForm : Form
     private string? _currentComputerName;
     private string? _currentServer;
     private string _activePage = "Profile";
-    private ClientCenterConnectionSettings _clientCenterConnection = new(null, null, 5985, false);
+    private ClientCenterConnectionSettings _clientCenterConnection;
+    private readonly AdminCredentialStore _credentialStore;
+    private readonly Label _userRole = new();
     private bool _signInPromptShown;
     // New service instances (lazy-initialized when computer is selected)
     private EventLogService? _eventLogService;
@@ -185,10 +187,12 @@ internal sealed class MainForm : Form
     private int _searchPage = 0;
     private const int SearchPageSize = 50;
 
-    public MainForm(IServiceProvider serviceProvider, AuditService auditService)
+    public MainForm(IServiceProvider serviceProvider, AuditService auditService, AdminCredentialStore credentialStore)
     {
         _serviceProvider = serviceProvider;
         _auditService = auditService;
+        _credentialStore = credentialStore;
+        _clientCenterConnection = credentialStore.Current;
         Text = "CS Little Helper";
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleDimensions = new SizeF(7F, 15F);
@@ -432,7 +436,7 @@ internal sealed class MainForm : Form
         Shown += (_, _) => PromptForAdminSignIn();
         FormClosing += (_, _) => _shuttingDown = true;
         FormClosed += (_, _) => { ResetServices();
-            _clientCenterConnection.Dispose(); };
+            _credentialStore.Dispose(); };
         SetEmptyReport();
         UpdateButtons();
         UpdateStatusSegments();
@@ -801,19 +805,16 @@ internal sealed class MainForm : Form
             Margin = new Padding(0),
         };
 
-        var role = new Label
-        {
-            Text = IsElevated() ? "MUSA BUSHI · ADMIN" : "MUSA BUSHI",
-            Dock = DockStyle.Fill,
-            Font = Theme.Caption,
-            ForeColor = Theme.SidebarMuted,
-            TextAlign = ContentAlignment.TopLeft,
-            AutoEllipsis = true,
-            Margin = new Padding(0),
-        };
+        _userRole.Text = _clientCenterConnection.UsesExplicitCredentials ? "MUSA BUSHI · ADMIN" : "MUSA BUSHI";
+        _userRole.Dock = DockStyle.Fill;
+        _userRole.Font = Theme.Caption;
+        _userRole.ForeColor = Theme.SidebarMuted;
+        _userRole.TextAlign = ContentAlignment.TopLeft;
+        _userRole.AutoEllipsis = true;
+        _userRole.Margin = new Padding(0);
 
         details.Controls.Add(user, 0, 0);
-        details.Controls.Add(role, 0, 1);
+        details.Controls.Add(_userRole, 0, 1);
 
         var link = new LinkLabel
         {
@@ -1165,7 +1166,8 @@ internal sealed class MainForm : Form
     private void UpdateStatusSegments()
     {
         _statusDirectory.Text = _xds.Checked ? "XDS" : "GLOBAL";
-        _statusConnection.Text = $"{_clientCenterConnection.Description} · {(IsElevated() ? "Admin" : "No admin rights")}";
+        _statusConnection.Text = _clientCenterConnection.Description;
+        _userRole.Text = _clientCenterConnection.UsesExplicitCredentials ? "MUSA BUSHI · ADMIN" : "MUSA BUSHI";
         _statusUpdated.Text = _lastRefresh is { } stamp ? $"Updated {stamp:HH:mm}" : "Not updated";
     }
 
@@ -2777,7 +2779,7 @@ internal sealed class MainForm : Form
     /// Startup sign-in, mirroring the Configuration Manager console's
     /// "Connection Options": IT support signs in with the Scania admin account
     /// used for AD, ConfigMgr and remote computer access for this session.
-    /// Cancelling keeps the current (elevated) Windows account.
+    /// Cancelling keeps the current Windows account.
     /// </summary>
     private void PromptForAdminSignIn()
     {
@@ -2788,13 +2790,14 @@ internal sealed class MainForm : Form
 
         _signInPromptShown = true;
 
-        var intro = IsElevated()
-            ? "The app is running as administrator. Sign in with the Scania admin account (for example GLOBAL\\mbukn4) that has CDA_GlobalClients_Admin access on the target computers, or keep the current Windows account."
-            : "Sign in with your Scania admin account (for example GLOBAL\\mbukn4). The app must be started as administrator for AD and remote computer actions to work.";
+        const string intro =
+            "Sign in with your Scania admin account (for example GLOBAL\\mbukn4) that has " +
+            "CDA_GlobalClients_Admin access. The account is used for Active Directory, ConfigMgr " +
+            "and remote computer actions for this session. The password stays in memory only.";
 
         using var dialog = new ClientCenterConnectionDialog(
             _clientCenterConnection, "Admin sign-in", intro, "Sign in", "Use current account");
-        dialog.UseCurrentAccount = !_clientCenterConnection.UsesExplicitCredentials;
+        dialog.UseCurrentAccount = false;
         if (dialog.ShowDialog(this) == DialogResult.OK && dialog.Result is not null)
         {
             ApplyConnection(dialog.Result);
@@ -2803,27 +2806,12 @@ internal sealed class MainForm : Form
 
     private void ApplyConnection(ClientCenterConnectionSettings connection)
     {
-        _clientCenterConnection.Dispose();
-        _clientCenterConnection = connection;
+        _credentialStore.Replace(connection);
+        _clientCenterConnection = _credentialStore.Current;
         ResetServices();
         UpdateStatusSegments();
         _clientCenterHint.Text = $"Connection set to {_clientCenterConnection.Description}. Read status to check access.";
-        _status.Text = "Signed in. Configuration Manager connection updated for this session.";
-    }
-
-    /// <summary>True when the process was started with administrator rights.</summary>
-    private static bool IsElevated()
-    {
-        try
-        {
-            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-            return new System.Security.Principal.WindowsPrincipal(identity)
-                .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-        }
-        catch
-        {
-            return false;
-        }
+        _status.Text = "Signed in. The admin account is now used for this session.";
     }
 
     private void ShowPage(string key)

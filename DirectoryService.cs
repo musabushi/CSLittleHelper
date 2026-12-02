@@ -8,9 +8,18 @@ internal sealed record DirectoryChoice(string Name, string Account, string Detai
     public override string ToString() => $"{Name}  |  {Account}  |  {Details}";
 }
 
-internal sealed class DirectoryService(string server)
+internal sealed class DirectoryService(string server, AdminCredentialStore credentials)
 {
     private readonly string _root = $"LDAP://{server}";
+
+    /// <summary>
+    /// Opens an LDAP entry with the admin account entered in the app when one
+    /// was supplied, otherwise with the signed-in Windows account.
+    /// </summary>
+    private DirectoryEntry CreateEntry(string path) =>
+        credentials.TryGetDirectoryCredentials(out var userName, out var password)
+            ? new DirectoryEntry(path, userName, password, AuthenticationTypes.Secure)
+            : new DirectoryEntry(path);
 
     /// <summary>Default page size for paginated search results.</summary>
     internal const int SearchPageSize = 50;
@@ -206,7 +215,7 @@ internal sealed class DirectoryService(string server)
     public List<DirectoryChoice> GetGroupMembers(string groupDn)
     {
         var result = new List<DirectoryChoice>();
-        using var entry = new DirectoryEntry(_root);
+        using var entry = CreateEntry(_root);
         using var searcher = new DirectorySearcher(entry)
         {
             Filter = $"(&(objectCategory=group)(distinguishedName={Escape(groupDn)}))",
@@ -278,7 +287,7 @@ internal sealed class DirectoryService(string server)
     {
         // Never return more than the safety cap, even if the caller asks for more.
         var effectiveLimit = Math.Min(limit, MaxSearchResults);
-        using var root = new DirectoryEntry(_root);
+        using var root = CreateEntry(_root);
         using var searcher = new DirectorySearcher(root)
         {
             Filter = filter,
@@ -301,7 +310,7 @@ internal sealed class DirectoryService(string server)
     private SearchResult? FindOne(string filter, string[] properties, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        using var root = new DirectoryEntry(_root);
+        using var root = CreateEntry(_root);
         using var searcher = new DirectorySearcher(root)
         {
             Filter = filter,
@@ -483,7 +492,7 @@ internal sealed class DirectoryService(string server)
     /// </summary>
     internal void SetAccountEnabled(string distinguishedName, bool enable)
     {
-        using var entry = new DirectoryEntry($"{_root}/{distinguishedName}");
+        using var entry = CreateEntry($"{_root}/{distinguishedName}");
         var uacValue = FirstProperty(entry, "userAccountControl", "512");
         if (!int.TryParse(uacValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var uac))
         {
@@ -500,7 +509,7 @@ internal sealed class DirectoryService(string server)
     /// </summary>
     internal void UnlockAccount(string distinguishedName)
     {
-        using var entry = new DirectoryEntry($"{_root}/{distinguishedName}");
+        using var entry = CreateEntry($"{_root}/{distinguishedName}");
         entry.Properties["lockoutTime"].Value = 0;
         entry.CommitChanges();
     }
@@ -523,7 +532,7 @@ internal sealed class DirectoryService(string server)
     /// </summary>
     internal void AddGroupMember(string groupDistinguishedName, string memberDistinguishedName)
     {
-        using var entry = new DirectoryEntry($"{_root}/{groupDistinguishedName}");
+        using var entry = CreateEntry($"{_root}/{groupDistinguishedName}");
         var members = entry.Properties["member"];
         if (members.Value is not null && members.Value is System.Collections.IEnumerable enumerable)
         {
@@ -546,7 +555,7 @@ internal sealed class DirectoryService(string server)
     /// </summary>
     internal void RemoveGroupMember(string groupDistinguishedName, string memberDistinguishedName)
     {
-        using var entry = new DirectoryEntry($"{_root}/{groupDistinguishedName}");
+        using var entry = CreateEntry($"{_root}/{groupDistinguishedName}");
         var members = entry.Properties["member"];
         var toRemove = new List<string>();
         if (members.Value is not null && members.Value is System.Collections.IEnumerable enumerable)

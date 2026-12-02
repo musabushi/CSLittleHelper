@@ -19,38 +19,36 @@ internal static class ScriptRepository
 
     public static List<PowerShellScript> Load()
     {
-        try
-        {
-            if (!File.Exists(ScriptsFile))
-            {
-                return new List<PowerShellScript>();
-            }
-
-            var json = File.ReadAllText(ScriptsFile);
-            return JsonSerializer.Deserialize<List<PowerShellScript>>(json, JsonOptions) ?? new List<PowerShellScript>();
-        }
-        catch
+        if (!File.Exists(ScriptsFile))
         {
             return new List<PowerShellScript>();
         }
+
+        var json = File.ReadAllText(ScriptsFile);
+        return JsonSerializer.Deserialize<List<PowerShellScript>>(json, JsonOptions) ?? new List<PowerShellScript>();
     }
 
     public static void Save(IEnumerable<PowerShellScript> scripts)
     {
+        var dir = Path.GetDirectoryName(ScriptsFile);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        var temporaryFile = $"{ScriptsFile}.{Guid.NewGuid():N}.tmp";
         try
         {
-            var dir = Path.GetDirectoryName(ScriptsFile);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
             var json = JsonSerializer.Serialize(scripts, JsonOptions);
-            File.WriteAllText(ScriptsFile, json);
+            File.WriteAllText(temporaryFile, json);
+            File.Move(temporaryFile, ScriptsFile, overwrite: true);
         }
-        catch (Exception ex)
+        finally
         {
-            System.Diagnostics.Debug.WriteLine($"Failed to save scripts: {ex.Message}");
+            if (File.Exists(temporaryFile))
+            {
+                File.Delete(temporaryFile);
+            }
         }
     }
 

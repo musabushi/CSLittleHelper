@@ -86,10 +86,6 @@ internal static class Program
     {
         var services = new ServiceCollection();
 
-        // --- Configuration ---
-        // Default LDAP server. In a future phase this can be read from appsettings.json.
-        var defaultServer = "GLOBAL";
-
         // --- Services ---
         // AuditService writes account change records to a file-based audit log.
         services.AddSingleton<AuditService>();

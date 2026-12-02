@@ -241,6 +241,11 @@ internal sealed class ScriptRunnerService : IDisposable
             var first = true;
             foreach (var param in script.Parameters)
             {
+                if (!IsValidParameterName(param.Key))
+                {
+                    throw new InvalidOperationException($"'{param.Key}' is not a valid PowerShell parameter name.");
+                }
+
                 if (!first)
                 {
                     sb.AppendLine(",");
@@ -259,6 +264,16 @@ internal sealed class ScriptRunnerService : IDisposable
     }
 
     private static string EscapeSingleQuotes(string input) => input.Replace("'", "''");
+
+    private static bool IsValidParameterName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !(char.IsLetter(name[0]) || name[0] == '_'))
+        {
+            return false;
+        }
+
+        return name.Skip(1).All(character => char.IsLetterOrDigit(character) || character == '_');
+    }
 
     private static string FriendlyError(Exception exception)
     {

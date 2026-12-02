@@ -1749,7 +1749,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = true,
-            AutoScroll = false,
+            AutoScroll = true,
             BackColor = Theme.Surface,
             Padding = new Padding(0),
             Margin = new Padding(0),
@@ -1776,29 +1776,26 @@ internal sealed class MainForm : Form
         _clientCenterGrid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
         _clientCenterGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders;
 
-        var split = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = Theme.Page,
-            Margin = new Padding(0),
-            Padding = new Padding(0),
-        };
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
-        split.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
         var gridHost = new CardPanel
         {
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(2),
-            Margin = new Padding(0, 0, 10, 0),
+            Margin = new Padding(0),
         };
         gridHost.Controls.Add(_clientCenterGrid);
-        split.Controls.Add(gridHost, 0, 0);
-        split.Controls.Add(BuildClientLogPanel(), 1, 0);
+
+        var split = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            BackColor = Theme.Page,
+            Margin = new Padding(0),
+        };
+        split.Panel1.Controls.Add(gridHost);
+        split.Panel2.Controls.Add(BuildClientLogPanel());
+        split.SizeChanged += (_, _) => FitClientCenterDetails(split);
+        FitClientCenterDetails(split);
 
         layout.Controls.Add(header, 0, 0);
         layout.Controls.Add(actionsCard, 0, 1);
@@ -2018,6 +2015,26 @@ internal sealed class MainForm : Form
 
         row.Height = height;
         _clientCenterLayout.PerformLayout();
+    }
+
+    private static void FitClientCenterDetails(SplitContainer split)
+    {
+        var compact = split.ClientSize.Width < 1050;
+        split.Panel1MinSize = 0;
+        split.Panel2MinSize = 0;
+        split.Orientation = compact ? Orientation.Horizontal : Orientation.Vertical;
+
+        var available = (compact ? split.ClientSize.Height : split.ClientSize.Width) - split.SplitterWidth;
+        if (available < 100)
+        {
+            return;
+        }
+
+        var minPanel = Math.Min(compact ? 120 : 240, available / 2);
+        split.Panel1MinSize = minPanel;
+        split.Panel2MinSize = minPanel;
+        var preferred = (int)(available * (compact ? 0.58 : 0.66));
+        split.SplitterDistance = Math.Clamp(preferred, minPanel, available - minPanel);
     }
 
     private Control BuildClientLogPanel()

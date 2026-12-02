@@ -241,6 +241,14 @@ ClientBin/
 # Code-signing certificates and secrets
 cert/
 *.secrets
+*.env
+.env
+.env.*
+!.env.example
+secrets*.json
+*.token
+*.key
+*.pem
 orleans.codegen.cs
 
 # Including strong name files can present a security risk

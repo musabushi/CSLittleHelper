@@ -24,6 +24,8 @@ internal sealed class PowerShellRunnerPage : Panel
     private readonly ModernButton _stopButton = new() { Text = "Stop", Kind = ButtonKind.Danger, Glyph = Theme.GlyphStop, Width = 80, Height = Theme.ButtonHeight, Enabled = false, Visible = false };
     private readonly ModernButton _testConnectionButton = new() { Text = "Test Connection", Kind = ButtonKind.Secondary, Glyph = Theme.GlyphPing, Width = 120, Height = Theme.ButtonHeight };
     private readonly ModernButton _saveButton = new() { Text = "Save", Glyph = Theme.GlyphSave, Width = 80, Height = Theme.ButtonHeight };
+    private readonly ModernButton _openScriptButton = new() { Text = "Open .ps1", Glyph = Theme.GlyphFolder, Width = 100, Height = Theme.ButtonHeight };
+    private readonly ModernButton _exportScriptButton = new() { Text = "Export .ps1", Glyph = Theme.GlyphSave, Width = 100, Height = Theme.ButtonHeight };
     private readonly ModernButton _newButton = new() { Text = "New", Glyph = Theme.GlyphNew, Width = 80, Height = Theme.ButtonHeight };
     private readonly ModernButton _deleteButton = new() { Text = "Delete", Kind = ButtonKind.Danger, Glyph = Theme.GlyphDelete, Width = 80, Height = Theme.ButtonHeight };
     private readonly ModernButton _clearOutputButton = new() { Text = "Clear output", Glyph = Theme.GlyphClear, Width = 110, Height = Theme.ButtonHeight };
@@ -35,6 +37,10 @@ internal sealed class PowerShellRunnerPage : Panel
     private PowerShellScript? _currentScript;
     private ScriptRunnerService? _runner;
     private CancellationTokenSource? _cts;
+    private bool _updatingScriptList;
+    private bool _loadingScript;
+    private bool _scriptIsSaved;
+    private bool _isDirty;
 
     public PowerShellRunnerPage(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> refreshCurrentView, AuditService auditService)
     {
@@ -118,7 +124,7 @@ internal sealed class PowerShellRunnerPage : Panel
         var editorLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Theme.Surface };
         editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         editorLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
 
         var editorHeader = new Label { Text = "  Script Editor", Dock = DockStyle.Fill, Font = Theme.BodyStrong, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Surface };
         editorLayout.Controls.Add(editorHeader, 0, 0);
@@ -126,19 +132,23 @@ internal sealed class PowerShellRunnerPage : Panel
         _editor.Dock = DockStyle.Fill;
         _editor.Margin = new Padding(0, 0, 0, 4);
         _editor.TextChanged += (_, _) => OnEditorChanged();
+        _timeoutCombo.SelectedIndexChanged += (_, _) => MarkEditorChanged();
+        _requireConfirmCheck.CheckedChanged += (_, _) => MarkEditorChanged();
         editorLayout.Controls.Add(_editor, 0, 1);
 
-        var editorToolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Theme.Surface, Padding = new Padding(8, 4, 8, 4) };
+        var editorToolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, AutoScroll = true, BackColor = Theme.Surface, Padding = new Padding(8, 4, 8, 4) };
         _timeoutCombo.Items.AddRange(new object[] { "30s", "60s", "120s", "300s", "600s" });
         _timeoutCombo.SelectedIndex = 2;
         _requireConfirmCheck.Checked = true;
         _requireConfirmCheck.ForeColor = Theme.TextSecondary;
         _requireConfirmCheck.Font = Theme.Small;
         _saveButton.Click += (_, _) => SaveScript();
+        _openScriptButton.Click += (_, _) => OpenScript();
+        _exportScriptButton.Click += (_, _) => ExportScript();
         _runButton.Click += async (_, _) => await RunScriptAsync();
         _stopButton.Click += (_, _) => _cts?.Cancel();
         _testConnectionButton.Click += async (_, _) => await TestConnectionAsync();
-        editorToolbar.Controls.AddRange([_runButton, _stopButton, _testConnectionButton, _saveButton, _timeoutCombo, _requireConfirmCheck]);
+        editorToolbar.Controls.AddRange([_runButton, _stopButton, _testConnectionButton, _saveButton, _exportScriptButton, _openScriptButton, _timeoutCombo, _requireConfirmCheck]);
         editorLayout.Controls.Add(editorToolbar, 0, 2);
 
         editorCard.Controls.Add(editorLayout);
@@ -257,7 +267,8 @@ internal sealed class PowerShellRunnerPage : Panel
             return;
         }
 
-        if (_currentScript == null || string.IsNullOrWhiteSpace(_currentScript.Script))
+        var scriptToRun = CreateEditorScript();
+        if (scriptToRun == null || string.IsNullOrWhiteSpace(scriptToRun.Script))
         {
             _setStatus("No script to run.");
             _output.AppendText(">>> No script to run.\n");
@@ -267,9 +278,7 @@ internal sealed class PowerShellRunnerPage : Panel
 
         if (_requireConfirmCheck.Checked)
         {
-            var preview = _currentScript.Script.Length > 500 ? _currentScript.Script.Substring(0, 500) + "..." : _currentScript.Script;
-            var confirm = MessageBox.Show(this, $"Run this script on {computer}?\n\n{preview}", "Confirm Script Execution", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm != DialogResult.Yes)
+            if (!ConfirmScriptExecution(scriptToRun, computer))
             {
                 return;
             }
@@ -277,6 +286,10 @@ internal sealed class PowerShellRunnerPage : Panel
 
         _runButton.Enabled = false;
         _saveButton.Enabled = false;
+        _openScriptButton.Enabled = false;
+        _exportScriptButton.Enabled = false;
+        _scriptList.Enabled = false;
+        _editor.Enabled = false;
         _stopButton.Enabled = true;
         _stopButton.Visible = true;
         _testConnectionButton.Enabled = false;
@@ -284,7 +297,7 @@ internal sealed class PowerShellRunnerPage : Panel
         _copyOutputButton.Enabled = false;
         _outputLabel.Text = $"Running on {computer}…";
         _statusLabel.Text = "Executing…";
-        _output.AppendText($"\n>>> Executing '{_currentScript.Name}' on {computer} at {DateTime.Now:HH:mm:ss}\n");
+        _output.AppendText($"\n>>> Executing '{scriptToRun.Name}' on {computer} at {DateTime.Now:HH:mm:ss}\n");
         _output.ScrollToCaret();
 
         _cts = new CancellationTokenSource();
@@ -295,9 +308,9 @@ internal sealed class PowerShellRunnerPage : Panel
         try
         {
             _runner = new ScriptRunnerService(_connection, computer);
-            var result = await _runner.ExecuteAsync(_currentScript, _cts.Token);
+            var result = await _runner.ExecuteAsync(scriptToRun, _cts.Token);
 
-            RecordScriptAudit(computer, result.Success ? "success" : "failed", result.Duration);
+            RecordScriptAudit(computer, scriptToRun.Name, result.Success ? "success" : "failed", result.Duration);
 
             _outputLabel.Text = result.Success ? "Output (Success)" : "Output (Failed)";
             _statusLabel.Text = result.Success ? $"Completed in {result.Duration.TotalSeconds:F1}s" : $"Failed after {result.Duration.TotalSeconds:F1}s";
@@ -327,7 +340,7 @@ internal sealed class PowerShellRunnerPage : Panel
         }
         catch (OperationCanceledException)
         {
-            RecordScriptAudit(computer, "cancelled", DateTime.UtcNow - runStartedUtc);
+            RecordScriptAudit(computer, scriptToRun.Name, "cancelled", DateTime.UtcNow - runStartedUtc);
             _outputLabel.Text = "Output (Cancelled)";
             _statusLabel.Text = "Execution cancelled or timed out";
             _output.SelectionColor = Theme.Warning;
@@ -336,7 +349,7 @@ internal sealed class PowerShellRunnerPage : Panel
         }
         catch (Exception ex)
         {
-            RecordScriptAudit(computer, $"failed ({ex.GetType().Name})", DateTime.UtcNow - runStartedUtc);
+            RecordScriptAudit(computer, scriptToRun.Name, $"failed ({ex.GetType().Name})", DateTime.UtcNow - runStartedUtc);
             _outputLabel.Text = "Output (Error)";
             _statusLabel.Text = "Error";
             _output.SelectionColor = Theme.Danger;
@@ -347,6 +360,10 @@ internal sealed class PowerShellRunnerPage : Panel
         {
             _runButton.Enabled = true;
             _saveButton.Enabled = true;
+            _openScriptButton.Enabled = true;
+            _exportScriptButton.Enabled = true;
+            _scriptList.Enabled = true;
+            _editor.Enabled = true;
             _stopButton.Enabled = false;
             _stopButton.Visible = false;
             _testConnectionButton.Enabled = true;
@@ -360,7 +377,7 @@ internal sealed class PowerShellRunnerPage : Panel
         }
     }
 
-    private void RecordScriptAudit(string computer, string outcome, TimeSpan duration)
+    private void RecordScriptAudit(string computer, string scriptName, string outcome, TimeSpan duration)
     {
         _auditService.Record(
             action: "PowerShellScriptExecuted",
@@ -368,7 +385,7 @@ internal sealed class PowerShellRunnerPage : Panel
             targetDn: computer,
             performedBy: Environment.UserName,
             fromMachine: Environment.MachineName,
-            details: $"{outcome}: script '{_currentScript?.Name ?? "Unknown"}' completed in {duration.TotalSeconds:F1}s");
+            details: $"{outcome}: script '{scriptName}' completed in {duration.TotalSeconds:F1}s");
     }
 
     private int GetTimeoutSeconds() => _timeoutCombo.SelectedIndex switch
@@ -392,113 +409,300 @@ internal sealed class PowerShellRunnerPage : Panel
         _statusLabel.Text = "Output copied to clipboard";
     }
 
-    private void LoadScripts()
+    private void LoadScripts(string? preferredName = null)
     {
+        _updatingScriptList = true;
         _scriptList.BeginUpdate();
-        _scriptList.Items.Clear();
-        var scripts = ScriptRepository.Load();
-        foreach (var script in scripts.OrderBy(s => s.Name))
+        try
         {
-            _scriptList.Items.Add(script);
+            _scriptList.Items.Clear();
+            foreach (var script in ScriptRepository.Load().OrderBy(s => s.Name))
+            {
+                _scriptList.Items.Add(script);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not load the script library.\n\n{ex.Message}", "Script library", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _scriptList.EndUpdate();
+            _updatingScriptList = false;
         }
 
-        _scriptList.EndUpdate();
-
-        if (_scriptList.Items.Count > 0)
+        var scripts = _scriptList.Items.Cast<object>().OfType<PowerShellScript>().ToArray();
+        var selected = scripts.FirstOrDefault(script => string.Equals(script.Name, preferredName ?? _currentScript?.Name, StringComparison.OrdinalIgnoreCase))
+            ?? scripts.FirstOrDefault();
+        _updatingScriptList = true;
+        try
         {
-            _scriptList.SelectedIndex = 0;
+            if (selected is not null)
+            {
+                _scriptList.SelectedItem = selected;
+                LoadScript(selected);
+            }
+            else
+            {
+                _scriptList.SelectedIndex = -1;
+                LoadNewScript();
+            }
         }
-        else
+        finally
         {
-            NewScript();
+            _updatingScriptList = false;
         }
     }
 
     private void OnScriptSelected(object? sender, EventArgs e)
     {
-        if (_scriptList.SelectedItem is PowerShellScript script)
+        if (_updatingScriptList || _scriptList.SelectedItem is not PowerShellScript script || ReferenceEquals(script, _currentScript))
+        {
+            return;
+        }
+
+        if (!ResolveUnsavedChanges())
+        {
+            RestoreCurrentSelection();
+            return;
+        }
+
+        LoadScript(script);
+    }
+
+    private void NewScript()
+    {
+        if (!ResolveUnsavedChanges())
+        {
+            return;
+        }
+
+        _updatingScriptList = true;
+        try
+        {
+            _scriptList.SelectedIndex = -1;
+        }
+        finally
+        {
+            _updatingScriptList = false;
+        }
+
+        LoadNewScript();
+        _editor.Focus();
+    }
+
+    private void LoadNewScript()
+    {
+        LoadScript(new PowerShellScript("New Script", "# Write your PowerShell script here\nWrite-Host 'Hello from' $env:COMPUTERNAME"), isSaved: false);
+    }
+
+    private void LoadScript(PowerShellScript script, bool isSaved = true)
+    {
+        _loadingScript = true;
+        try
         {
             _currentScript = script;
+            _scriptIsSaved = isSaved;
             _editor.Text = script.Script;
             _timeoutCombo.SelectedIndex = Math.Clamp(Array.IndexOf(new[] { 30, 60, 120, 300, 600 }, script.TimeoutSeconds), 0, 4);
             _requireConfirmCheck.Checked = script.RequireConfirmation;
             _runButton.Enabled = true;
             _saveButton.Enabled = true;
-            _deleteButton.Enabled = true;
-        }
-        else
-        {
-            NewScript();
-        }
-    }
-
-    private void NewScript()
-    {
-        // Temporarily detach the selection-changed handler so ClearSelected()
-        // doesn't re-enter OnScriptSelected() and call NewScript() recursively.
-        _scriptList.SelectedIndexChanged -= OnScriptSelected;
-        try
-        {
-            _currentScript = new PowerShellScript("New Script", "# Enter your PowerShell script here\nWrite-Host 'Hello from ' $env:COMPUTERNAME");
-            _scriptList.Items.Add(_currentScript);
-            _scriptList.SelectedItem = _currentScript;
-            _editor.Text = _currentScript.Script;
-            _timeoutCombo.SelectedIndex = 2;
-            _requireConfirmCheck.Checked = true;
-            _runButton.Enabled = true;
-            _saveButton.Enabled = true;
-            _deleteButton.Enabled = false;
+            _saveButton.Width = isSaved ? 80 : 132;
+            _deleteButton.Enabled = isSaved;
+            _saveButton.Text = isSaved ? "Save" : "Save to library";
+            _isDirty = false;
+            _statusLabel.Text = isSaved ? "Ready" : "New script · edit here, then save to library";
         }
         finally
         {
-            _scriptList.SelectedIndexChanged += OnScriptSelected;
+            _loadingScript = false;
         }
     }
 
     private void OnEditorChanged()
     {
-        if (_currentScript != null)
+        MarkEditorChanged();
+    }
+
+    private void MarkEditorChanged()
+    {
+        if (!_loadingScript && _currentScript is not null)
         {
-            _currentScript.Script = _editor.Text;
-            _currentScript.ModifiedUtc = DateTime.UtcNow;
+            _isDirty = true;
+            _statusLabel.Text = "Unsaved changes";
         }
     }
 
     private void SaveScript()
     {
-        if (_currentScript == null)
+        if (_currentScript is null)
         {
             return;
         }
 
-        var name = PromptDialog.Show(this, "Save Script", "Enter a name for this script:");
-        if (string.IsNullOrWhiteSpace(name))
+        var name = _currentScript.Name;
+        if (!_scriptIsSaved)
         {
-            return;
-        }
-
-        _currentScript.Name = name;
-        _currentScript.TimeoutSeconds = GetTimeoutSeconds();
-        _currentScript.RequireConfirmation = _requireConfirmCheck.Checked;
-        _currentScript.ModifiedUtc = DateTime.UtcNow;
-
-        ScriptRepository.AddOrUpdate(_currentScript);
-        LoadScripts();
-
-        // Re-select the saved script
-        for (int i = 0; i < _scriptList.Items.Count; i++)
-        {
-            if (_scriptList.Items[i] is PowerShellScript s && s.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            name = PromptDialog.Show(this, "Save Script", "Enter a name for this script:")?.Trim();
+            if (string.IsNullOrWhiteSpace(name))
             {
-                _scriptList.SelectedIndex = i;
-                break;
+                return;
             }
+        }
+
+        var script = CreateEditorScript();
+        if (script is null)
+        {
+            return;
+        }
+
+        script.Name = name;
+        script.ModifiedUtc = DateTime.UtcNow;
+        try
+        {
+            if (!_scriptIsSaved && ScriptRepository.GetByName(name) is not null)
+            {
+                var replace = MessageBox.Show(this, $"A script named '{name}' already exists. Replace it?", "Replace script", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+                if (replace != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            ScriptRepository.AddOrUpdate(script);
+            LoadScripts(name);
+            _statusLabel.Text = $"Saved '{name}' to the script library";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not save the script.\n\n{ex.Message}", "Script library", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private PowerShellScript? CreateEditorScript()
+    {
+        if (_currentScript is null)
+        {
+            return null;
+        }
+
+        return new PowerShellScript(_currentScript.Name, _editor.Text, _currentScript.Description)
+        {
+            Parameters = new Dictionary<string, string>(_currentScript.Parameters, StringComparer.OrdinalIgnoreCase),
+            TimeoutSeconds = GetTimeoutSeconds(),
+            RequireConfirmation = _requireConfirmCheck.Checked,
+        };
+    }
+
+    private bool ResolveUnsavedChanges()
+    {
+        if (!_isDirty)
+        {
+            return true;
+        }
+
+        var choice = MessageBox.Show(this, "Save your changes before continuing?", "Unsaved script", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
+        return choice switch
+        {
+            DialogResult.Yes => SaveCurrentScript(),
+            DialogResult.No => true,
+            _ => false,
+        };
+    }
+
+    private bool SaveCurrentScript()
+    {
+        SaveScript();
+        return !_isDirty;
+    }
+
+    private void RestoreCurrentSelection()
+    {
+        _updatingScriptList = true;
+        try
+        {
+            if (_scriptIsSaved && _currentScript is not null)
+            {
+                _scriptList.SelectedItem = _scriptList.Items.Cast<object>().OfType<PowerShellScript>()
+                    .FirstOrDefault(script => string.Equals(script.Name, _currentScript.Name, StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                _scriptList.SelectedIndex = -1;
+            }
+        }
+        finally
+        {
+            _updatingScriptList = false;
+        }
+    }
+
+    private void OpenScript()
+    {
+        if (!ResolveUnsavedChanges())
+        {
+            return;
+        }
+
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Open PowerShell script",
+            Filter = "PowerShell scripts (*.ps1)|*.ps1|All files (*.*)|*.*",
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            var script = new PowerShellScript(Path.GetFileNameWithoutExtension(dialog.FileName), File.ReadAllText(dialog.FileName));
+            LoadScript(script, isSaved: false);
+            _scriptList.SelectedIndex = -1;
+            _editor.Focus();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not open the script.\n\n{ex.Message}", "Open PowerShell script", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void ExportScript()
+    {
+        if (_currentScript is null)
+        {
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Export PowerShell script",
+            Filter = "PowerShell scripts (*.ps1)|*.ps1|All files (*.*)|*.*",
+            DefaultExt = "ps1",
+            AddExtension = true,
+            FileName = $"{SafeFileName(_currentScript.Name)}.ps1",
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, _editor.Text);
+            _statusLabel.Text = $"Exported to {Path.GetFileName(dialog.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not export the script.\n\n{ex.Message}", "Export PowerShell script", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private async Task DeleteScriptAsync()
     {
-        if (_currentScript == null)
+        if (_currentScript == null || !ResolveUnsavedChanges())
         {
             return;
         }
@@ -509,7 +713,103 @@ internal sealed class PowerShellRunnerPage : Panel
             return;
         }
 
-        ScriptRepository.Delete(_currentScript.Name);
-        LoadScripts();
+        try
+        {
+            ScriptRepository.Delete(_currentScript.Name);
+            _isDirty = false;
+            _currentScript = null;
+            LoadScripts();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not delete the script.\n\n{ex.Message}", "Script library", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private bool ConfirmScriptExecution(PowerShellScript script, string computer)
+    {
+        using var dialog = new Form
+        {
+            Text = "Review PowerShell script",
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.Sizable,
+            MinimizeBox = false,
+            MaximizeBox = true,
+            MinimumSize = new Size(640, 420),
+            Size = new Size(820, 620),
+            BackColor = Theme.Page,
+        };
+
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            Padding = new Padding(12),
+            BackColor = Theme.Page,
+        };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+
+        var details = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = $"Review the complete script before running it.\nScript: {script.Name}    Target: {computer}",
+            ForeColor = Theme.Text,
+            Font = Theme.Body,
+            TextAlign = ContentAlignment.MiddleLeft,
+        };
+        var preview = new RichTextBox
+        {
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            DetectUrls = false,
+            WordWrap = false,
+            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = Theme.LogBack,
+            ForeColor = Theme.LogText,
+            Font = new Font("Cascadia Code", 9.5F),
+            Text = script.Script,
+        };
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            BackColor = Theme.Page,
+            Padding = new Padding(0, 6, 0, 0),
+        };
+        var run = new ModernButton
+        {
+            Text = $"Run on {computer}",
+            Kind = ButtonKind.Danger,
+            Width = 170,
+            Height = Theme.ButtonHeight,
+            DialogResult = DialogResult.Yes,
+        };
+        var cancel = new ModernButton
+        {
+            Text = "Cancel",
+            Width = 100,
+            Height = Theme.ButtonHeight,
+            DialogResult = DialogResult.Cancel,
+        };
+        buttons.Controls.AddRange([run, cancel]);
+        layout.Controls.Add(details, 0, 0);
+        layout.Controls.Add(preview, 0, 1);
+        layout.Controls.Add(buttons, 0, 2);
+        dialog.Controls.Add(layout);
+        dialog.AcceptButton = cancel;
+        dialog.CancelButton = cancel;
+
+        return dialog.ShowDialog(this) == DialogResult.Yes;
+    }
+
+    private static string SafeFileName(string name)
+    {
+        var invalidCharacters = Path.GetInvalidFileNameChars();
+        var safeName = new string(name.Select(character => invalidCharacters.Contains(character) ? '_' : character).ToArray()).Trim();
+        return string.IsNullOrWhiteSpace(safeName) ? "PowerShellScript" : safeName;
     }
 }

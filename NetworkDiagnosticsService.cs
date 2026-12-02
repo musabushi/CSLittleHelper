@@ -58,14 +58,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                 _powerShell.Commands.Clear();
                 _powerShell.AddScript(script);
 
-                var asyncResult = _powerShell.BeginInvoke();
-                while (!asyncResult.IsCompleted)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    Thread.Sleep(50);
-                }
-
-                var psObjects = _powerShell.EndInvoke(asyncResult);
+                var psObjects = PowerShellPipelineInvoker.Invoke(_powerShell, ct);
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string json && !string.IsNullOrWhiteSpace(json))
@@ -237,14 +230,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                 _powerShell.Commands.Clear();
                 _powerShell.AddScript(script);
 
-                var asyncResult = _powerShell.BeginInvoke();
-                while (!asyncResult.IsCompleted)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    Thread.Sleep(50);
-                }
-
-                var psObjects = _powerShell.EndInvoke(asyncResult);
+                var psObjects = PowerShellPipelineInvoker.Invoke(_powerShell, ct);
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string json && !string.IsNullOrWhiteSpace(json))

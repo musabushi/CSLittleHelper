@@ -50,14 +50,7 @@ internal sealed class WmiBrowserService : IDisposable
                 _powerShell.Commands.Clear();
                 _powerShell.AddScript(script);
 
-                var asyncResult = _powerShell.BeginInvoke();
-                while (!asyncResult.IsCompleted)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    Thread.Sleep(50);
-                }
-
-                var psObjects = _powerShell.EndInvoke(asyncResult);
+                var psObjects = PowerShellPipelineInvoker.Invoke(_powerShell, cancellationToken);
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string json && !string.IsNullOrWhiteSpace(json))

@@ -39,14 +39,7 @@ internal sealed class EventLogService : IDisposable
                 _powerShell.Commands.Clear();
                 _powerShell.AddScript(script);
 
-                var asyncResult = _powerShell.BeginInvoke();
-                while (!asyncResult.IsCompleted)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    Thread.Sleep(50);
-                }
-
-                var psObjects = _powerShell.EndInvoke(asyncResult);
+                var psObjects = PowerShellPipelineInvoker.Invoke(_powerShell, ct);
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is PSObject psObj)
@@ -88,14 +81,7 @@ internal sealed class EventLogService : IDisposable
                 _powerShell.Commands.Clear();
                 _powerShell.AddScript("Get-WinEvent -ListLog * | Select-Object -ExpandProperty LogName");
 
-                var asyncResult = _powerShell.BeginInvoke();
-                while (!asyncResult.IsCompleted)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    Thread.Sleep(50);
-                }
-
-                var psObjects = _powerShell.EndInvoke(asyncResult);
+                var psObjects = PowerShellPipelineInvoker.Invoke(_powerShell, ct);
                 foreach (var obj in psObjects)
                 {
                     if (obj.BaseObject is string name && !string.IsNullOrWhiteSpace(name))
@@ -103,6 +89,7 @@ internal sealed class EventLogService : IDisposable
                 }
             }, ct);
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             throw new InvalidOperationException($"Failed to get log names: {ex.Message}", ex);

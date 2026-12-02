@@ -30,7 +30,7 @@ internal sealed class MessagingPage : Panel
             ColumnCount = 1,
             RowCount = 1,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
 
         var card = new CardPanel
@@ -38,7 +38,7 @@ internal sealed class MessagingPage : Panel
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(40),
-            Margin = new Padding(50)
+            Margin = new Padding(50),
         };
 
         var layout = new TableLayoutPanel
@@ -48,7 +48,7 @@ internal sealed class MessagingPage : Panel
             RowCount = 3,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
@@ -61,7 +61,7 @@ internal sealed class MessagingPage : Panel
             ForeColor = Theme.Accent,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
 
         var title = new Label
@@ -71,7 +71,7 @@ internal sealed class MessagingPage : Panel
             Font = Theme.Title,
             ForeColor = Theme.Text,
             TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
 
         var note = new Label
@@ -81,7 +81,7 @@ internal sealed class MessagingPage : Panel
             Font = Theme.Body,
             ForeColor = Theme.TextSecondary,
             TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
 
         layout.Controls.Add(icon, 0, 0);

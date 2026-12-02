@@ -43,7 +43,7 @@ internal sealed class UpdateCompliancePage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));

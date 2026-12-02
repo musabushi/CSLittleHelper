@@ -164,7 +164,7 @@ internal sealed class DirectoryService(string server)
             ["Last sign-in"] = FileTime(row, "lastLogonTimestamp"), ["Created"] = DateValue(row, "whenCreated"),
             ["Modified"] = DateValue(row, "whenChanged"),
             ["Direct groups"] = string.Join(Environment.NewLine, Multi(row, "memberOf").Split(Environment.NewLine,
-                StringSplitOptions.RemoveEmptyEntries).Select(DnName).OrderBy(x => x))
+                StringSplitOptions.RemoveEmptyEntries).Select(DnName).OrderBy(x => x)),
         };
         return result;
     }
@@ -189,7 +189,7 @@ internal sealed class DirectoryService(string server)
             Filter = $"(&(objectCategory=group)(distinguishedName={Escape(groupDn)}))",
             SearchScope = SearchScope.Subtree,
             PageSize = 1000,
-            PropertiesToLoad = { "name", "member;range=0-1499", "distinguishedName" }
+            PropertiesToLoad = { "name", "member;range=0-1499", "distinguishedName" },
         };
         var group = searcher.FindOne() ?? throw new InvalidOperationException("The group could not be read.");
         var groupName = First(group, "name", "group");
@@ -201,7 +201,7 @@ internal sealed class DirectoryService(string server)
             {
                 Filter = $"(distinguishedName={Escape(groupDn)})",
                 SearchScope = SearchScope.Subtree,
-                PropertiesToLoad = { rangeName }
+                PropertiesToLoad = { rangeName },
             };
             var ranged = rangedSearch.FindOne();
             if (ranged is null)
@@ -261,7 +261,7 @@ internal sealed class DirectoryService(string server)
             SizeLimit = effectiveLimit,
             PageSize = 500,
             ClientTimeout = SearchTimeout,
-            ServerTimeLimit = SearchTimeout
+            ServerTimeLimit = SearchTimeout,
         };
         foreach (var property in properties)
         {
@@ -283,7 +283,7 @@ internal sealed class DirectoryService(string server)
             SearchScope = SearchScope.Subtree,
             SizeLimit = 1,
             ClientTimeout = SearchTimeout,
-            ServerTimeLimit = SearchTimeout
+            ServerTimeLimit = SearchTimeout,
         };
         foreach (var property in properties)
         {

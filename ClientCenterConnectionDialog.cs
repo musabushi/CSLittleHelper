@@ -94,7 +94,7 @@ internal sealed class ClientCenterConnectionDialog : Form
             Padding = new Padding(20, 16, 20, 12),
             ColumnCount = 2,
             RowCount = 7,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 124));
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -112,7 +112,7 @@ internal sealed class ClientCenterConnectionDialog : Form
             Dock = DockStyle.Fill,
             ForeColor = Theme.TextSecondary,
             Font = Theme.Body,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
         content.Controls.Add(intro, 0, 0);
         content.SetColumnSpan(intro, 2);
@@ -127,7 +127,7 @@ internal sealed class ClientCenterConnectionDialog : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             Margin = new Padding(0),
-            Padding = new Padding(0, 6, 0, 0)
+            Padding = new Padding(0, 6, 0, 0),
         };
         transport.Controls.Add(_port);
         transport.Controls.Add(_useSsl);
@@ -139,7 +139,7 @@ internal sealed class ClientCenterConnectionDialog : Form
             Dock = DockStyle.Fill,
             ForeColor = Theme.TextMuted,
             Font = Theme.Small,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
         content.Controls.Add(securityNote, 0, 5);
         content.SetColumnSpan(securityNote, 2);
@@ -149,7 +149,7 @@ internal sealed class ClientCenterConnectionDialog : Form
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            Padding = new Padding(0, 7, 0, 0)
+            Padding = new Padding(0, 7, 0, 0),
         };
         var save = new ModernButton { Text = "Save for this session", Kind = ButtonKind.Primary, Width = 172, Height = Theme.ButtonHeight, Margin = new Padding(8, 0, 0, 0) };
         var cancel = new ModernButton { Text = "Cancel", Width = 100, Height = Theme.ButtonHeight, DialogResult = DialogResult.Cancel, Margin = new Padding(0) };
@@ -172,7 +172,7 @@ internal sealed class ClientCenterConnectionDialog : Form
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             ForeColor = Theme.TextSecondary,
-            Font = Theme.Body
+            Font = Theme.Body,
         };
         layout.Controls.Add(label, 0, row);
         layout.Controls.Add(control, 1, row);

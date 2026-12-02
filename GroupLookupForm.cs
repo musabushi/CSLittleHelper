@@ -22,7 +22,7 @@ internal sealed class GroupLookupForm : Form
         BorderStyle = BorderStyle.None,
         BackColor = Theme.Surface,
         ForeColor = Theme.Text,
-        Font = Theme.BodyMedium
+        Font = Theme.BodyMedium,
     };
     private readonly TextBox _filter = new()
     {
@@ -31,7 +31,7 @@ internal sealed class GroupLookupForm : Form
         BorderStyle = BorderStyle.FixedSingle,
         Font = Theme.BodyMedium,
         BackColor = Theme.Surface,
-        ForeColor = Theme.Text
+        ForeColor = Theme.Text,
     };
     private readonly BufferedGrid _members = new();
     private readonly Label _status = new()
@@ -41,7 +41,7 @@ internal sealed class GroupLookupForm : Form
         TextAlign = ContentAlignment.MiddleLeft,
         ForeColor = Theme.TextSecondary,
         Font = Theme.Small,
-        AutoEllipsis = true
+        AutoEllipsis = true,
     };
     private List<DirectoryChoice> _currentMembers = [];
     private ModernButton? _groupPrevButton;
@@ -77,14 +77,14 @@ internal sealed class GroupLookupForm : Form
             SplitterWidth = 12,
             FixedPanel = FixedPanel.Panel1,
             BackColor = Theme.Page,
-            Padding = new Padding(16)
+            Padding = new Padding(16),
         };
 
         var left = new CardPanel
         {
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
-            Padding = new Padding(14, 12, 10, 12)
+            Padding = new Padding(14, 12, 10, 12),
         };
         var leftLayout = new TableLayoutPanel
         {
@@ -93,7 +93,7 @@ internal sealed class GroupLookupForm : Form
             RowCount = 2,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         leftLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -104,7 +104,7 @@ internal sealed class GroupLookupForm : Form
             Dock = DockStyle.Fill,
             Font = Theme.BodyStrong,
             ForeColor = Theme.Text,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
         leftLayout.Controls.Add(leftHeading, 0, 0);
         leftLayout.Controls.Add(_groupList, 0, 1);
@@ -117,7 +117,7 @@ internal sealed class GroupLookupForm : Form
             WrapContents = false,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(8, 4, 8, 4)
+            Padding = new Padding(8, 4, 8, 4),
         };
         _groupPrevButton = new ModernButton { Text = "← Prev groups", Enabled = _groupPage > 0, Width = 110 };
         _groupNextButton = new ModernButton { Text = "Next groups →", Enabled = _hasMoreGroups, Width = 110 };
@@ -141,7 +141,7 @@ internal sealed class GroupLookupForm : Form
         {
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
-            Padding = new Padding(14, 12, 14, 10)
+            Padding = new Padding(14, 12, 14, 10),
         };
         var rightLayout = new TableLayoutPanel
         {
@@ -150,7 +150,7 @@ internal sealed class GroupLookupForm : Form
             RowCount = 4,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         rightLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         rightLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -167,7 +167,7 @@ internal sealed class GroupLookupForm : Form
             WrapContents = false,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0, 8, 0, 0)
+            Padding = new Padding(0, 8, 0, 0),
         };
         var copyVisible = new ModernButton { Text = "Copy visible members", Glyph = Theme.GlyphCopy };
         var copyIds = new ModernButton { Text = "Copy user IDs", Glyph = Theme.GlyphCopy, Kind = ButtonKind.Primary };
@@ -400,7 +400,7 @@ internal static class PromptDialog
             ClientSize = new Size(500, 168),
             Font = Theme.Body,
             BackColor = Theme.Surface,
-            Padding = new Padding(18, 16, 18, 14)
+            Padding = new Padding(18, 16, 18, 14),
         };
         var layout = new TableLayoutPanel
         {
@@ -409,7 +409,7 @@ internal static class PromptDialog
             RowCount = 3,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
@@ -421,7 +421,7 @@ internal static class PromptDialog
             Dock = DockStyle.Fill,
             ForeColor = Theme.Text,
             Font = Theme.Body,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
         var input = new TextBox
         {
@@ -430,7 +430,7 @@ internal static class PromptDialog
             Font = Theme.BodyMedium,
             BackColor = Theme.Surface,
             ForeColor = Theme.Text,
-            Margin = new Padding(0, 4, 0, 8)
+            Margin = new Padding(0, 4, 0, 8),
         };
         var buttons = new FlowLayoutPanel
         {
@@ -439,7 +439,7 @@ internal static class PromptDialog
             WrapContents = false,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0, 6, 0, 0)
+            Padding = new Padding(0, 6, 0, 0),
         };
         var ok = new ModernButton { Text = "Search", DialogResult = DialogResult.OK, Kind = ButtonKind.Primary, Width = 100, Margin = new Padding(8, 0, 0, 0) };
         var cancel = new ModernButton { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = 100, Margin = new Padding(0) };

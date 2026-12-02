@@ -72,7 +72,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                                     LastWriteTime = elem.GetProperty("LastWriteTime").GetDateTime(),
                                     Length = elem.GetProperty("Length").GetInt64(),
                                     Attributes = elem.GetProperty("Attributes").GetString() ?? "",
-                                    IsDirectory = elem.GetProperty("PSIsContainer").GetBoolean()
+                                    IsDirectory = elem.GetProperty("PSIsContainer").GetBoolean(),
                                 });
                             }
                         }
@@ -85,7 +85,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                                 LastWriteTime = doc.RootElement.GetProperty("LastWriteTime").GetDateTime(),
                                 Length = doc.RootElement.GetProperty("Length").GetInt64(),
                                 Attributes = doc.RootElement.GetProperty("Attributes").GetString() ?? "",
-                                IsDirectory = doc.RootElement.GetProperty("PSIsContainer").GetBoolean()
+                                IsDirectory = doc.RootElement.GetProperty("PSIsContainer").GetBoolean(),
                             });
                         }
                     }
@@ -261,7 +261,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                                 {
                                     Name = elem.GetProperty("Name").GetString() ?? "",
                                     Value = elem.GetProperty("Value").GetString() ?? "",
-                                    Type = elem.GetProperty("Type").GetString() ?? ""
+                                    Type = elem.GetProperty("Type").GetString() ?? "",
                                 });
                             }
                         }
@@ -345,7 +345,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                                     Path = elem.GetProperty("Path").GetString() ?? "",
                                     Name = elem.GetProperty("Name").GetString() ?? "",
                                     Value = elem.GetProperty("Value").GetString() ?? "",
-                                    Type = elem.GetProperty("Type").GetString() ?? ""
+                                    Type = elem.GetProperty("Type").GetString() ?? "",
                                 });
                             }
                         }

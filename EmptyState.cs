@@ -13,7 +13,7 @@ internal static class EmptyState
             Dock = DockStyle.Fill,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
 
         var layout = new TableLayoutPanel
@@ -24,7 +24,7 @@ internal static class EmptyState
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
@@ -41,7 +41,7 @@ internal static class EmptyState
             ForeColor = Theme.BorderStrong,
             TextAlign = ContentAlignment.MiddleCenter,
             AutoSize = false,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         var heading = new Label
@@ -52,7 +52,7 @@ internal static class EmptyState
             ForeColor = Theme.TextSecondary,
             TextAlign = ContentAlignment.MiddleCenter,
             AutoSize = false,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         var sub = new Label
@@ -63,7 +63,7 @@ internal static class EmptyState
             ForeColor = Theme.TextMuted,
             TextAlign = ContentAlignment.TopCenter,
             AutoSize = false,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         layout.Controls.Add(icon, 0, 1);

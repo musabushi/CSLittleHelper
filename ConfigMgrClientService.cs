@@ -792,7 +792,7 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         {
             DestinationPort = checked((uint)connection.Port),
             UseSsl = connection.UseSsl,
-            Timeout = TimeSpan.FromSeconds(20)
+            Timeout = TimeSpan.FromSeconds(20),
         };
 
         if (connection.UserName is not null)
@@ -1121,7 +1121,7 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
                 FileName = "msra.exe",
                 Arguments = $"/offerRA {host}",
                 UseShellExecute = true,
-                Verb = "runas"
+                Verb = "runas",
             };
             Process.Start(psi);
             return $"Remote Assistance offered to {host}.";

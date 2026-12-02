@@ -28,7 +28,7 @@ internal sealed class MainForm : Form
         BackColor = Theme.SurfaceAlt,
         Font = Theme.BodyMedium,
         Margin = new Padding(0),
-        Padding = new Padding(1, 0, 0, 0)
+        Padding = new Padding(1, 0, 0, 0),
     };
     private readonly RadioButton _global = new() { Text = "GLOBAL", Checked = true, AutoSize = true, Visible = false };
     private readonly RadioButton _xds = new() { Text = "XDS", AutoSize = true, Visible = false };
@@ -83,7 +83,7 @@ internal sealed class MainForm : Form
         AutoSizeToContent = false,
         Height = 30,
         Dock = DockStyle.Fill,
-        Margin = new Padding(0, 8, 0, 0)
+        Margin = new Padding(0, 8, 0, 0),
     };
     private TableLayoutPanel? _clientCenterLayout;
     private FlowLayoutPanel? _clientCenterActions;
@@ -93,7 +93,7 @@ internal sealed class MainForm : Form
     {
         Dock = DockStyle.Fill,
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-        Margin = new Padding(0)
+        Margin = new Padding(0),
     };
     private readonly KryptonDataGridView _clientCenterGrid = new();
     private readonly KryptonDataGridView _softwareInventoryGrid = new();
@@ -133,12 +133,12 @@ internal sealed class MainForm : Form
         Dock = DockStyle.Fill, ReadOnly = true, WordWrap = false, DetectUrls = false, HideSelection = false,
         ScrollBars = RichTextBoxScrollBars.Both, BorderStyle = BorderStyle.None,
         BackColor = Theme.LogBack, ForeColor = Theme.LogText,
-        Font = Theme.Mono
+        Font = Theme.Mono,
     };
     private readonly ModernButton _queryClear = new()
     {
         Text = "", Visible = false, Width = 28,
-        Margin = new Padding(0), Padding = new Padding(0)
+        Margin = new Padding(0), Padding = new Padding(0),
     };
     private readonly Label _statusDirectory = new() { Text = "GLOBAL" };
     private readonly Label _statusConnection = new() { Text = "Current Windows account" };
@@ -484,7 +484,7 @@ internal sealed class MainForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0),
             BackColor = Theme.Page,
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Theme.SidebarWidth));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -501,7 +501,7 @@ internal sealed class MainForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0),
             BackColor = Theme.Page,
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         main.RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.TopBarHeight));
@@ -517,7 +517,7 @@ internal sealed class MainForm : Form
             Margin = new Padding(0),
             Padding = new Padding(Theme.SpacingXl, Theme.SpacingSm, Theme.SpacingXl, Theme.SpacingMd),
             BackColor = Theme.Page,
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         content.RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.PageHeaderHeight));
@@ -584,7 +584,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Sidebar,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
 
         var layout = new TableLayoutPanel
@@ -595,7 +595,7 @@ internal sealed class MainForm : Form
             BackColor = Theme.Sidebar,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
@@ -609,7 +609,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Sidebar,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         navHost.Controls.Add(_navigation);
         layout.Controls.Add(navHost, 0, 1);
@@ -626,7 +626,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Sidebar,
             Padding = new Padding(Theme.SpacingLg, Theme.SpacingLg, Theme.SpacingLg, Theme.SpacingSm),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         panel.Paint += (_, e) =>
         {
@@ -642,7 +642,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 4));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46));
@@ -654,7 +654,7 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = Theme.ScaniaRed,
-            Margin = new Padding(0, 3, 12, 3)
+            Margin = new Padding(0, 3, 12, 3),
         };
 
         _brandLogo.Size = new Size(32, 32);
@@ -669,7 +669,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.SidebarTextActive,
             TextAlign = ContentAlignment.BottomLeft,
             AutoEllipsis = true,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         var subtitle = new Label
@@ -679,7 +679,7 @@ internal sealed class MainForm : Form
             Font = Theme.CaptionStrong,
             ForeColor = Theme.SidebarMuted,
             TextAlign = ContentAlignment.TopLeft,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         layout.Controls.Add(accent, 0, 0);
@@ -699,7 +699,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Sidebar,
             Padding = new Padding(Theme.SpacingLg, 10, Theme.SpacingLg, 10),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         panel.Paint += (_, e) =>
         {
@@ -715,7 +715,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -732,7 +732,7 @@ internal sealed class MainForm : Form
             Size = new Size(32, 32),
             Margin = new Padding(0, 0, 8, 0),
             Anchor = AnchorStyles.Left,
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
         };
         avatar.Paint += (_, e) =>
         {
@@ -762,7 +762,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         details.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
@@ -776,7 +776,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.SidebarTextActive,
             TextAlign = ContentAlignment.BottomLeft,
             AutoEllipsis = true,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         var role = new Label
@@ -787,7 +787,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.SidebarMuted,
             TextAlign = ContentAlignment.TopLeft,
             AutoEllipsis = true,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         details.Controls.Add(user, 0, 0);
@@ -805,7 +805,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             TextAlign = ContentAlignment.MiddleLeft,
             Margin = new Padding(0, 2, 0, 0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         link.LinkClicked += (_, _) =>
             Process.Start(new ProcessStartInfo("https://gitlab.scania.com/MBU4QP/CSlittlehelperV2") { UseShellExecute = true });
@@ -863,7 +863,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         bar.Paint += (_, e) =>
         {
@@ -879,7 +879,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(Theme.SpacingXl, 0, Theme.SpacingXl, 0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -896,7 +896,7 @@ internal sealed class MainForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = Color.Transparent,
             Margin = new Padding(0, 0, Theme.SpacingLg, 0),
-            Anchor = AnchorStyles.Left
+            Anchor = AnchorStyles.Left,
         };
 
         _directorySwitch.Height = 36;
@@ -925,7 +925,7 @@ internal sealed class MainForm : Form
             AutoSize = false,
             BackColor = Color.Transparent,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
 
         // Added right to left: the primary search command sits at the far right.
@@ -936,7 +936,7 @@ internal sealed class MainForm : Form
             (_searchGroup, 130),
             (_clear, 76),
             (_prevPageButton, 76),
-            (_nextPageButton, 76)
+            (_nextPageButton, 76),
         };
 
         foreach (var (button, width) in actionButtons)
@@ -979,7 +979,7 @@ internal sealed class MainForm : Form
             Radius = Theme.RadiusMd,
             Elevation = 0,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         var layout = new TableLayoutPanel
@@ -990,7 +990,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -1006,7 +1006,7 @@ internal sealed class MainForm : Form
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.Transparent,
             AutoSize = false,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         _query.Dock = DockStyle.Fill;
@@ -1027,7 +1027,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.SurfaceAlt,
             Margin = new Padding(0, 6, 0, 6),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         inputHost.Controls.Add(_query);
         inputHost.Controls.Add(_queryPlaceholder);
@@ -1055,7 +1055,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Surface,
             Height = Theme.StatusBarHeight,
-            Padding = new Padding(Theme.SpacingLg, 0, Theme.SpacingLg, 0)
+            Padding = new Padding(Theme.SpacingLg, 0, Theme.SpacingLg, 0),
         };
         
         // Top border
@@ -1072,7 +1072,7 @@ internal sealed class MainForm : Form
             RowCount = 1,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -1103,7 +1103,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            Anchor = AnchorStyles.Right
+            Anchor = AnchorStyles.Right,
         };
         
         // Add status items with subtle separators
@@ -1125,7 +1125,7 @@ internal sealed class MainForm : Form
         AutoSize = true,
         ForeColor = Theme.Divider,
         Font = Theme.Caption,
-        Margin = new Padding(Theme.SpacingMd, 0, Theme.SpacingMd, 0)
+        Margin = new Padding(Theme.SpacingMd, 0, Theme.SpacingMd, 0),
     };
 
     private static void ConfigureStatusLabel(Label label, int width)
@@ -1159,7 +1159,7 @@ internal sealed class MainForm : Form
     private readonly KryptonPanel _heroPanel = new()
     {
         Dock = DockStyle.Fill,
-        Margin = new Padding(0)
+        Margin = new Padding(0),
     };
 
     private static Panel CreateReportPage()
@@ -1169,7 +1169,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             AutoScroll = true,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         page.Resize += (_, _) =>
         {
@@ -1354,7 +1354,7 @@ internal sealed class MainForm : Form
             RowCount = 3,
             BackColor = Theme.Page,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
@@ -1365,7 +1365,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(18, 12, 18, 10),
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 10),
         };
         var headerLayout = new TableLayoutPanel
         {
@@ -1374,7 +1374,7 @@ internal sealed class MainForm : Form
             RowCount = 3,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         headerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
         headerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
@@ -1387,7 +1387,7 @@ internal sealed class MainForm : Form
             Font = Theme.BodyStrong,
             ForeColor = Theme.Text,
             AutoEllipsis = true,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         var subtitle = new Label
         {
@@ -1396,7 +1396,7 @@ internal sealed class MainForm : Form
             Font = Theme.Caption,
             ForeColor = Theme.TextMuted,
             AutoEllipsis = true,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         headerLayout.Controls.Add(title, 0, 0);
         headerLayout.Controls.Add(subtitle, 0, 1);
@@ -1432,23 +1432,23 @@ internal sealed class MainForm : Form
         _softwareInventoryGrid.Columns.Clear();
         _softwareInventoryGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "Name", HeaderText = "Program", FillWeight = 35, MinimumWidth = 250, SortMode = DataGridViewColumnSortMode.Automatic
+            Name = "Name", HeaderText = "Program", FillWeight = 35, MinimumWidth = 250, SortMode = DataGridViewColumnSortMode.Automatic,
         });
         _softwareInventoryGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "Version", HeaderText = "Version", FillWeight = 15, MinimumWidth = 120, SortMode = DataGridViewColumnSortMode.Automatic
+            Name = "Version", HeaderText = "Version", FillWeight = 15, MinimumWidth = 120, SortMode = DataGridViewColumnSortMode.Automatic,
         });
         _softwareInventoryGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "Publisher", HeaderText = "Publisher", FillWeight = 25, MinimumWidth = 180, SortMode = DataGridViewColumnSortMode.Automatic
+            Name = "Publisher", HeaderText = "Publisher", FillWeight = 25, MinimumWidth = 180, SortMode = DataGridViewColumnSortMode.Automatic,
         });
         _softwareInventoryGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "InstallDate", HeaderText = "Install date", FillWeight = 15, MinimumWidth = 140, SortMode = DataGridViewColumnSortMode.Automatic
+            Name = "InstallDate", HeaderText = "Install date", FillWeight = 15, MinimumWidth = 140, SortMode = DataGridViewColumnSortMode.Automatic,
         });
         _softwareInventoryGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "Architecture", HeaderText = "Architecture", FillWeight = 10, MinimumWidth = 100, SortMode = DataGridViewColumnSortMode.Automatic
+            Name = "Architecture", HeaderText = "Architecture", FillWeight = 10, MinimumWidth = 100, SortMode = DataGridViewColumnSortMode.Automatic,
         });
         _softwareInventoryGrid.Margin = new Padding(0);
         _softwareInventoryGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -1461,7 +1461,7 @@ internal sealed class MainForm : Form
             RowCount = 3,
             BackColor = Theme.Page,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
@@ -1472,7 +1472,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(18, 12, 18, 10),
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 10),
         };
         var headerLayout = new TableLayoutPanel
         {
@@ -1481,7 +1481,7 @@ internal sealed class MainForm : Form
             RowCount = 3,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         headerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
         headerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
@@ -1493,7 +1493,7 @@ internal sealed class MainForm : Form
             Font = Theme.Heading,
             ForeColor = Theme.Text,
             TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true
+            AutoEllipsis = true,
         };
         _softwareInventoryTargetLabel.Dock = DockStyle.Fill;
         _softwareInventoryTargetLabel.AutoSize = false;
@@ -1506,7 +1506,7 @@ internal sealed class MainForm : Form
             Text = "Read-only device-wide registry inventory. Per-user installs and portable apps may not appear.",
             Dock = DockStyle.Fill,
             ForeColor = Theme.TextSecondary,
-            Font = Theme.Caption
+            Font = Theme.Caption,
         };
         headerLayout.Controls.Add(title, 0, 0);
         headerLayout.Controls.Add(_softwareInventoryTargetLabel, 0, 1);
@@ -1518,7 +1518,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(12, 10, 12, 10),
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 10),
         };
         var tools = new FlowLayoutPanel
         {
@@ -1527,7 +1527,7 @@ internal sealed class MainForm : Form
             WrapContents = false,
             BackColor = Theme.Surface,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         _softwareInventoryFilter.AutoSize = false;
         _softwareInventoryFilter.Height = Theme.TextBoxHeight;
@@ -1550,7 +1550,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(2),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         gridHost.Controls.Add(_softwareInventoryGrid);
 
@@ -1648,7 +1648,7 @@ internal sealed class MainForm : Form
             RowCount = 3,
             BackColor = Theme.Page,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 106));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
@@ -1659,7 +1659,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(18, 12, 18, 10),
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 10),
         };
         var headerContent = new TableLayoutPanel
         {
@@ -1668,7 +1668,7 @@ internal sealed class MainForm : Form
             RowCount = 2,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         headerContent.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         headerContent.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 350));
@@ -1683,7 +1683,7 @@ internal sealed class MainForm : Form
             AutoEllipsis = true,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         _clientCenterHint.Dock = DockStyle.Fill;
         _clientCenterHint.AutoSize = false;
@@ -1700,7 +1700,7 @@ internal sealed class MainForm : Form
             WrapContents = false,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0, 20, 0, 0)
+            Padding = new Padding(0, 20, 0, 0),
         };
         _configureClientCenterConnection.Margin = new Padding(0);
         _readClientStatus.Margin = new Padding(8, 0, 0, 0);
@@ -1717,7 +1717,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(12, 6, 12, 6),
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 10),
         };
         var actions = new FlowLayoutPanel
         {
@@ -1727,7 +1727,7 @@ internal sealed class MainForm : Form
             AutoScroll = false,
             BackColor = Theme.Surface,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         actions.Controls.AddRange([_remoteAssistance, _requestPolicy, _evaluatePolicy, _hardwareInventory, _gpUpdate,
             _discoveryRecord, _requestUserPolicy, _evaluateUserPolicy, _softwareUpdateScan,
@@ -1758,7 +1758,7 @@ internal sealed class MainForm : Form
             RowCount = 1,
             BackColor = Theme.Page,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66));
         split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
@@ -1769,7 +1769,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(2),
-            Margin = new Padding(0, 0, 10, 0)
+            Margin = new Padding(0, 0, 10, 0),
         };
         gridHost.Controls.Add(_clientCenterGrid);
         split.Controls.Add(gridHost, 0, 0);
@@ -2002,7 +2002,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
             Padding = new Padding(14, 10, 14, 10),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         var layout = new TableLayoutPanel
         {
@@ -2011,7 +2011,7 @@ internal sealed class MainForm : Form
             RowCount = 6,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
@@ -2026,7 +2026,7 @@ internal sealed class MainForm : Form
             Font = Theme.BodyStrong,
             ForeColor = Theme.Text,
             AutoSize = true,
-            Margin = new Padding(0, 0, 0, 2)
+            Margin = new Padding(0, 0, 0, 2),
         };
 
         var chooser = new TableLayoutPanel
@@ -2035,7 +2035,7 @@ internal sealed class MainForm : Form
             ColumnCount = 2,
             RowCount = 1,
             Margin = new Padding(0),
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         chooser.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         chooser.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
@@ -2055,7 +2055,7 @@ internal sealed class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             Margin = new Padding(0),
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         var linesLabel = new Label
         {
@@ -2063,7 +2063,7 @@ internal sealed class MainForm : Form
             AutoSize = true,
             Margin = new Padding(0, 7, 6, 0),
             ForeColor = Theme.TextSecondary,
-            Font = Theme.Small
+            Font = Theme.Small,
         };
         _clientLogLines.Margin = new Padding(0, 4, 16, 0);
         _clientLogProblemsOnly.Margin = new Padding(0, 5, 0, 0);
@@ -2077,7 +2077,7 @@ internal sealed class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             Margin = new Padding(0),
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         _clientLogRead.Margin = new Padding(0, 2, 8, 0);
         _clientLogCopy.Margin = new Padding(0, 2, 8, 0);
@@ -2092,7 +2092,7 @@ internal sealed class MainForm : Form
             BorderColor = Theme.LogBorder,
             DrawBorder = true,
             Padding = new Padding(10, 8, 6, 8),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         logFrame.Controls.Add(_clientLogContents);
 
@@ -2366,7 +2366,7 @@ internal sealed class MainForm : Form
         {
             Title = "Save client log",
             Filter = "Text file (*.txt)|*.txt|Log file (*.log)|*.log|All files (*.*)|*.*",
-            FileName = $"{_currentComputerName ?? "client"}-{logName}-{DateTime.Now:yyyyMMdd-HHmm}.txt"
+            FileName = $"{_currentComputerName ?? "client"}-{logName}-{DateTime.Now:yyyyMMdd-HHmm}.txt",
         };
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {
@@ -2733,7 +2733,7 @@ internal sealed class MainForm : Form
         "ContentDistribution" => "DEVICE · CONTENT",
         "ReportGenerator" => "WORKSPACE · REPORTS",
         "BulkActions" => "TOOLS · BULK OPERATIONS",
-        _ => "WORKSPACE"
+        _ => "WORKSPACE",
     };
 
     /// <summary>
@@ -2747,7 +2747,7 @@ internal sealed class MainForm : Form
         {
             "Profile" or "Account" or "Messaging" or "Access" or "Devices" => _currentUser is not null,
             "Computer" => _currentComputer is not null,
-            _ => false
+            _ => false,
         };
         if (keepLoadedRecord)
         {
@@ -2777,7 +2777,7 @@ internal sealed class MainForm : Form
         "ContentDistribution" => "Content distribution",
         "ReportGenerator" => "Generate a report",
         "BulkActions" => "Bulk actions",
-        _ => "Look up a user or computer"
+        _ => "Look up a user or computer",
     };
 
     private string PageSubtitle(string key) => key switch
@@ -2822,7 +2822,7 @@ internal sealed class MainForm : Form
             : "Search for a computer, then inspect content distribution.",
         "ReportGenerator" => "Export the loaded directory or client data as an HTML report.",
         "BulkActions" => "Search, tick the targets, then run one confirmed action across all of them.",
-        _ => "Search Scania directory information."
+        _ => "Search Scania directory information.",
     };
 
     private void BuildHero()
@@ -2841,7 +2841,7 @@ internal sealed class MainForm : Form
             BackColor = Theme.Page,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -2855,7 +2855,7 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         text.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         text.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
@@ -2900,7 +2900,7 @@ internal sealed class MainForm : Form
             WrapContents = false,
             BackColor = Color.Transparent,
             Margin = new Padding(Theme.SpacingLg, 0, 0, 0),
-            Anchor = AnchorStyles.None
+            Anchor = AnchorStyles.None,
         };
 
         _heroBadge.Height = 28;
@@ -3149,7 +3149,7 @@ internal sealed class MainForm : Form
             RowCount = 0,
             BackColor = page.BackColor,
             Padding = new Padding(0, 0, 0, 8),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
@@ -3171,7 +3171,7 @@ internal sealed class MainForm : Form
             BackColor = page.BackColor,
             Padding = new Padding(0),
             Margin = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.AddRows
+            GrowStyle = TableLayoutPanelGrowStyle.AddRows,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
@@ -3272,7 +3272,7 @@ internal sealed class MainForm : Form
     {
         0 => $"{item} expires today ({date:yyyy-MM-dd}).",
         1 => $"{item} expires tomorrow ({date:yyyy-MM-dd}).",
-        _ => $"{item} expires in {days} days ({date:yyyy-MM-dd})."
+        _ => $"{item} expires in {days} days ({date:yyyy-MM-dd}).",
     };
 
     private static List<DirectoryAlert> GetComputerAlerts(IReadOnlyDictionary<string, string> data)
@@ -3313,7 +3313,7 @@ internal sealed class MainForm : Form
             AlertLevel.Information => (Theme.InfoSoft, Theme.InfoBorder, Theme.Accent,
                 Theme.InfoText, informationHeading, Theme.GlyphInfo),
             _ => (Theme.SuccessSoft, Theme.SuccessBorder, Theme.Success,
-                Theme.SuccessText, clearHeading, Theme.GlyphCheck)
+                Theme.SuccessText, clearHeading, Theme.GlyphCheck),
         };
         var messages = alerts.Count == 0
             ? clearMessage
@@ -3326,7 +3326,7 @@ internal sealed class MainForm : Form
             FillColor = background,
             BorderColor = border,
             Padding = new Padding(16, 12, 16, 12),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         var layout = new TableLayoutPanel
@@ -3336,7 +3336,7 @@ internal sealed class MainForm : Form
             RowCount = 2,
             BackColor = background,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 30));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -3351,7 +3351,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.TopLeft,
             BackColor = background,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         var title = new Label
         {
@@ -3362,7 +3362,7 @@ internal sealed class MainForm : Form
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = background,
             Margin = new Padding(0),
-            AutoEllipsis = true
+            AutoEllipsis = true,
         };
         var details = new Label
         {
@@ -3372,7 +3372,7 @@ internal sealed class MainForm : Form
             Font = Theme.Body,
             AutoEllipsis = true,
             BackColor = background,
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         layout.Controls.Add(icon, 0, 0);
@@ -3395,7 +3395,7 @@ internal sealed class MainForm : Form
             AlertLevel.Critical => "Attention needed",
             AlertLevel.Warning => "Review soon",
             AlertLevel.Information => "Review setting",
-            _ => "No warnings found"
+            _ => "No warnings found",
         };
         SetHealthBadge(text, HighestAlertLevel(alerts));
     }
@@ -3407,7 +3407,7 @@ internal sealed class MainForm : Form
             AlertLevel.Critical => "Computer disabled",
             AlertLevel.Warning => "Check sign-in",
             AlertLevel.Information => "Sign-in unknown",
-            _ => "Recently seen"
+            _ => "Recently seen",
         };
         SetHealthBadge(text, HighestAlertLevel(alerts));
     }
@@ -3420,7 +3420,7 @@ internal sealed class MainForm : Form
             AlertLevel.Critical => AlertTone.Danger,
             AlertLevel.Warning => AlertTone.Warning,
             AlertLevel.Information => AlertTone.Accent,
-            _ => AlertTone.Success
+            _ => AlertTone.Success,
         });
         _heroBadge.Visible = true;
     }
@@ -3447,7 +3447,7 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             Margin = new Padding(2, 10, 2, 2),
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
         };
         header.Paint += (_, e) =>
         {
@@ -3473,7 +3473,7 @@ internal sealed class MainForm : Form
             FillColor = Theme.Surface,
             BorderColor = Theme.Border,
             Padding = new Padding(14, 10, 14, 10),
-            Margin = new Padding(4)
+            Margin = new Padding(4),
         };
         var layout = new TableLayoutPanel
         {
@@ -3482,7 +3482,7 @@ internal sealed class MainForm : Form
             RowCount = 2,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -3495,7 +3495,7 @@ internal sealed class MainForm : Form
             Font = Theme.CaptionStrong,
             AutoEllipsis = true,
             Margin = new Padding(0),
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
 
         Control valueView;
@@ -3512,7 +3512,7 @@ internal sealed class MainForm : Form
                 BackColor = Theme.Surface,
                 ForeColor = Theme.Text,
                 Font = Theme.Small,
-                Margin = new Padding(0)
+                Margin = new Padding(0),
             };
         }
         else
@@ -3526,7 +3526,7 @@ internal sealed class MainForm : Form
                 Font = Theme.BodyMedium,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Margin = new Padding(0),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
             };
         }
 
@@ -3630,7 +3630,7 @@ internal sealed class MainForm : Form
             Height = 140,
             Radius = Theme.CardRadius,
             Padding = new Padding(24, 20, 24, 18),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
         var layout = new TableLayoutPanel
         {
@@ -3639,7 +3639,7 @@ internal sealed class MainForm : Form
             RowCount = 3,
             BackColor = Theme.Surface,
             Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -3654,7 +3654,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Accent,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         var title = new Label
         {
@@ -3663,7 +3663,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.Text,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         var note = new Label
         {
@@ -3672,7 +3672,7 @@ internal sealed class MainForm : Form
             Font = Theme.Body,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.TopLeft,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         var hint = new Label
         {
@@ -3681,7 +3681,7 @@ internal sealed class MainForm : Form
             ForeColor = Theme.TextMuted,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         layout.Controls.Add(icon, 0, 0);
         layout.SetRowSpan(icon, 2);
@@ -3752,7 +3752,7 @@ internal sealed class MainForm : Form
                 "Enabled", "Account locked", "Password never expires", "Password expired", "Password expires",
                 "Last sign-in", "Account expires", "Department", "Manager", "Email", "Company", "Building",
                 "MFA", "VPN", "External VPN", "Mobile Sync", "Mobile WLAN", "VW Access", "Proxy Deny",
-                "Migrated to Office 365", "Skype access", "Primus access", "Distribution lists"
+                "Migrated to Office 365", "Skype access", "Primus access", "Distribution lists",
             };
             var rows = fields.Select(field => new CompareRow(field, _currentUser.GetValueOrDefault(field, "—"), other.GetValueOrDefault(field, "—"))).ToList();
             var firstGroups = _currentUser.GetValueOrDefault("DirectGroupsRaw", "").Split('|', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -3815,13 +3815,13 @@ internal sealed class MainForm : Form
             ShowInTaskbar = false,
             Font = Theme.Body,
             BackColor = Theme.Page,
-            Padding = new Padding(16)
+            Padding = new Padding(16),
         };
         var card = new CardPanel
         {
             Dock = DockStyle.Fill,
             Radius = Theme.CardRadius,
-            Padding = new Padding(14, 12, 14, 12)
+            Padding = new Padding(14, 12, 14, 12),
         };
         var list = new ListBox
         {
@@ -3830,7 +3830,7 @@ internal sealed class MainForm : Form
             IntegralHeight = false,
             BorderStyle = BorderStyle.None,
             BackColor = Theme.Surface,
-            ForeColor = Theme.Text
+            ForeColor = Theme.Text,
         };
         foreach (var item in choices)
         {
@@ -3844,7 +3844,7 @@ internal sealed class MainForm : Form
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             BackColor = Theme.Surface,
-            Padding = new Padding(0, 12, 0, 0)
+            Padding = new Padding(0, 12, 0, 0),
         };
         var select = new ModernButton { Text = "Select", DialogResult = DialogResult.OK, Kind = ButtonKind.Primary, Width = 110, Margin = new Padding(8, 0, 0, 0) };
         var cancel = new ModernButton { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = 110, Margin = new Padding(0) };
@@ -3903,7 +3903,7 @@ internal sealed class MainForm : Form
             Filter = "Text file (*.txt)|*.txt|All files (*.*)|*.*",
             FileName = $"{_currentComputerName}-case-{DateTime.Now:yyyyMMdd-HHmm}.txt",
             DefaultExt = "txt",
-            AddExtension = true
+            AddExtension = true,
         };
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {
@@ -3974,7 +3974,7 @@ internal sealed class MainForm : Form
                 {
                     Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{dialog.FileName}\"")
                     {
-                        UseShellExecute = true
+                        UseShellExecute = true,
                     });
                 }
                 catch

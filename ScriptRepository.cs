@@ -14,7 +14,7 @@ internal static class ScriptRepository
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
     };
 
     public static List<PowerShellScript> Load()

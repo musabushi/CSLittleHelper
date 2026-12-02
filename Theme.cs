@@ -8,7 +8,7 @@ namespace CSLittleHelper;
 internal enum ThemeMode
 {
     Light,
-    Dark
+    Dark,
 }
 
 /// <summary>
@@ -131,7 +131,7 @@ internal static class Theme
                     ForeColor = Text,
                     BackColor = Surface,
                     SelectionBackColor = Selection,
-                    SelectionForeColor = Text
+                    SelectionForeColor = Text,
                 };
                 buffered.AlternatingRowsDefaultCellStyle =
                     new DataGridViewCellStyle { BackColor = SurfaceAlt };
@@ -142,7 +142,7 @@ internal static class Theme
                     Font = CaptionStrong,
                     Padding = new Padding(12, 7, 12, 7),
                     SelectionBackColor = SurfaceAlt,
-                    SelectionForeColor = TextSecondary
+                    SelectionForeColor = TextSecondary,
                 };
                 break;
             case DataGridView grid:
@@ -298,7 +298,7 @@ internal static class Theme
         ["Shadow1"] = Color.FromArgb(48, 0, 0, 0),
         ["Shadow2"] = Color.FromArgb(64, 0, 0, 0),
         ["Shadow3"] = Color.FromArgb(80, 0, 0, 0),
-        ["ShadowOverlay"] = Color.FromArgb(96, 0, 0, 0)
+        ["ShadowOverlay"] = Color.FromArgb(96, 0, 0, 0),
     };
 
     // ---- Surfaces ---------------------------------------------------------
@@ -565,7 +565,7 @@ internal static class Theme
             1 => Shadow1,
             2 => Shadow2,
             3 => Shadow3,
-            _ => Shadow3
+            _ => Shadow3,
         };
         for (int i = elevation; i >= 1; i--)
         {
@@ -598,7 +598,7 @@ internal static class Theme
             2 => new (int offset, int blur, int alpha)[] { (1, 3, 10), (3, 8, 7), (6, 14, 4) },
             3 => new (int offset, int blur, int alpha)[] { (2, 4, 12), (6, 12, 8), (12, 24, 5) },
             4 => new (int offset, int blur, int alpha)[] { (4, 8, 14), (12, 24, 10), (24, 48, 6) },
-            _ => Array.Empty<(int, int, int)>()
+            _ => Array.Empty<(int, int, int)>(),
         };
 
         foreach (var (offset, blur, alpha) in layers)
@@ -621,7 +621,7 @@ internal static class Theme
         AlertTone.Warning => (WarningSoft, WarningBorder, Warning),
         AlertTone.Danger => (DangerSoft, DangerBorder, Danger),
         AlertTone.Accent => (InfoSoft, InfoBorder, Accent),
-        _ => (SurfaceAlt, Border, TextSecondary)
+        _ => (SurfaceAlt, Border, TextSecondary),
     };
 }
 
@@ -818,7 +818,7 @@ internal static class KryptonScania
         AlertTone.Warning => (Theme.WarningSoft, Theme.WarningBorder, Theme.Warning),
         AlertTone.Danger => (Theme.DangerSoft, Theme.DangerBorder, Theme.Danger),
         AlertTone.Accent => (Theme.InfoSoft, Theme.InfoBorder, Theme.Accent),
-        _ => (Theme.SurfaceAlt, Theme.Border, Theme.TextSecondary)
+        _ => (Theme.SurfaceAlt, Theme.Border, Theme.TextSecondary),
     };
 }
 
@@ -828,5 +828,5 @@ internal enum AlertTone
     Accent,
     Success,
     Warning,
-    Danger
+    Danger,
 }

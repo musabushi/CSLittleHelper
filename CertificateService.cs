@@ -73,7 +73,7 @@ internal sealed class CertificateService : IDisposable
                                     SerialNumber = elem.GetProperty("SerialNumber").GetString() ?? "",
                                     HasPrivateKey = elem.GetProperty("HasPrivateKey").GetBoolean(),
                                     FriendlyName = elem.GetProperty("FriendlyName").GetString() ?? "",
-                                    DnsNames = ParseDnsNames(elem)
+                                    DnsNames = ParseDnsNames(elem),
                                 });
                             }
                         }

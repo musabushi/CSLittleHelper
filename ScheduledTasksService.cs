@@ -88,7 +88,7 @@ internal sealed class ScheduledTasksService : IDisposable
                                     LastRunTime = elem.GetProperty("LastRunTime").GetDateTime(),
                                     LastRunResult = elem.GetProperty("LastRunResult").GetInt32(),
                                     Actions = elem.GetProperty("Actions").GetString() ?? "",
-                                    Triggers = elem.GetProperty("Triggers").GetString() ?? ""
+                                    Triggers = elem.GetProperty("Triggers").GetString() ?? "",
                                 });
                             }
                         }
@@ -105,7 +105,7 @@ internal sealed class ScheduledTasksService : IDisposable
                                 LastRunTime = elem.GetProperty("LastRunTime").GetDateTime(),
                                 LastRunResult = elem.GetProperty("LastRunResult").GetInt32(),
                                 Actions = elem.GetProperty("Actions").GetString() ?? "",
-                                Triggers = elem.GetProperty("Triggers").GetString() ?? ""
+                                Triggers = elem.GetProperty("Triggers").GetString() ?? "",
                             });
                         }
                     }
@@ -253,7 +253,7 @@ internal sealed class ScheduledTasksService : IDisposable
                                     TimeCreated = elem.GetProperty("TimeCreated").GetDateTime(),
                                     EventId = elem.GetProperty("Id").GetInt32(),
                                     Level = elem.GetProperty("LevelDisplayName").GetString() ?? "",
-                                    Message = elem.GetProperty("Message").GetString() ?? ""
+                                    Message = elem.GetProperty("Message").GetString() ?? "",
                                 });
                             }
                         }

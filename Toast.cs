@@ -7,7 +7,7 @@ internal enum ToastKind
     Success,
     Info,
     Warning,
-    Error
+    Error,
 }
 
 /// <summary>
@@ -87,14 +87,14 @@ internal sealed class ToastForm : Form
             ToastKind.Success => (Theme.Success, Theme.Success),
             ToastKind.Warning => (Theme.Warning, Theme.Warning),
             ToastKind.Error => (Theme.Danger, Theme.Danger),
-            _ => (Theme.Accent, Theme.Accent)
+            _ => (Theme.Accent, Theme.Accent),
         };
         var glyph = kind switch
         {
             ToastKind.Success => Theme.GlyphCheck,
             ToastKind.Warning => Theme.GlyphWarning,
             ToastKind.Error => Theme.GlyphError,
-            _ => Theme.GlyphInfo
+            _ => Theme.GlyphInfo,
         };
 
         FormBorderStyle = FormBorderStyle.None;
@@ -129,7 +129,7 @@ internal sealed class ToastForm : Form
             BackColor = Color.Transparent,
             Bounds = new Rectangle(padding, padding, iconWidth, titleSize.Height),
             TextAlign = ContentAlignment.TopLeft,
-            UseMnemonic = false
+            UseMnemonic = false,
         };
         var title = new Label
         {
@@ -138,7 +138,7 @@ internal sealed class ToastForm : Form
             ForeColor = Theme.Text,
             BackColor = Color.Transparent,
             Bounds = new Rectangle(padding + iconWidth, padding, textWidth, titleSize.Height),
-            UseMnemonic = false
+            UseMnemonic = false,
         };
         var close = new Label
         {
@@ -148,7 +148,7 @@ internal sealed class ToastForm : Form
             BackColor = Color.Transparent,
             Bounds = new Rectangle(width - padding - closeWidth, padding, closeWidth, (int)(20 * scale)),
             TextAlign = ContentAlignment.TopRight,
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
         };
         close.Click += (_, _) => Close();
 
@@ -163,7 +163,7 @@ internal sealed class ToastForm : Form
                 BackColor = Color.Transparent,
                 Bounds = new Rectangle(padding + iconWidth, padding + titleSize.Height + (int)(4 * scale),
                     textWidth, detailSize.Height),
-                UseMnemonic = false
+                UseMnemonic = false,
             };
             Controls.Add(detailLabel);
         }

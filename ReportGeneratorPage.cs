@@ -22,7 +22,7 @@ internal sealed class ReportGeneratorPage : Panel
     {
         Dock = DockStyle.Fill, ReadOnly = true, WordWrap = false, DetectUrls = false,
         ScrollBars = RichTextBoxScrollBars.Both, BorderStyle = BorderStyle.None,
-        BackColor = Theme.Surface, ForeColor = Theme.Text, Font = Theme.Mono, Margin = new Padding(0)
+        BackColor = Theme.Surface, ForeColor = Theme.Text, Font = Theme.Mono, Margin = new Padding(0),
     };
     private readonly Label _statusLabel = new() { Text = "Select a view and format, then click Generate Report.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private string _lastGeneratedContent = "";
@@ -46,7 +46,7 @@ internal sealed class ReportGeneratorPage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -299,7 +299,7 @@ internal sealed class ReportGeneratorPage : Panel
             ? data
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                [view] = data.TryGetValue(view, out var value) ? value : ""
+                [view] = data.TryGetValue(view, out var value) ? value : "",
             };
         return System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }

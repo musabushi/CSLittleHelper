@@ -74,7 +74,7 @@ internal sealed class UpdateComplianceService : IDisposable
                                     Severity = elem.GetProperty("MsrcSeverity").GetString() ?? "",
                                     BulletinID = elem.GetProperty("MsrcBulletinID").GetString() ?? "",
                                     Categories = ParseStringArray(elem, "Categories"),
-                                    LastDeploymentChange = elem.GetProperty("LastDeploymentChangeTime").GetDateTime()
+                                    LastDeploymentChange = elem.GetProperty("LastDeploymentChangeTime").GetDateTime(),
                                 });
                             }
                         }
@@ -157,7 +157,7 @@ internal sealed class UpdateComplianceService : IDisposable
                                     StatusText = GetStatusText(elem.GetProperty("Status").GetInt32()),
                                     LastEnforcementTime = elem.GetProperty("LastEnforcementTime").GetDateTime(),
                                     ErrorCode = elem.GetProperty("ErrorCode").GetInt32(),
-                                    HResult = elem.GetProperty("HResult").GetInt32()
+                                    HResult = elem.GetProperty("HResult").GetInt32(),
                                 });
                             }
                         }
@@ -219,7 +219,7 @@ internal sealed class UpdateComplianceService : IDisposable
                                     Description = elem.GetProperty("Description").GetString() ?? "",
                                     ResultCode = elem.GetProperty("ResultCode").GetInt32(),
                                     ResultText = GetResultText(elem.GetProperty("ResultCode").GetInt32()),
-                                    Operation = elem.GetProperty("Operation").GetString() ?? ""
+                                    Operation = elem.GetProperty("Operation").GetString() ?? "",
                                 });
                             }
                         }
@@ -261,7 +261,7 @@ internal sealed class UpdateComplianceService : IDisposable
             5 => "Installed Pending Reboot",
             6 => "Failed",
             7 => "Error",
-            _ => "Unknown"
+            _ => "Unknown",
         };
     }
 
@@ -275,7 +275,7 @@ internal sealed class UpdateComplianceService : IDisposable
             3 => "Succeeded With Errors",
             4 => "Failed",
             5 => "Aborted",
-            _ => "Unknown"
+            _ => "Unknown",
         };
     }
 

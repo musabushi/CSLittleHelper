@@ -107,7 +107,7 @@ internal static class ReportGenerator
         var options = new JsonSerializerOptions
         {
             WriteIndented = indented,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         };
         return JsonSerializer.Serialize(data, options);
     }

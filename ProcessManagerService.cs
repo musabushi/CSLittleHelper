@@ -73,7 +73,7 @@ internal sealed class ProcessManagerService : IDisposable
                                     StartTime = elem.GetProperty("StartTime").GetDateTime(),
                                     Responding = elem.GetProperty("Responding").GetBoolean(),
                                     MainWindowTitle = elem.GetProperty("MainWindowTitle").GetString() ?? "",
-                                    SessionId = elem.GetProperty("SessionId").GetInt32()
+                                    SessionId = elem.GetProperty("SessionId").GetInt32(),
                                 });
                             }
                         }
@@ -90,7 +90,7 @@ internal sealed class ProcessManagerService : IDisposable
                                 StartTime = elem.GetProperty("StartTime").GetDateTime(),
                                 Responding = elem.GetProperty("Responding").GetBoolean(),
                                 MainWindowTitle = elem.GetProperty("MainWindowTitle").GetString() ?? "",
-                                SessionId = elem.GetProperty("SessionId").GetInt32()
+                                SessionId = elem.GetProperty("SessionId").GetInt32(),
                             });
                         }
                     }

@@ -110,7 +110,7 @@ internal static class Program
                 {
                     // Use the current Windows identity for ServiceNow SSO when enabled.
                     UseDefaultCredentials = settings.UseSso,
-                    PreAuthenticate = true
+                    PreAuthenticate = true,
                 };
             });
 

@@ -165,7 +165,7 @@ internal sealed class WmiBrowserService : IDisposable
             System.Text.Json.JsonValueKind.Null => null,
             System.Text.Json.JsonValueKind.Array => element.EnumerateArray().Select(JsonElementToValue).ToList(),
             System.Text.Json.JsonValueKind.Object => JsonElementToDict(element),
-            _ => element.ToString()
+            _ => element.ToString(),
         };
     }
 

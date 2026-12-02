@@ -49,7 +49,7 @@ internal sealed class ServiceNowPage : Panel
             ColumnCount = 1,
             RowCount = 5,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));      // header
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 260));     // create form
@@ -64,7 +64,7 @@ internal sealed class ServiceNowPage : Panel
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 2,
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
         };
         headerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
         headerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
@@ -75,7 +75,7 @@ internal sealed class ServiceNowPage : Panel
             Dock = DockStyle.Fill,
             Font = Theme.TitleMedium,
             ForeColor = Theme.Text,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
         var subtitle = new Label
         {
@@ -83,7 +83,7 @@ internal sealed class ServiceNowPage : Panel
             Dock = DockStyle.Fill,
             Font = Theme.Small,
             ForeColor = Theme.TextMuted,
-            TextAlign = ContentAlignment.TopLeft
+            TextAlign = ContentAlignment.TopLeft,
         };
 
         headerLayout.Controls.Add(title, 0, 0);
@@ -99,7 +99,7 @@ internal sealed class ServiceNowPage : Panel
             ColumnCount = 2,
             RowCount = 6,
             BackColor = Color.Transparent,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         formLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
         formLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -132,7 +132,7 @@ internal sealed class ServiceNowPage : Panel
             Font = Theme.BodyMedium,
             BackColor = Theme.Surface,
             ForeColor = Theme.Text,
-            FlatStyle = FlatStyle.Flat
+            FlatStyle = FlatStyle.Flat,
         };
         _categoryBox.Items.AddRange(new[] { "Software", "Hardware", "Network", "Access", "Security", "Other" });
         _categoryBox.SelectedIndex = 0;
@@ -154,7 +154,7 @@ internal sealed class ServiceNowPage : Panel
             Dock = DockStyle.Fill,
             ColumnCount = 3,
             RowCount = 1,
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
         };
         loadLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         loadLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -168,7 +168,7 @@ internal sealed class ServiceNowPage : Panel
             Font = Theme.BodyMedium,
             BackColor = Theme.Surface,
             ForeColor = Theme.Text,
-            FlatStyle = FlatStyle.Flat
+            FlatStyle = FlatStyle.Flat,
         };
         _loadTicketsButton.FlatAppearance.BorderColor = Theme.BorderStrong;
         _loadTicketsButton.Click += async (_, _) => await LoadMyTicketsAsync();
@@ -179,7 +179,7 @@ internal sealed class ServiceNowPage : Panel
             Dock = DockStyle.Fill,
             ForeColor = Theme.TextMuted,
             Font = Theme.Small,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
         };
 
         loadLayout.Controls.Add(_loadTicketsButton, 0, 0);
@@ -195,7 +195,7 @@ internal sealed class ServiceNowPage : Panel
             ColumnCount = 1,
             RowCount = 2,
             BackColor = Color.Transparent,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         gridLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         gridLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
@@ -216,17 +216,17 @@ internal sealed class ServiceNowPage : Panel
             {
                 BackColor = Theme.SurfaceAlt,
                 ForeColor = Theme.TextSecondary,
-                Font = Theme.CaptionStrong
+                Font = Theme.CaptionStrong,
             },
             DefaultCellStyle = new DataGridViewCellStyle
             {
                 BackColor = Theme.Surface,
                 ForeColor = Theme.Text,
                 SelectionBackColor = Theme.Selection,
-                SelectionForeColor = Theme.Text
+                SelectionForeColor = Theme.Text,
             },
             RowHeadersVisible = false,
-            AllowUserToResizeRows = false
+            AllowUserToResizeRows = false,
         };
         _ticketsGrid.Columns.Add("Number", "Ticket");
         _ticketsGrid.Columns.Add("ShortDescription", "Summary");

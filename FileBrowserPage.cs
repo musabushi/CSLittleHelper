@@ -43,7 +43,7 @@ internal sealed class FileBrowserPage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -56,7 +56,7 @@ internal sealed class FileBrowserPage : Panel
             Dock = DockStyle.Fill,
             ColumnCount = 5,
             RowCount = 1,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));

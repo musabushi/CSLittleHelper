@@ -76,7 +76,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                                     Status = elem.GetProperty("Status").GetString() ?? "",
                                     Address = elem.GetProperty("Address").GetString() ?? "",
                                     RoundtripTime = elem.GetProperty("RoundtripTime").GetInt32(),
-                                    TTL = elem.GetProperty("TTL").GetInt32()
+                                    TTL = elem.GetProperty("TTL").GetInt32(),
                                 });
                             }
                         }
@@ -87,7 +87,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                                 Status = doc.RootElement.GetProperty("Status").GetString() ?? "",
                                 Address = doc.RootElement.GetProperty("Address").GetString() ?? "",
                                 RoundtripTime = doc.RootElement.GetProperty("RoundtripTime").GetInt32(),
-                                TTL = doc.RootElement.GetProperty("TTL").GetInt32()
+                                TTL = doc.RootElement.GetProperty("TTL").GetInt32(),
                             });
                         }
                     }
@@ -156,7 +156,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
             (80, "HTTP"),
             (443, "HTTPS"),
             (8530, "WSUS HTTP"),
-            (8531, "WSUS HTTPS")
+            (8531, "WSUS HTTPS"),
         };
 
         var results = new List<PortTestResult>();
@@ -253,7 +253,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                                     Hop = elem.GetProperty("Hop").GetInt32(),
                                     Address = elem.GetProperty("Address").GetString() ?? "",
                                     Status = elem.GetProperty("Status").GetString() ?? "",
-                                    RoundtripTime = elem.GetProperty("RoundtripTime").GetInt32()
+                                    RoundtripTime = elem.GetProperty("RoundtripTime").GetInt32(),
                                 });
                             }
                         }

@@ -72,7 +72,7 @@ internal sealed class ContentDistributionService : IDisposable
                                     ContentHash = elem.GetProperty("ContentHash").GetString() ?? "",
                                     Size = elem.GetProperty("Size").GetInt64(),
                                     SourceSite = elem.GetProperty("SourceSite").GetString() ?? "",
-                                    DistributionPoints = ParseStringArray(elem, "DistributionPoints")
+                                    DistributionPoints = ParseStringArray(elem, "DistributionPoints"),
                                 });
                             }
                         }
@@ -139,7 +139,7 @@ internal sealed class ContentDistributionService : IDisposable
                                     Status = elem.GetProperty("Status").GetInt32(),
                                     StatusText = GetStatusText(elem.GetProperty("Status").GetInt32()),
                                     LastUpdateTime = elem.GetProperty("LastUpdateTime").GetDateTime(),
-                                    ErrorCode = elem.GetProperty("ErrorCode").GetInt32()
+                                    ErrorCode = elem.GetProperty("ErrorCode").GetInt32(),
                                 });
                             }
                         }
@@ -277,7 +277,7 @@ internal sealed class ContentDistributionService : IDisposable
             2 => "Failed",
             3 => "Retrying",
             4 => "Pending",
-            _ => "Unknown"
+            _ => "Unknown",
         };
     }
 

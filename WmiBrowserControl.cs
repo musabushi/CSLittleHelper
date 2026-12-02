@@ -46,7 +46,7 @@ internal sealed class WmiBrowserControl : Panel
             Dock = DockStyle.Fill,
             SplitterDistance = 300,
             FixedPanel = FixedPanel.Panel1,
-            BackColor = Theme.Page
+            BackColor = Theme.Page,
         };
 
         // LEFT: Namespace/Class browser
@@ -94,7 +94,7 @@ internal sealed class WmiBrowserControl : Panel
             Orientation = Orientation.Horizontal,
             SplitterDistance = 200,
             FixedPanel = FixedPanel.Panel1,
-            BackColor = Theme.Page
+            BackColor = Theme.Page,
         };
 
         // Query editor

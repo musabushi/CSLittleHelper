@@ -41,7 +41,7 @@ internal sealed class ScheduledTasksPage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -113,7 +113,7 @@ internal sealed class ScheduledTasksPage : Panel
                     "Ready" => Theme.Success,
                     "Running" => Theme.Accent,
                     "Disabled" => Theme.TextMuted,
-                    _ => Theme.Text
+                    _ => Theme.Text,
                 };
                 var nextRun = task.NextRunTime?.ToString("yyyy-MM-dd HH:mm") ?? "N/A";
                 var lastRun = task.LastRunTime?.ToString("yyyy-MM-dd HH:mm") ?? "N/A";
@@ -169,7 +169,7 @@ internal sealed class ScheduledTasksPage : Panel
                     "Ready" => Theme.Success,
                     "Running" => Theme.Accent,
                     "Disabled" => Theme.TextMuted,
-                    _ => Theme.Text
+                    _ => Theme.Text,
                 };
                 var nextRun = task.NextRunTime?.ToString("yyyy-MM-dd HH:mm") ?? "N/A";
                 var lastRun = task.LastRunTime?.ToString("yyyy-MM-dd HH:mm") ?? "N/A";

@@ -46,7 +46,7 @@ internal sealed class EventLogPage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -59,7 +59,7 @@ internal sealed class EventLogPage : Panel
             Dock = DockStyle.Fill,
             ColumnCount = 8,
             RowCount = 1,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70)); // Label
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40)); // Log combo
@@ -194,7 +194,7 @@ internal sealed class EventLogPage : Panel
                     "Critical" => Theme.Danger,
                     "Error" => Theme.Danger,
                     "Warning" => Theme.Warning,
-                    _ => Theme.Text
+                    _ => Theme.Text,
                 };
                 var rowIndex = _grid.Rows.Add(entry.TimeCreated.ToString("yyyy-MM-dd HH:mm:ss"), entry.Level, entry.Source, entry.EventId, entry.Message);
                 _grid.Rows[rowIndex].DefaultCellStyle.ForeColor = levelColor;

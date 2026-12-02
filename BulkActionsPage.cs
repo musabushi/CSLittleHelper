@@ -25,7 +25,7 @@ internal sealed class BulkActionsPage : Panel
         Font = Theme.BodyMedium,
         BackColor = Theme.Surface,
         ForeColor = Theme.Text,
-        PlaceholderText = "Search users or computers (at least 2 characters)"
+        PlaceholderText = "Search users or computers (at least 2 characters)",
     };
     private readonly SegmentedControl _kindSwitch = new("Users", "Computers");
     private readonly ModernButton _searchButton = new() { Text = "Search", Glyph = Theme.GlyphSearch, Kind = ButtonKind.Primary, AutoSizeToContent = false, Width = 116 };
@@ -38,7 +38,7 @@ internal sealed class BulkActionsPage : Panel
         Font = Theme.BodyMedium,
         BackColor = Theme.Surface,
         ForeColor = Theme.Text,
-        FlatStyle = FlatStyle.Flat
+        FlatStyle = FlatStyle.Flat,
     };
     private readonly ModernButton _run = new() { Text = "Run action", Kind = ButtonKind.Primary, Enabled = false };
     private readonly ModernButton _stop = new() { Text = "Stop", Kind = ButtonKind.Danger, Enabled = false };
@@ -49,7 +49,7 @@ internal sealed class BulkActionsPage : Panel
         TextAlign = ContentAlignment.MiddleLeft,
         Font = Theme.CaptionStrong,
         ForeColor = Theme.TextSecondary,
-        Text = "Search to load targets."
+        Text = "Search to load targets.",
     };
     private readonly Label _statusLine = new()
     {
@@ -58,7 +58,7 @@ internal sealed class BulkActionsPage : Panel
         TextAlign = ContentAlignment.MiddleLeft,
         Font = Theme.Small,
         ForeColor = Theme.TextSecondary,
-        Text = "Bulk actions run one target at a time. Up to 200 results are loaded per search."
+        Text = "Bulk actions run one target at a time. Up to 200 results are loaded per search.",
     };
     private readonly BufferedGrid _grid = new();
     private readonly ProgressBar _progress = new()
@@ -66,7 +66,7 @@ internal sealed class BulkActionsPage : Panel
         Dock = DockStyle.Fill,
         Height = 8,
         Style = ProgressBarStyle.Continuous,
-        Visible = false
+        Visible = false,
     };
 
     private BulkKind _lastKind = BulkKind.Users;
@@ -101,7 +101,7 @@ internal sealed class BulkActionsPage : Panel
             BackColor = Theme.Page,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
@@ -166,7 +166,7 @@ internal sealed class BulkActionsPage : Panel
             BackColor = Theme.Page,
             Margin = new Padding(0),
             Padding = new Padding(0, 2, 0, 10),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         host.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -198,7 +198,7 @@ internal sealed class BulkActionsPage : Panel
             BorderColor = Theme.Border,
             Radius = Theme.RadiusMd,
             Padding = new Padding(12, 0, 12, 0),
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 10),
         };
 
         var host = new TableLayoutPanel
@@ -209,7 +209,7 @@ internal sealed class BulkActionsPage : Panel
             BackColor = Color.Transparent,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         host.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         host.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -225,7 +225,7 @@ internal sealed class BulkActionsPage : Panel
             Font = Theme.CaptionStrong,
             ForeColor = Theme.TextMuted,
             Margin = new Padding(0, 0, 10, 0),
-            Anchor = AnchorStyles.Left
+            Anchor = AnchorStyles.Left,
         };
 
         _action.Margin = new Padding(0, 0, Theme.SpacingSm, 0);
@@ -253,7 +253,7 @@ internal sealed class BulkActionsPage : Panel
             BorderColor = Theme.Border,
             Radius = Theme.CardRadius,
             Padding = new Padding(0),
-            Margin = new Padding(0)
+            Margin = new Padding(0),
         };
 
         _grid.ReadOnly = false;
@@ -265,35 +265,35 @@ internal sealed class BulkActionsPage : Panel
             HeaderText = string.Empty,
             Width = 44,
             FillWeight = 4,
-            ReadOnly = false
+            ReadOnly = false,
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "Name",
             HeaderText = "Name",
             FillWeight = 26,
-            ReadOnly = true
+            ReadOnly = true,
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "Account",
             HeaderText = "Account",
             FillWeight = 18,
-            ReadOnly = true
+            ReadOnly = true,
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "Details",
             HeaderText = "Details",
             FillWeight = 34,
-            ReadOnly = true
+            ReadOnly = true,
         });
         _grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "Result",
             HeaderText = "Result",
             FillWeight = 30,
-            ReadOnly = true
+            ReadOnly = true,
         });
 
         card.Controls.Add(_grid);
@@ -316,7 +316,7 @@ internal sealed class BulkActionsPage : Panel
             BackColor = Theme.Page,
             Margin = new Padding(0),
             Padding = new Padding(0, 2, 0, 0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         host.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
@@ -603,7 +603,7 @@ internal sealed class BulkActionsPage : Panel
             "Software update scan" => FormatClientResult(
                 service.TriggerSchedule(choice.Name, ConfigMgrClientService.SoftwareUpdateScanSchedule), "Software update scan triggered"),
             "Ping" => service.PingComputer(choice.Name),
-            _ => throw new InvalidOperationException($"Unknown computer action: {action}")
+            _ => throw new InvalidOperationException($"Unknown computer action: {action}"),
         };
     }
 

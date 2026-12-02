@@ -11,7 +11,7 @@ internal enum ButtonKind
     Secondary,
     Outline,
     Ghost,
-    Danger
+    Danger,
 }
 
 /// <summary>
@@ -201,7 +201,7 @@ internal sealed class ModernButton : Button
                 ButtonKind.Primary => (Theme.SurfaceSunken, Theme.SurfaceSunken, Theme.Border, Theme.TextMuted),
                 ButtonKind.Ghost => (Color.Transparent, Color.Transparent, Color.Empty, Theme.TextMuted),
                 ButtonKind.Outline => (Color.Transparent, Color.Transparent, Theme.Border, Theme.TextMuted),
-                _ => (Theme.SurfaceAlt, Theme.SurfaceAlt, Theme.Border, Theme.TextMuted)
+                _ => (Theme.SurfaceAlt, Theme.SurfaceAlt, Theme.Border, Theme.TextMuted),
             };
         }
 
@@ -232,7 +232,7 @@ internal sealed class ModernButton : Button
                 : _hover
                     ? (Theme.DangerHover, Theme.DangerHover, Theme.Danger, Theme.Danger)
                     : (Theme.Surface, Theme.Surface, Theme.DangerBorder, Theme.DangerText),
-            _ => (Theme.Surface, Theme.Surface, Theme.Border, Theme.Text)
+            _ => (Theme.Surface, Theme.Surface, Theme.Border, Theme.Text),
         };
     }
 

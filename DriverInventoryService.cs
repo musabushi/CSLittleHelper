@@ -83,7 +83,7 @@ internal sealed class DriverInventoryService : IDisposable
                                     ProviderName = elem.GetProperty("ProviderName").GetString() ?? "",
                                     InfName = elem.GetProperty("InfName").GetString() ?? "",
                                     IsSigned = elem.GetProperty("IsSigned").GetBoolean(),
-                                    Signer = elem.GetProperty("Signer").GetString() ?? ""
+                                    Signer = elem.GetProperty("Signer").GetString() ?? "",
                                 });
                             }
                         }
@@ -145,7 +145,7 @@ internal sealed class DriverInventoryService : IDisposable
                                     Status = elem.GetProperty("Status").GetString() ?? "",
                                     Description = elem.GetProperty("Description").GetString() ?? "",
                                     Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? "",
-                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? ""
+                                    ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? "",
                                 });
                             }
                         }
@@ -208,7 +208,7 @@ internal sealed class DriverInventoryService : IDisposable
                                     Manufacturer = elem.GetProperty("Manufacturer").GetString() ?? "",
                                     ClassGuid = elem.GetProperty("ClassGuid").GetString() ?? "",
                                     Present = elem.GetProperty("Present").GetBoolean(),
-                                    Service = elem.GetProperty("Service").GetString() ?? ""
+                                    Service = elem.GetProperty("Service").GetString() ?? "",
                                 });
                             }
                         }
@@ -271,7 +271,7 @@ internal sealed class DriverInventoryService : IDisposable
             50 => "The device is not working properly. (Code 50)",
             51 => "The device is waiting on another device. (Code 51)",
             52 => "The device is not working properly. (Code 52)",
-            _ => $"Unknown error (Code {code})"
+            _ => $"Unknown error (Code {code})",
         };
     }
 

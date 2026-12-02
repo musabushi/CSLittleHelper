@@ -75,7 +75,7 @@ internal sealed class ScriptRunnerService : IDisposable
         var result = new ScriptExecutionResult
         {
             ComputerName = _computerName,
-            ExecutedUtc = started
+            ExecutedUtc = started,
         };
 
         try

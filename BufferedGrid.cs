@@ -37,7 +37,7 @@ internal sealed class BufferedGrid : DataGridView
             ForeColor = Theme.Text,
             BackColor = Theme.Surface,
             SelectionBackColor = Theme.Selection,
-            SelectionForeColor = Theme.Text
+            SelectionForeColor = Theme.Text,
         };
         AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Theme.SurfaceAlt };
         ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
@@ -47,7 +47,7 @@ internal sealed class BufferedGrid : DataGridView
             Font = Theme.CaptionStrong,
             Padding = new Padding(12, 7, 12, 7),
             SelectionBackColor = Theme.SurfaceAlt,
-            SelectionForeColor = Theme.TextSecondary
+            SelectionForeColor = Theme.TextSecondary,
         };
 
         CellMouseEnter += (_, e) => SetHoverRow(e.RowIndex);

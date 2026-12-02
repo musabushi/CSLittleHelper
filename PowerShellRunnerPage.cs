@@ -57,7 +57,7 @@ internal sealed class PowerShellRunnerPage : Panel
         {
             Dock = DockStyle.Fill,
             SplitterDistance = 280,
-            BackColor = Theme.Page
+            BackColor = Theme.Page,
         };
         mainSplit.SizeChanged += (_, _) =>
         {
@@ -102,7 +102,7 @@ internal sealed class PowerShellRunnerPage : Panel
             Dock = DockStyle.Fill,
             Orientation = Orientation.Horizontal,
             SplitterDistance = 400,
-            BackColor = Theme.Page
+            BackColor = Theme.Page,
         };
         rightSplit.SizeChanged += (_, _) =>
         {
@@ -376,7 +376,7 @@ internal sealed class PowerShellRunnerPage : Panel
         2 => 120,
         3 => 300,
         4 => 600,
-        _ => 120
+        _ => 120,
     };
 
     private void CopyOutput()

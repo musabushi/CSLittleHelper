@@ -54,7 +54,7 @@ internal sealed class EventLogService : IDisposable
                             Source = psObj.Properties["ProviderName"]?.Value?.ToString() ?? "",
                             EventId = (int)(psObj.Properties["Id"]?.Value ?? 0),
                             Message = psObj.Properties["Message"]?.Value?.ToString() ?? "",
-                            MachineName = psObj.Properties["MachineName"]?.Value?.ToString() ?? _computerName
+                            MachineName = psObj.Properties["MachineName"]?.Value?.ToString() ?? _computerName,
                         });
                     }
                 }

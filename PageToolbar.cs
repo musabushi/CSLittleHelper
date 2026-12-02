@@ -17,7 +17,7 @@ internal static class PageToolbar
             BackColor = Theme.Page,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            GrowStyle = TableLayoutPanelGrowStyle.FixedSize
+            GrowStyle = TableLayoutPanelGrowStyle.FixedSize,
         };
         host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         host.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -31,7 +31,7 @@ internal static class PageToolbar
             Font = Theme.CaptionStrong,
             ForeColor = Theme.TextMuted,
             AutoEllipsis = true,
-            Margin = new Padding(2, 0, Theme.SpacingMd, 0)
+            Margin = new Padding(2, 0, Theme.SpacingMd, 0),
         };
         host.Controls.Add(captionLabel, 0, 0);
 
@@ -44,7 +44,7 @@ internal static class PageToolbar
             BackColor = Theme.Page,
             Margin = new Padding(0),
             Padding = new Padding(0),
-            Anchor = AnchorStyles.Right
+            Anchor = AnchorStyles.Right,
         };
         foreach (var action in actions)
         {

@@ -31,7 +31,7 @@ internal sealed class ServiceNowClient : IServiceNowClient
             ["category"] = incident.Category,
             ["subcategory"] = incident.Subcategory,
             ["u_configuration_item"] = incident.ConfigurationItem,
-            ["comments"] = incident.Comments
+            ["comments"] = incident.Comments,
         };
 
         var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });

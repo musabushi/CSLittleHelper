@@ -36,7 +36,7 @@ internal sealed class ProfilePage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -97,7 +97,7 @@ internal sealed class ProfilePage : Panel
                 "Manager", "Office", "StreetAddress", "City", "State", "PostalCode", "Country",
                 "Enabled", "AccountLocked", "PasswordNeverExpires", "PasswordExpired",
                 "LastLogon", "LastLogoff", "PasswordLastSet", "PasswordExpires",
-                "AccountExpires", "Created", "Modified", "DistinguishedName"
+                "AccountExpires", "Created", "Modified", "DistinguishedName",
             };
 
             foreach (var field in fields)

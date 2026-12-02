@@ -24,7 +24,7 @@ internal sealed class NetworkDiagnosticsPage : Panel
     {
         Dock = DockStyle.Fill, ReadOnly = true, WordWrap = false, DetectUrls = false,
         ScrollBars = RichTextBoxScrollBars.Both, BorderStyle = BorderStyle.None,
-        BackColor = Theme.LogBack, ForeColor = Theme.LogText, Font = Theme.Mono, Margin = new Padding(0)
+        BackColor = Theme.LogBack, ForeColor = Theme.LogText, Font = Theme.Mono, Margin = new Padding(0),
     };
     private readonly Label _statusLabel = new() { Text = "Ready. Select a test to run.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private CancellationTokenSource? _cts;
@@ -49,7 +49,7 @@ internal sealed class NetworkDiagnosticsPage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -62,7 +62,7 @@ internal sealed class NetworkDiagnosticsPage : Panel
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 2,
-            BackColor = Theme.Surface
+            BackColor = Theme.Surface,
         };
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));

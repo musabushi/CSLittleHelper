@@ -36,7 +36,7 @@ internal sealed class AccessPage : Panel
             ColumnCount = 1,
             RowCount = 3,
             BackColor = Theme.Page,
-            Padding = new Padding(0)
+            Padding = new Padding(0),
         };
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));

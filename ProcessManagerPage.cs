@@ -261,6 +261,7 @@ internal sealed class ProcessManagerPage : Panel
             size /= 1024;
             unit++;
         }
+
         return $"{size:F1} {units[unit]}";
     }
 
@@ -271,6 +272,7 @@ internal sealed class ProcessManagerPage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

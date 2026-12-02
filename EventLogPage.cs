@@ -258,6 +258,7 @@ internal sealed class EventLogPage : Panel
         {
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
+
         return value;
     }
 
@@ -268,6 +269,7 @@ internal sealed class EventLogPage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

@@ -310,6 +310,7 @@ internal sealed class PowerShellRunnerPage : Panel
                     _output.AppendText("\n");
                 }
             }
+
             if (!string.IsNullOrEmpty(result.Error))
             {
                 _output.SelectionColor = Theme.Warning;
@@ -321,6 +322,7 @@ internal sealed class PowerShellRunnerPage : Panel
 
                 _output.SelectionColor = Theme.LogText;
             }
+
             _output.AppendText($"<<< Exit code: {result.ExitCode} | Duration: {result.Duration.TotalSeconds:F1}s\n");
         }
         catch (OperationCanceledException)

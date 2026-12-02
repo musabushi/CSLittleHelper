@@ -171,6 +171,7 @@ internal sealed class AccountPage : Panel
         {
             sb.AppendLine($"{row.Cells[0].Value}\t{row.Cells[1].Value}");
         }
+
         Clipboard.SetText(sb.ToString());
         _setStatus("Account details copied to clipboard.");
     }

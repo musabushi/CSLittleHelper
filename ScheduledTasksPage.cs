@@ -203,6 +203,7 @@ internal sealed class ScheduledTasksPage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

@@ -109,6 +109,7 @@ internal sealed class ReportGeneratorPage : Panel
         {
             _viewCombo.Items.Add(key);
         }
+
         if (!string.IsNullOrEmpty(current) && _viewCombo.Items.Contains(current))
         {
             _viewCombo.SelectedItem = current;
@@ -157,6 +158,7 @@ internal sealed class ReportGeneratorPage : Panel
                         sb.AppendLine(kvp.Value);
                         sb.AppendLine();
                     }
+
                     content = sb.ToString();
                 }
                 else if (data.TryGetValue(view, out var viewData))
@@ -278,6 +280,7 @@ internal sealed class ReportGeneratorPage : Panel
         {
             sb.AppendLine($"{EscapeCsv(kvp.Key)},{EscapeCsv(kvp.Value)}");
         }
+
         return sb.ToString();
     }
 

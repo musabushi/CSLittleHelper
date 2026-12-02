@@ -1210,6 +1210,7 @@ internal sealed class MainForm : Form
         {
             return;
         }
+
         // Use NavItem as section header
         var header = new NavItem(title, null);
         _navigation.Controls.Add(header);
@@ -1264,8 +1265,10 @@ internal sealed class MainForm : Form
                 {
                     _status.Text = $"Client Center is ready for {_currentComputerName} (read-only).";
                 }
+
                 return;
             }
+
             if (key.Equals("Computer", StringComparison.OrdinalIgnoreCase))
             {
                 ShowPage("Computer");
@@ -1275,9 +1278,11 @@ internal sealed class MainForm : Form
                     _status.Text = "Enter a computer name above, then select Computers again or press Search computers.";
                     return;
                 }
+
                 await RunSearchAsync(SearchKind.Computer);
                 return;
             }
+
             if (key.Equals("SoftwareInventory", StringComparison.OrdinalIgnoreCase))
             {
                 ShowPage(key);
@@ -1290,8 +1295,10 @@ internal sealed class MainForm : Form
                 {
                     _status.Text = $"Installed software view is ready for {_currentComputerName}. Select Load installed software.";
                 }
+
                 return;
             }
+
             if (key.Equals("PowerShellRunner", StringComparison.OrdinalIgnoreCase))
             {
                 ShowPage(key);
@@ -1304,8 +1311,10 @@ internal sealed class MainForm : Form
                 {
                     _status.Text = $"PowerShell Runner ready for {_currentComputerName}.";
                 }
+
                 return;
             }
+
             if (key.Equals("Compare", StringComparison.OrdinalIgnoreCase))
             {
                 ShowPage(key);
@@ -1318,8 +1327,10 @@ internal sealed class MainForm : Form
                 {
                     _status.Text = $"Ready to compare {_currentUserChoice?.Name ?? "the loaded account"} with another user.";
                 }
+
                 return;
             }
+
             if (section == "CLIENT")
             {
                 ShowPage(key);
@@ -1332,8 +1343,10 @@ internal sealed class MainForm : Form
                 {
                     _status.Text = $"{label} ready for {_currentComputerName} (read-only).";
                 }
+
                 return;
             }
+
             ShowPage(key);
         };
         _navigationItems[key] = item;
@@ -1559,6 +1572,7 @@ internal sealed class MainForm : Form
         layout.Controls.Add(gridHost, 0, 2);
         _softwareInventoryPage.Controls.Add(layout);
     }
+
     private async Task LoadSoftwareInventoryAsync()
     {
         if (string.IsNullOrWhiteSpace(_softwareInventoryTarget))
@@ -1632,6 +1646,7 @@ internal sealed class MainForm : Form
                 string.IsNullOrWhiteSpace(item.InstallDate) ? "—" : item.InstallDate,
                 item.Architecture);
         }
+
         _softwareInventoryGrid.ResumeLayout();
         _softwareInventorySummary.Text = _softwareInventoryItems.Count == 0
             ? (_softwareInventoryTarget is null ? "No software list loaded." : "No entries loaded yet.")
@@ -2113,6 +2128,7 @@ internal sealed class MainForm : Form
         panel.Controls.Add(layout);
         return panel;
     }
+
     private void SetClientCenterPrompt(string message)
     {
         _clientCenterGrid.Rows.Clear();
@@ -3205,6 +3221,7 @@ internal sealed class MainForm : Form
                 }
             }
         }
+
         layout.Height = Math.Max(40, totalHeight);
 
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -3438,6 +3455,7 @@ internal sealed class MainForm : Form
         {
             layout.Controls.Add(second, 1, row);
         }
+
         totalHeight += height;
     }
 
@@ -3709,6 +3727,7 @@ internal sealed class MainForm : Form
                     _status.Text = "No matching groups found.";
                     return;
                 }
+
                 using var dialog = new GroupLookupForm(service, found, query, page, found.Count == SearchPageSize, _serviceProvider, _auditService);
                 var result = dialog.ShowDialog(this);
                 if (result == DialogResult.Retry && dialog.NextPage >= 0)
@@ -3716,6 +3735,7 @@ internal sealed class MainForm : Form
                     page = dialog.NextPage;
                     return; // continue the while loop to fetch next page
                 }
+
                 _status.Text = "Group search closed.";
             });
             break;
@@ -3768,6 +3788,7 @@ internal sealed class MainForm : Form
                 var same = StringComparer.OrdinalIgnoreCase.Equals(row.First, row.Second);
                 _compareGrid.Rows.Add(row.Field, row.First, row.Second, same ? "Same" : "Different");
             }
+
             ShowPage("Compare"); _status.Text = $"Compared {_currentUserChoice.Account} with {selected.Account}.";
         });
     }

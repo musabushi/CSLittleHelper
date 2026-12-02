@@ -194,6 +194,7 @@ internal sealed class ScriptRunnerService : IDisposable
         {
             // Ignore errors during cleanup
         }
+
         _runspace?.Dispose();
         _runspace = null;
     }
@@ -246,6 +247,7 @@ internal sealed class ScriptRunnerService : IDisposable
                 sb.Append($"    [string]${param.Key} = '{EscapeSingleQuotes(param.Value)}'");
                 first = false;
             }
+
             sb.AppendLine();
             sb.AppendLine(")");
         }

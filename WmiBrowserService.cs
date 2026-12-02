@@ -141,6 +141,7 @@ internal sealed class WmiBrowserService : IDisposable
                 }
             }
         }
+
         return props.Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
     }
 
@@ -151,6 +152,7 @@ internal sealed class WmiBrowserService : IDisposable
         {
             dict[prop.Name] = JsonElementToValue(prop.Value);
         }
+
         return dict;
     }
 

@@ -167,6 +167,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
             result.ServiceName = name;
             results.Add(result);
         }
+
         return results;
     }
 
@@ -259,6 +260,7 @@ internal sealed class NetworkDiagnosticsService : IDisposable
                         }
                     }
                 }
+
                 result.Success = true;
             }, ct);
         }

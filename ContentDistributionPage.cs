@@ -333,6 +333,7 @@ internal sealed class ContentDistributionPage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

@@ -147,6 +147,7 @@ internal sealed class AccessPage : Panel
         {
             sb.AppendLine($"{row.Cells[0].Value}\t{row.Cells[1].Value}\t{row.Cells[2].Value}");
         }
+
         Clipboard.SetText(sb.ToString());
         _setStatus("Access details copied to clipboard.");
     }

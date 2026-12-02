@@ -119,6 +119,7 @@ internal sealed class ServicesManagementControl : Panel
                         _servicesGrid.Rows[rowIndex].DefaultCellStyle.ForeColor = Theme.Text;
                     }
                 }
+
                 _servicesGrid.ResumeLayout();
 
                 _statusLabel.Text = $"Loaded {services.Count} service(s).";
@@ -179,6 +180,7 @@ internal sealed class ServicesManagementControl : Panel
                     var success = await Task.Run(() => new ConfigMgrClientService(connection).ControlService(computer, name, action));
                     results.Add(success ? $"{name}: {action}ed" : $"{name}: Failed");
                 }
+
                 _statusLabel.Text = string.Join("; ", results);
                 await LoadServicesAsync();
             });
@@ -231,6 +233,7 @@ internal sealed class ServicesManagementControl : Panel
                     var success = await Task.Run(() => new ConfigMgrClientService(connection).SetServiceStartupType(computer, name, startType));
                     results.Add(success ? $"{name}: {startType}" : $"{name}: Failed");
                 }
+
                 _statusLabel.Text = string.Join("; ", results);
                 await LoadServicesAsync();
             });

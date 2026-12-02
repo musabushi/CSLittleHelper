@@ -695,6 +695,7 @@ internal static class KryptonScania
         {
             btn.Values.Image = GetGlyphImage(glyph, 14);
         }
+
         Apply(btn, ButtonKind.Primary);
     }
 
@@ -705,6 +706,7 @@ internal static class KryptonScania
         {
             btn.Values.Image = GetGlyphImage(glyph, 14);
         }
+
         Apply(btn, ButtonKind.Secondary);
     }
 
@@ -715,6 +717,7 @@ internal static class KryptonScania
         {
             btn.Values.Image = GetGlyphImage(glyph, 14);
         }
+
         Apply(btn, ButtonKind.Ghost);
     }
 
@@ -725,6 +728,7 @@ internal static class KryptonScania
         {
             btn.Values.Image = GetGlyphImage(glyph, 14);
         }
+
         Apply(btn, ButtonKind.Danger);
     }
 
@@ -744,6 +748,7 @@ internal static class KryptonScania
             var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             g.DrawString(glyph, font, brush, new RectangleF(0, 0, size, size), sf);
         }
+
         return bmp;
     }
 

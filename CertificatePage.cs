@@ -300,6 +300,7 @@ internal sealed class CertificatePage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

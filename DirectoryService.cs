@@ -132,6 +132,7 @@ internal sealed class DirectoryService(string server)
             var mailboxUser = FindOne($"(&(objectCategory=person)(objectClass=user)(sAMAccountName={Escape(account)}))", ["mail"]);
             mailboxes.Add($"{account} - {FirstOrDefault(mailboxUser, "mail", string.Empty)}".TrimEnd(' ', '-'));
         }
+
         values["Group mailbox access"] = mailboxes.Count == 0 ? "No group mailbox access found" : string.Join(Environment.NewLine, mailboxes);
 
         var claAccount = First(row, "sAMAccountName", string.Empty);
@@ -231,6 +232,7 @@ internal sealed class DirectoryService(string server)
                 result.Add(new DirectoryChoice(First(row, "name", DnName(memberDn)),
                     First(row, "sAMAccountName", string.Empty), type, memberDn));
             }
+
             if (returnedName.EndsWith("-*", StringComparison.Ordinal))
             {
                 break;
@@ -238,6 +240,7 @@ internal sealed class DirectoryService(string server)
 
             start += 1500;
         }
+
         return result.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -507,6 +510,7 @@ internal sealed class DirectoryService(string server)
                 }
             }
         }
+
         members.Add(memberDistinguishedName);
         entry.CommitChanges();
     }
@@ -531,6 +535,7 @@ internal sealed class DirectoryService(string server)
                 }
             }
         }
+
         foreach (var dn in toRemove)
         {
             members.Remove(dn);

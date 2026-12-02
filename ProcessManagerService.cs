@@ -234,6 +234,7 @@ internal sealed class ProcessManagerService : IDisposable
                         return new ProcessDetail { ProcessId = processId };
                     }
                 }
+
                 return null;
             }, ct);
         }

@@ -392,6 +392,7 @@ internal sealed class NetworkDiagnosticsPage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

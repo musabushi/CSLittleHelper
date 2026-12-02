@@ -246,6 +246,7 @@ internal sealed class UpdateComplianceService : IDisposable
                 list.Add(elem2.GetString() ?? string.Empty);
             }
         }
+
         return list;
     }
 

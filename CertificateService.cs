@@ -103,6 +103,7 @@ internal sealed class CertificateService : IDisposable
                 }
             }
         }
+
         return list;
     }
 
@@ -173,6 +174,7 @@ internal sealed class CertificateService : IDisposable
                         return b64;
                     }
                 }
+
                 return string.Empty;
             }, ct);
         }

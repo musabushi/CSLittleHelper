@@ -71,6 +71,7 @@ internal static class ScriptRepository
         {
             scripts.Add(script);
         }
+
         Save(scripts);
     }
 

@@ -189,6 +189,7 @@ internal sealed class WmiBrowserControl : Panel
                         existing = new TreeNode(parts[i]) { Tag = partPath };
                         current.Nodes.Add(existing);
                     }
+
                     current = existing;
                 }
             }
@@ -219,6 +220,7 @@ internal sealed class WmiBrowserControl : Panel
                 return found;
             }
         }
+
         return null;
     }
 
@@ -333,6 +335,7 @@ internal sealed class WmiBrowserControl : Panel
                 var values = _resultsGrid.Columns.Cast<DataGridViewColumn>().Select(c => row.GetValueOrDefault(c.Name)?.ToString() ?? string.Empty).ToArray();
                 _resultsGrid.Rows.Add(values);
             }
+
             _resultsGrid.ResumeLayout();
 
             _statusLabel.Text = $"{results.Count} row(s) returned.";

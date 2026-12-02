@@ -115,6 +115,7 @@ internal sealed class CacheManagementControl : Panel
                         item.ReferenceCount
                     );
                 }
+
                 _cacheGrid.ResumeLayout();
 
                 _totalSizeLabel.Text = $"Total: {totalBytes / (1024.0 * 1024.0):F2} MB ({items.Count} items)";
@@ -224,6 +225,7 @@ internal sealed class CacheManagementControl : Panel
                         }
                     }
                 }
+
                 _statusLabel.Text = $"Deleted {deleted} item(s).";
                 await LoadCacheAsync();
             });

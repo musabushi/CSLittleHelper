@@ -321,6 +321,7 @@ internal sealed class DriverInventoryPage : Panel
             _cts?.Cancel();
             _cts?.Dispose();
         }
+
         base.Dispose(disposing);
     }
 }

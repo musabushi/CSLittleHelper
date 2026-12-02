@@ -135,6 +135,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                         sb.AppendLine(obj.BaseObject.ToString());
                     }
                 }
+
                 return sb.ToString();
             }, ct);
         }
@@ -182,6 +183,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                         return hash;
                     }
                 }
+
                 return string.Empty;
             }, ct);
         }

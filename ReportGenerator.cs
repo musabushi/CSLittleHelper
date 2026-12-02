@@ -36,6 +36,7 @@ internal static class ReportGenerator
                 sb.AppendLine(string.Join(",", props.Select(p => EscapeCsv(p.GetValue(item)?.ToString() ?? string.Empty))));
             }
         }
+
         return sb.ToString();
     }
 
@@ -90,6 +91,7 @@ internal static class ReportGenerator
                 var value = prop.GetValue(item)?.ToString() ?? string.Empty;
                 sb.AppendLine($"<td>{EscapeHtml(value)}</td>");
             }
+
             sb.AppendLine("</tr>");
         }
 

@@ -228,6 +228,7 @@ internal sealed class ToastForm : Form
                     _animation.Stop();
                     Close();
                 }
+
                 break;
         }
     }

@@ -17,5 +17,6 @@ using System.Runtime.Versioning;
 [assembly: AssemblyInformationalVersion("1.0.0")]
 
 [assembly: ComVisible(false)]
+[assembly: SupportedOSPlatform("windows")]
 
 [assembly: InternalsVisibleTo("CSLittleHelper.Tests")]

@@ -4,3 +4,5 @@ root = true
 # This codebase uses underscore-prefixed private fields and omits redundant this qualifiers.
 dotnet_diagnostic.SA1101.severity = none
 dotnet_diagnostic.SA1309.severity = none
+# File-scoped namespaces are the project convention; keep using directives at the top of each file.
+dotnet_diagnostic.SA1200.severity = none

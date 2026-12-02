@@ -1,0 +1,447 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Drawing.Drawing2D;
+
+namespace CSLittleHelper;
+
+/// <summary>
+/// PowerShell Runner page - script editor, library, and output pane.
+/// </summary>
+internal sealed class PowerShellRunnerPage : Panel
+{
+    private readonly ClientCenterConnectionSettings _connection;
+    private readonly Func<string?> _getCurrentComputer;
+    private readonly Action<string> _setStatus;
+    private readonly Func<Task> _refreshCurrentView;
+
+    private readonly ScriptEditor _editor = new();
+    private readonly ListBox _scriptList = new();
+    private readonly RichTextBox _output = new();
+    private readonly Label _outputLabel = new();
+    private readonly Label _connectionStatus = new() { AutoSize = true, ForeColor = Theme.TextMuted, Font = Theme.Small };
+    private readonly ModernButton _runButton = new() { Text = "Run script", Kind = ButtonKind.Primary, Glyph = Theme.GlyphPlay, Width = 110, Height = Theme.ButtonHeight };
+    private readonly ModernButton _stopButton = new() { Text = "Stop", Kind = ButtonKind.Danger, Glyph = Theme.GlyphStop, Width = 80, Height = Theme.ButtonHeight, Enabled = false, Visible = false };
+    private readonly ModernButton _testConnectionButton = new() { Text = "Test Connection", Kind = ButtonKind.Secondary, Glyph = Theme.GlyphPing, Width = 120, Height = Theme.ButtonHeight };
+    private readonly ModernButton _saveButton = new() { Text = "Save", Glyph = Theme.GlyphSave, Width = 80, Height = Theme.ButtonHeight };
+    private readonly ModernButton _newButton = new() { Text = "New", Glyph = Theme.GlyphNew, Width = 80, Height = Theme.ButtonHeight };
+    private readonly ModernButton _deleteButton = new() { Text = "Delete", Kind = ButtonKind.Danger, Glyph = Theme.GlyphDelete, Width = 80, Height = Theme.ButtonHeight };
+    private readonly ModernButton _clearOutputButton = new() { Text = "Clear output", Glyph = Theme.GlyphClear, Width = 110, Height = Theme.ButtonHeight };
+    private readonly ModernButton _copyOutputButton = new() { Text = "Copy output", Glyph = Theme.GlyphCopy, Width = 110, Height = Theme.ButtonHeight };
+    private readonly ComboBox _timeoutCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80 };
+    private readonly CheckBox _requireConfirmCheck = new() { Text = "Confirm before run", AutoSize = true };
+    private readonly Label _statusLabel = new() { Text = "Ready", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
+
+    private PowerShellScript? _currentScript;
+    private ScriptRunnerService? _runner;
+    private CancellationTokenSource? _cts;
+
+    public PowerShellRunnerPage(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> refreshCurrentView)
+    {
+        _connection = connection;
+        _getCurrentComputer = getCurrentComputer;
+        _setStatus = setStatus;
+        _refreshCurrentView = refreshCurrentView;
+
+        Dock = DockStyle.Fill;
+        BackColor = Theme.Page;
+        Build();
+        LoadScripts();
+        UpdateConnectionStatus();
+    }
+
+    private void Build()
+    {
+        var mainSplit = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            SplitterDistance = 280,
+            FixedPanel = FixedPanel.Panel1,
+            BackColor = Theme.Page
+        };
+
+        // LEFT: Script library
+        var leftCard = new CardPanel { Dock = DockStyle.Fill, Radius = Theme.CardRadius, Padding = new Padding(0) };
+        var leftLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Theme.Surface };
+        leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        leftLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        leftLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+
+        var libHeader = new Label { Text = "  Script Library", Dock = DockStyle.Fill, Font = Theme.BodyStrong, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Surface };
+        leftLayout.Controls.Add(libHeader, 0, 0);
+
+        _scriptList.Dock = DockStyle.Fill;
+        _scriptList.BorderStyle = BorderStyle.None;
+        _scriptList.BackColor = Theme.Surface;
+        _scriptList.ForeColor = Theme.Text;
+        _scriptList.Font = Theme.BodyMedium;
+        _scriptList.IntegralHeight = false;
+        _scriptList.SelectedIndexChanged += OnScriptSelected;
+        leftLayout.Controls.Add(_scriptList, 0, 1);
+
+        var libToolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Surface, Padding = new Padding(8, 4, 8, 4) };
+        _newButton.Click += (_, _) => NewScript();
+        _deleteButton.Click += async (_, _) => await DeleteScriptAsync();
+        libToolbar.Controls.AddRange([_newButton, _deleteButton]);
+        leftLayout.Controls.Add(libToolbar, 0, 2);
+
+        leftCard.Controls.Add(leftLayout);
+        mainSplit.Panel1.Controls.Add(leftCard);
+
+        // RIGHT: Editor + Output
+        var rightSplit = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Horizontal,
+            SplitterDistance = 400,
+            FixedPanel = FixedPanel.Panel1,
+            BackColor = Theme.Page
+        };
+
+        // Editor area
+        var editorCard = new CardPanel { Dock = DockStyle.Fill, Radius = Theme.CardRadius, Padding = new Padding(0) };
+        var editorLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Theme.Surface };
+        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        editorLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+
+        var editorHeader = new Label { Text = "  Script Editor", Dock = DockStyle.Fill, Font = Theme.BodyStrong, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Surface };
+        editorLayout.Controls.Add(editorHeader, 0, 0);
+
+        _editor.Dock = DockStyle.Fill;
+        _editor.Margin = new Padding(0, 0, 0, 4);
+        _editor.TextChanged += (_, _) => OnEditorChanged();
+        editorLayout.Controls.Add(_editor, 0, 1);
+
+        var editorToolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Theme.Surface, Padding = new Padding(8, 4, 8, 4) };
+        _timeoutCombo.Items.AddRange(new object[] { "30s", "60s", "120s", "300s", "600s" });
+        _timeoutCombo.SelectedIndex = 2;
+        _requireConfirmCheck.Checked = true;
+        _requireConfirmCheck.ForeColor = Theme.TextSecondary;
+        _requireConfirmCheck.Font = Theme.Small;
+        _saveButton.Click += (_, _) => SaveScript();
+        _runButton.Click += async (_, _) => await RunScriptAsync();
+        _stopButton.Click += (_, _) => _cts?.Cancel();
+        _testConnectionButton.Click += async (_, _) => await TestConnectionAsync();
+        editorToolbar.Controls.AddRange([_runButton, _stopButton, _testConnectionButton, _saveButton, _timeoutCombo, _requireConfirmCheck]);
+        editorLayout.Controls.Add(editorToolbar, 0, 2);
+
+        editorCard.Controls.Add(editorLayout);
+        rightSplit.Panel1.Controls.Add(editorCard);
+
+        // Output area
+        var outputCard = new CardPanel { Dock = DockStyle.Fill, Radius = Theme.CardRadius, Padding = new Padding(0) };
+        var outputLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Theme.Surface };
+        outputLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        outputLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        outputLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+
+        var outputHeader = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Surface, Padding = new Padding(12, 6, 8, 4) };
+        _outputLabel.Text = "Output";
+        _outputLabel.Font = Theme.BodyStrong;
+        _outputLabel.ForeColor = Theme.Text;
+        _outputLabel.AutoSize = true;
+        _outputLabel.Margin = new Padding(0, 2, 12, 0);
+        _statusLabel.Margin = new Padding(0, 4, 0, 0);
+        _connectionStatus.Margin = new Padding(12, 4, 0, 0);
+        outputHeader.Controls.AddRange([_outputLabel, _statusLabel, _connectionStatus]);
+        outputLayout.Controls.Add(outputHeader, 0, 0);
+
+        _output.Dock = DockStyle.Fill;
+        _output.BackColor = Theme.LogBack;
+        _output.ForeColor = Theme.LogText;
+        _output.Font = new Font("Cascadia Code", 9.5F);
+        _output.BorderStyle = BorderStyle.None;
+        _output.ReadOnly = true;
+        _output.Margin = new Padding(4, 0, 4, 4);
+        _output.WordWrap = false;
+        outputLayout.Controls.Add(_output, 0, 1);
+
+        var outputToolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Theme.Surface, Padding = new Padding(8, 2, 8, 2) };
+        _clearOutputButton.Click += (_, _) => _output.Clear();
+        _copyOutputButton.Click += (_, _) => CopyOutput();
+        outputToolbar.Controls.AddRange([_copyOutputButton, _clearOutputButton]);
+        outputLayout.Controls.Add(outputToolbar, 0, 2);
+
+        outputCard.Controls.Add(outputLayout);
+        rightSplit.Panel2.Controls.Add(outputCard);
+
+        mainSplit.Panel2.Controls.Add(rightSplit);
+        Controls.Add(mainSplit);
+    }
+
+    private void UpdateConnectionStatus()
+    {
+        var scheme = _connection.UseSsl ? "https" : "http";
+        var auth = _connection.UsesExplicitCredentials
+            ? $"{_connection.UserName}"
+            : "Current Windows account";
+        _connectionStatus.Text = $"{auth} · WinRM {scheme}://{_connection.Port}";
+        _connectionStatus.ForeColor = Theme.TextMuted;
+    }
+
+    private async Task TestConnectionAsync()
+    {
+        var computer = _getCurrentComputer();
+        if (string.IsNullOrWhiteSpace(computer))
+        {
+            _setStatus("Select a computer first.");
+            _output.AppendText(">>> No computer selected. Search for a computer first.\n");
+            _output.ScrollToCaret();
+            return;
+        }
+
+        _testConnectionButton.Enabled = false;
+        _statusLabel.Text = "Testing connection…";
+        _output.AppendText($">>> Testing WinRM connection to {computer}…\n");
+        _output.ScrollToCaret();
+
+        try
+        {
+            using var runner = new ScriptRunnerService(_connection, computer);
+            var result = await runner.TestConnectionAsync();
+
+            if (result == "OK")
+            {
+                _statusLabel.Text = "Connection OK";
+                _output.AppendText($"<<< WinRM connection to {computer} is working.\n");
+                _setStatus($"Connection to {computer} verified.");
+            }
+            else
+            {
+                _statusLabel.Text = "Connection failed";
+                _output.SelectionColor = Theme.Warning;
+                _output.AppendText($"<<< Connection failed: {result}\n");
+                _output.SelectionColor = Theme.LogText;
+                _setStatus($"Connection to {computer} failed: {result}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _statusLabel.Text = "Connection error";
+            _output.SelectionColor = Theme.Danger;
+            _output.AppendText($"<<< Connection error: {ex.Message}\n");
+            _output.SelectionColor = Theme.LogText;
+            _setStatus($"Connection error: {ex.Message}");
+        }
+        finally
+        {
+            _testConnectionButton.Enabled = true;
+            _output.ScrollToCaret();
+        }
+    }
+
+    private async Task RunScriptAsync()
+    {
+        var computer = _getCurrentComputer();
+        if (string.IsNullOrWhiteSpace(computer))
+        {
+            _setStatus("Select a computer first.");
+            _output.AppendText(">>> No computer selected. Search for a computer first.\n");
+            _output.ScrollToCaret();
+            return;
+        }
+
+        if (_currentScript == null || string.IsNullOrWhiteSpace(_currentScript.Script))
+        {
+            _setStatus("No script to run.");
+            _output.AppendText(">>> No script to run.\n");
+            _output.ScrollToCaret();
+            return;
+        }
+
+        if (_requireConfirmCheck.Checked)
+        {
+            var preview = _currentScript.Script.Length > 500 ? _currentScript.Script.Substring(0, 500) + "..." : _currentScript.Script;
+            var confirm = MessageBox.Show(this, $"Run this script on {computer}?\n\n{preview}", "Confirm Script Execution", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes) return;
+        }
+
+        _runButton.Enabled = false;
+        _saveButton.Enabled = false;
+        _stopButton.Enabled = true;
+        _stopButton.Visible = true;
+        _testConnectionButton.Enabled = false;
+        _clearOutputButton.Enabled = false;
+        _copyOutputButton.Enabled = false;
+        _outputLabel.Text = $"Running on {computer}…";
+        _statusLabel.Text = "Executing…";
+        _output.AppendText($"\n>>> Executing '{_currentScript.Name}' on {computer} at {DateTime.Now:HH:mm:ss}\n");
+        _output.ScrollToCaret();
+
+        _cts = new CancellationTokenSource();
+        var timeout = GetTimeoutSeconds();
+        _cts.CancelAfter(TimeSpan.FromSeconds(timeout));
+
+        try
+        {
+            _runner = new ScriptRunnerService(_connection, computer);
+            var result = await _runner.ExecuteAsync(_currentScript, _cts.Token);
+
+            _outputLabel.Text = result.Success ? "Output (Success)" : "Output (Failed)";
+            _statusLabel.Text = result.Success ? $"Completed in {result.Duration.TotalSeconds:F1}s" : $"Failed after {result.Duration.TotalSeconds:F1}s";
+
+            if (!string.IsNullOrEmpty(result.Output))
+            {
+                _output.AppendText(result.Output);
+                if (!result.Output.EndsWith("\n")) _output.AppendText("\n");
+            }
+            if (!string.IsNullOrEmpty(result.Error))
+            {
+                _output.SelectionColor = Theme.Warning;
+                _output.AppendText(result.Error);
+                if (!result.Error.EndsWith("\n")) _output.AppendText("\n");
+                _output.SelectionColor = Theme.LogText;
+            }
+            _output.AppendText($"<<< Exit code: {result.ExitCode} | Duration: {result.Duration.TotalSeconds:F1}s\n");
+        }
+        catch (OperationCanceledException)
+        {
+            _outputLabel.Text = "Output (Cancelled)";
+            _statusLabel.Text = $"Cancelled after {timeout}s";
+            _output.SelectionColor = Theme.Warning;
+            _output.AppendText($"\n>>> Execution cancelled after {timeout} seconds.\n");
+            _output.SelectionColor = Theme.LogText;
+        }
+        catch (Exception ex)
+        {
+            _outputLabel.Text = "Output (Error)";
+            _statusLabel.Text = "Error";
+            _output.SelectionColor = Theme.Danger;
+            _output.AppendText($"\n>>> Error: {ex.Message}\n");
+            _output.SelectionColor = Theme.LogText;
+        }
+        finally
+        {
+            _runButton.Enabled = true;
+            _saveButton.Enabled = true;
+            _stopButton.Enabled = false;
+            _stopButton.Visible = false;
+            _testConnectionButton.Enabled = true;
+            _clearOutputButton.Enabled = true;
+            _copyOutputButton.Enabled = true;
+            _runner?.Dispose();
+            _runner = null;
+            _cts?.Dispose();
+            _cts = null;
+            _output.ScrollToCaret();
+        }
+    }
+
+    private int GetTimeoutSeconds() => _timeoutCombo.SelectedIndex switch
+    {
+        0 => 30,
+        1 => 60,
+        2 => 120,
+        3 => 300,
+        4 => 600,
+        _ => 120
+    };
+
+    private void CopyOutput()
+    {
+        if (string.IsNullOrEmpty(_output.Text)) return;
+        ClipboardHelper.TryCopy(_output.Text);
+        _statusLabel.Text = "Output copied to clipboard";
+    }
+
+    private void LoadScripts()
+    {
+        _scriptList.BeginUpdate();
+        _scriptList.Items.Clear();
+        var scripts = ScriptRepository.Load();
+        foreach (var script in scripts.OrderBy(s => s.Name))
+            _scriptList.Items.Add(script);
+        _scriptList.EndUpdate();
+
+        if (_scriptList.Items.Count > 0)
+            _scriptList.SelectedIndex = 0;
+        else
+            NewScript();
+    }
+
+    private void OnScriptSelected(object? sender, EventArgs e)
+    {
+        if (_scriptList.SelectedItem is PowerShellScript script)
+        {
+            _currentScript = script;
+            _editor.Text = script.Script;
+            _timeoutCombo.SelectedIndex = Math.Clamp(Array.IndexOf(new[] { 30, 60, 120, 300, 600 }, script.TimeoutSeconds), 0, 4);
+            _requireConfirmCheck.Checked = script.RequireConfirmation;
+            _runButton.Enabled = true;
+            _saveButton.Enabled = true;
+            _deleteButton.Enabled = true;
+        }
+        else
+        {
+            NewScript();
+        }
+    }
+
+    private void NewScript()
+    {
+        // Temporarily detach the selection-changed handler so ClearSelected()
+        // doesn't re-enter OnScriptSelected() and call NewScript() recursively.
+        _scriptList.SelectedIndexChanged -= OnScriptSelected;
+        try
+        {
+            _currentScript = new PowerShellScript("New Script", "# Enter your PowerShell script here\nWrite-Host 'Hello from ' $env:COMPUTERNAME");
+            _scriptList.Items.Add(_currentScript);
+            _scriptList.SelectedItem = _currentScript;
+            _editor.Text = _currentScript.Script;
+            _timeoutCombo.SelectedIndex = 2;
+            _requireConfirmCheck.Checked = true;
+            _runButton.Enabled = true;
+            _saveButton.Enabled = true;
+            _deleteButton.Enabled = false;
+        }
+        finally
+        {
+            _scriptList.SelectedIndexChanged += OnScriptSelected;
+        }
+    }
+
+    private void OnEditorChanged()
+    {
+        if (_currentScript != null)
+        {
+            _currentScript.Script = _editor.Text;
+            _currentScript.ModifiedUtc = DateTime.UtcNow;
+        }
+    }
+
+    private void SaveScript()
+    {
+        if (_currentScript == null) return;
+
+        var name = PromptDialog.Show(this, "Save Script", "Enter a name for this script:");
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        _currentScript.Name = name;
+        _currentScript.TimeoutSeconds = GetTimeoutSeconds();
+        _currentScript.RequireConfirmation = _requireConfirmCheck.Checked;
+        _currentScript.ModifiedUtc = DateTime.UtcNow;
+
+        ScriptRepository.AddOrUpdate(_currentScript);
+        LoadScripts();
+
+        // Re-select the saved script
+        for (int i = 0; i < _scriptList.Items.Count; i++)
+        {
+            if (_scriptList.Items[i] is PowerShellScript s && s.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                _scriptList.SelectedIndex = i;
+                break;
+            }
+        }
+    }
+
+    private async Task DeleteScriptAsync()
+    {
+        if (_currentScript == null) return;
+        var confirm = MessageBox.Show(this, $"Delete script '{_currentScript.Name}'?", "Delete Script", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (confirm != DialogResult.Yes) return;
+
+        ScriptRepository.Delete(_currentScript.Name);
+        LoadScripts();
+    }
+}

@@ -1,0 +1,1268 @@
+using Microsoft.Management.Infrastructure;
+using Microsoft.Management.Infrastructure.Options;
+using System.Diagnostics;
+using System.Globalization;
+using System.Management.Automation;
+using System.Management.Automation.Runspaces;
+using System.Security;
+using System.Text.RegularExpressions;
+using Serilog;
+
+namespace CSLittleHelper;
+
+internal sealed record ConfigMgrClientInfo(
+    string ComputerName,
+    string ServiceState,
+    string ServiceStartMode,
+    string ClientVersion,
+    string AssignedSite,
+    string AutomaticSiteAssignment,
+    string StatusDetails);
+
+internal sealed record InstalledSoftwareItem(
+    string Name,
+    string Version,
+    string Publisher,
+    string InstallDate,
+    string Architecture);
+
+internal sealed record ClientHealthEntry(string Field, string Value);
+
+internal sealed record ClientLogExcerpt(string LogName, IReadOnlyList<string> Lines);
+
+internal sealed record ConfigMgrClientLog(string Name, string SizeText, string ModifiedText, long SizeBytes)
+{
+    public override string ToString() => $"{Name}  ({SizeText}, {ModifiedText})";
+}
+
+/// <summary>
+/// Reads Configuration Manager client status over CIM/WSMan and invokes explicitly confirmed
+/// client actions in a remote Windows PowerShell runspace. Credentials are held in memory only.
+/// </summary>
+internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings connection)
+{
+    public const string HardwareInventorySchedule = "{00000000-0000-0000-0000-000000000001}";
+    public const string DiscoveryDataRecordSchedule = "{00000000-0000-0000-0000-000000000103}";
+    public const string RequestUserPolicySchedule = "{00000000-0000-0000-0000-000000000026}";
+    public const string EvaluateUserPolicySchedule = "{00000000-0000-0000-0000-000000000027}";
+    public const string SoftwareUpdateEvaluationSchedule = "{00000000-0000-0000-0000-000000000108}";
+    public const string SoftwareUpdateScanSchedule = "{00000000-0000-0000-0000-000000000113}";
+    public const string ApplicationEvaluationSchedule = "{00000000-0000-0000-0000-000000000123}";
+
+    public ConfigMgrClientInfo ReadClient(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        LogHelper.Debug("Reading ConfigMgr client info for {Computer}", host);
+        using var session = Connect(host);
+        var serviceState = "Unavailable";
+        var serviceStartMode = "—";
+        var details = new List<string>();
+
+        try
+        {
+            using var services = session.QueryInstances(@"root\cimv2", "WQL",
+                "SELECT State, StartMode FROM Win32_Service WHERE Name='CcmExec'").GetEnumerator();
+            if (!services.MoveNext())
+            {
+                serviceState = "Not found";
+                serviceStartMode = "—";
+            }
+            else
+            {
+                using var service = services.Current;
+                serviceState = ReadString(service, "State", "Unknown");
+                serviceStartMode = ReadString(service, "StartMode", "Unknown");
+            }
+        }
+        catch (Exception ex)
+        {
+            details.Add($"Service query: {FriendlyError(ex)}");
+        }
+
+        var clientVersion = "Unavailable";
+        var assignedSite = "Unavailable";
+        var automaticAssignment = "Unavailable";
+        try
+        {
+            using var clients = session.QueryInstances(@"root\ccm", "WQL",
+                "SELECT ClientVersion, EnableAutoAssignment FROM SMS_Client").GetEnumerator();
+            if (!clients.MoveNext())
+            {
+                clientVersion = "No client instance found";
+                automaticAssignment = "—";
+            }
+            else
+            {
+                using var client = clients.Current;
+                clientVersion = ReadString(client, "ClientVersion", "Unknown");
+                automaticAssignment = ReadBoolean(client, "EnableAutoAssignment");
+            }
+
+        }
+        catch (Exception ex)
+        {
+            details.Add($"Configuration Manager query: {FriendlyError(ex)}");
+        }
+
+        try
+        {
+            // GetAssignedSite is a client-provider method. Query the read-only SMS_Authority
+            // instance instead, because this provider rejects that method over some WSMan paths.
+            using var authorities = session.QueryInstances(@"root\ccm", "WQL",
+                "SELECT Name FROM SMS_Authority").GetEnumerator();
+            if (authorities.MoveNext())
+            {
+                using var authority = authorities.Current;
+                var authorityName = ReadString(authority, "Name", "Unknown");
+                assignedSite = authorityName.StartsWith("SMS:", StringComparison.OrdinalIgnoreCase)
+                    ? authorityName[4..]
+                    : authorityName;
+            }
+            else
+            {
+                assignedSite = "No site authority found";
+            }
+        }
+        catch (Exception ex)
+        {
+            details.Add($"Assigned site query: {FriendlyError(ex)}");
+        }
+
+        var statusDetails = details.Count == 0
+            ? "Read-only client details retrieved."
+            : string.Join(Environment.NewLine, details);
+
+        return new ConfigMgrClientInfo(host, serviceState, serviceStartMode, clientVersion,
+            assignedSite, automaticAssignment, statusDetails);
+    }
+
+    public uint? RequestMachinePolicy(string computerName) => InvokeClientMethod(computerName,
+        "RequestMachinePolicy", flags: 0u);
+
+    public uint? EvaluateMachinePolicy(string computerName) => InvokeClientMethod(computerName,
+        "EvaluateMachinePolicy");
+
+    public uint? TriggerSchedule(string computerName, string scheduleId) => InvokeClientMethod(computerName,
+        "TriggerSchedule", scheduleId: scheduleId);
+
+    // ---- Additional Client Actions (Schedule IDs from SMS_Client) ----
+
+    public uint? HardwareInventory(string computerName, bool full = false) => TriggerSchedule(computerName,
+        full ? "{00000000-0000-0000-0000-000000000001}" : "{00000000-0000-0000-0000-000000000002}");
+
+    public uint? DataDiscovery(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000003}");
+
+    public uint? SoftwareUpdateScan(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000108}");
+
+    public uint? SoftwareUpdateEvaluation(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000103}");
+
+    public uint? ApplicationDeploymentEvaluation(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000101}");
+
+    public uint? MachinePolicyRequest(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000021}");
+
+    public uint? MachinePolicyEvaluate(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000022}");
+
+    public uint? MachinePolicyCleanup(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000025}");
+
+    public uint? MachinePolicyValidate(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000026}");
+
+    public uint? UserPolicyRequest(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000023}");
+
+    public uint? UserPolicyEvaluate(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000024}");
+
+    public uint? UserPolicyCleanup(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000027}");
+
+    public uint? UserPolicyValidate(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000028}");
+
+    public uint? IDMIFCollection(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000004}");
+
+    public uint? FileCollection(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000005}");
+
+    public uint? SWMeteringUsageReport(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000113}");
+
+    public uint? MSISourceListUpdate(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000114}");
+
+    public uint? AMTProvisionCycle(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000007}");
+
+    public uint? AppManUserPolicyAction(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000030}");
+
+    public uint? AppManMachinePolicyAction(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000031}");
+
+    public uint? AppManGlobalEvaluation(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000032}");
+
+    public uint? PowerManagerSummarizer(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000104}");
+
+    public uint? ClientMachineAuthentication(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000009}");
+
+    public uint? ClearProxySettingsCache(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000010}");
+
+    public uint? RefreshLocationServices(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000011}");
+
+    public uint? TimeoutLocationServices(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000012}");
+
+    public uint? PeerDPStatusReporting(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000013}");
+
+    public uint? PeerDPPackageCheck(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000014}");
+
+    public uint? RefreshDefaultMP(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000015}");
+
+    public uint? CertificateMaintenance(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000016}");
+
+    public uint? StateSystemPolicyCleanup(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000017}");
+
+    public uint? StateSystemPolicyBulkSendHigh(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000018}");
+
+    public uint? StateSystemPolicyBulkSendLow(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000019}");
+
+    public uint? SendUnsentStateMessages(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000020}");
+
+    public uint? ExternalEventDetection(string computerName) => TriggerSchedule(computerName,
+        "{00000000-0000-0000-0000-000000000029}");
+
+    public uint? ResetPolicy(string computerName) => InvokeClientMethod(computerName,
+        "ResetPolicy", flags: 1u);
+
+    public IReadOnlyList<InstalledSoftwareItem> ReadInstalledSoftware(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, InstalledSoftwareScript);
+        return output
+            .Select(item => new InstalledSoftwareItem(
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "Version"),
+                ReadOutputString(item, "Publisher"),
+                ReadOutputString(item, "InstallDate"),
+                ReadOutputString(item, "Architecture")))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Version, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Collects read-only client health details. Each item is best-effort: a failing check is
+    /// reported in its own row instead of failing the whole read.
+    /// </summary>
+    public IReadOnlyList<ClientHealthEntry> ReadClientHealth(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        try
+        {
+            var output = InvokeRemotePowerShell(host, ClientHealthScript);
+            var entries = output
+                .Select(item => new ClientHealthEntry(ReadOutputString(item, "Field"), ReadOutputString(item, "Value")))
+                .Where(entry => entry.Field.Length > 0 && entry.Value.Length > 0)
+                .ToList();
+            return entries.Count == 0
+                ? [new ClientHealthEntry("Client health", "The client returned no health details.")]
+                : entries;
+        }
+        catch (Exception ex)
+        {
+            return [new ClientHealthEntry("Client health", $"Unavailable: {ex.Message}")];
+        }
+    }
+
+    /// <summary>Lists the client's CCM\Logs folder. Log names are validated before any read.</summary>
+    public IReadOnlyList<ConfigMgrClientLog> ListClientLogs(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogListScript);
+        return output
+            .Select(item => new ConfigMgrClientLog(
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "SizeText"),
+                ReadOutputString(item, "Modified"),
+                long.TryParse(ReadOutputString(item, "Size"), out var size) ? size : 0))
+            .Where(log => IsValidLogName(log.Name))
+            .ToList();
+    }
+
+    /// <summary>Reads the last lines of one client log and reformats the ConfigMgr log markup.</summary>
+    public IReadOnlyList<string> ReadClientLogTail(string computerName, string logName, int lines, bool problemsOnly)
+    {
+        if (!IsValidLogName(logName))
+            throw new ArgumentException("Select a Configuration Manager log file from the list.", nameof(logName));
+
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogTailScript,
+            logName, Math.Clamp(lines, 25, 5000), problemsOnly);
+        return output
+            .Select(item => Convert.ToString(item.BaseObject) ?? "")
+            .Where(line => line.Length > 0)
+            .Select(FormatClientLogLine)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Reads a short excerpt of error and warning lines from the most useful client logs.
+    /// One remote call covers every log so a case file does not open a runspace per file.
+    /// </summary>
+    public IReadOnlyList<ClientLogExcerpt> ReadClientLogExcerpts(string computerName, int linesPerLog, int maxLinesPerLog)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogExcerptScript,
+            Math.Clamp(linesPerLog, 50, 1000), Math.Clamp(maxLinesPerLog, 5, 100));
+
+        var order = new List<string>();
+        var grouped = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in output)
+        {
+            var name = ReadOutputString(item, "LogName");
+            if (name.Length == 0) continue;
+            if (!grouped.TryGetValue(name, out var lines))
+            {
+                lines = [];
+                grouped[name] = lines;
+                order.Add(name);
+            }
+
+            var line = FormatClientLogLine(ReadOutputString(item, "Line"));
+            if (line.Length > 0) lines.Add(line);
+        }
+
+        return order.Select(name => new ClientLogExcerpt(name, grouped[name])).ToList();
+    }
+
+    public string RunGpUpdateComputer(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), GpUpdateScript);
+        var lines = output
+            .Select(item => Convert.ToString(item.BaseObject))
+            .Where(line => !string.IsNullOrWhiteSpace(line));
+        var result = string.Join(Environment.NewLine, lines);
+        return string.IsNullOrWhiteSpace(result)
+            ? "gpupdate.exe completed successfully (exit code 0)."
+            : result;
+    }
+
+    private uint? InvokeClientMethod(string computerName, string methodName,
+        uint? flags = null, string? scheduleId = null)
+    {
+        var argument = scheduleId is null
+            ? $"{methodName}"
+            : $"{methodName} (schedule {scheduleId})";
+        var host = NormalizeHost(computerName);
+        PSObject[] output;
+        try
+        {
+            output = InvokeRemotePowerShell(host, InvokeClientMethodScript,
+                methodName, scheduleId ?? string.Empty, flags ?? 0u);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"{argument} failed on {host}: {ex.Message}", ex);
+        }
+
+        if (output.Length == 0 || output[^1].BaseObject is null)
+            return null;
+
+        try
+        {
+            return Convert.ToUInt32(output[^1].BaseObject);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"{argument} returned an unrecognized result: {ex.Message}", ex);
+        }
+    }
+
+    private PSObject[] InvokeRemotePowerShell(string computerName, string script, params object[] arguments)
+    {
+        using var password = connection.CopyPassword();
+        var connectionInfo = CreatePowerShellConnectionInfo(computerName, password);
+        using var runspace = RunspaceFactory.CreateRunspace(connectionInfo);
+        runspace.Open();
+
+        using var powerShell = PowerShell.Create();
+        powerShell.Runspace = runspace;
+        powerShell.AddScript(script);
+        foreach (var argument in arguments)
+            powerShell.AddArgument(argument);
+
+        var output = powerShell.Invoke();
+        if (powerShell.HadErrors)
+        {
+            var error = string.Join(Environment.NewLine,
+                powerShell.Streams.Error.Select(record => record.Exception?.Message ?? record.ToString()));
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(error)
+                ? "The remote PowerShell action failed."
+                : error);
+        }
+
+        return output.ToArray();
+    }
+
+    // Run the ConfigMgr WMI provider method inside Windows PowerShell on the target. The
+    // provider may reject InvokeMethod sent directly through a CIM/WSMan session (0x8004101e).
+    // Arguments are passed as remoting parameters, never interpolated into the script text.
+    private const string InvokeClientMethodScript = """
+        param([string]$MethodName, [string]$ScheduleId, [uint32]$Flags)
+        $ErrorActionPreference = 'Stop'
+        $client = [wmiclass]'root\ccm:SMS_Client'
+        switch ($MethodName) {
+            'RequestMachinePolicy' { $result = $client.RequestMachinePolicy($Flags) }
+            'EvaluateMachinePolicy' { $result = $client.EvaluateMachinePolicy() }
+            'TriggerSchedule' { $result = $client.TriggerSchedule($ScheduleId) }
+            default { throw "Unsupported Configuration Manager action: $MethodName" }
+        }
+        if ($null -eq $result) { return }
+        if ($result.PSObject.Properties['ReturnValue']) { return [uint32]$result.ReturnValue }
+        return [uint32]$result
+        """;
+
+    private const string GpUpdateScript = """
+        $ErrorActionPreference = 'Stop'
+        $gpupdate = Join-Path $env:SystemRoot 'System32\gpupdate.exe'
+        if (-not (Test-Path -LiteralPath $gpupdate)) { throw 'gpupdate.exe was not found on the target.' }
+        $lines = @(& $gpupdate /target:computer /force /wait:600 2>&1 | ForEach-Object { "$($_)" })
+        $exitCode = $LASTEXITCODE
+        if ($exitCode -ne 0) {
+            throw "gpupdate.exe exited with code $exitCode. $($lines -join ' ')"
+        }
+        if ($lines.Count -eq 0) { 'GPUpdate completed successfully (exit code 0).' }
+        else { $lines }
+        """;
+
+    // Read the machine-wide uninstall registry entries directly on the target. This is
+    // read-only and avoids Win32_Product, which can trigger Windows Installer repairs.
+    private const string InstalledSoftwareScript = """
+        $ErrorActionPreference = 'Stop'
+        $uninstallPaths = @(
+            @{ Path = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'; Architecture = '64-bit' },
+            @{ Path = 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'; Architecture = '32-bit' }
+        )
+        foreach ($source in $uninstallPaths) {
+            Get-ItemProperty -Path $source.Path -ErrorAction SilentlyContinue |
+                Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.DisplayName) -and [string]$_.SystemComponent -ne '1' } |
+                ForEach-Object {
+                    $installDate = [string]$_.InstallDate
+                    if ($installDate -match '^\d{8}$') {
+                        try { $installDate = [datetime]::ParseExact($installDate, 'yyyyMMdd', $null).ToString('yyyy-MM-dd') }
+                        catch { }
+                    }
+                    [pscustomobject]@{
+                        Name = [string]$_.DisplayName
+                        Version = [string]$_.DisplayVersion
+                        Publisher = [string]$_.Publisher
+                        InstallDate = $installDate
+                        Architecture = $source.Architecture
+                    }
+                }
+        }
+        """;
+
+    // Read-only client diagnostics. Every section is best-effort so one failing check does
+    // not hide the others. Nothing here changes client state.
+    private const string ClientHealthScript = """
+        $ErrorActionPreference = 'Stop'
+        $rows = New-Object System.Collections.Generic.List[object]
+
+        function Add-Row([string]$Field, [string]$Value) {
+            $rows.Add([pscustomobject]@{ Field = $Field; Value = $Value })
+        }
+
+        function Format-Size([double]$Bytes) {
+            if ($Bytes -ge 1GB) { return ('{0:N1} GB' -f ($Bytes / 1GB)) }
+            if ($Bytes -ge 1MB) { return ('{0:N1} MB' -f ($Bytes / 1MB)) }
+            if ($Bytes -ge 1KB) { return ('{0:N1} KB' -f ($Bytes / 1KB)) }
+            return ('{0:N0} B' -f $Bytes)
+        }
+
+        try {
+            $utility = [wmiclass]'root\ccm\ClientSDK:CCM_ClientUtilities'
+            $state = $utility.DetermineIfRebootPending()
+            if ($null -ne $state) {
+                $pending = $false
+                $hard = $false
+                $pendingProperty = $state.PSObject.Properties['RebootPending']
+                $hardProperty = $state.PSObject.Properties['IsHardRebootPending']
+                if ($null -ne $pendingProperty) { $pending = [bool]$pendingProperty.Value }
+                if ($null -ne $hardProperty) { $hard = [bool]$hardProperty.Value }
+                if ($pending) {
+                    if ($hard) { Add-Row 'Pending reboot' 'Yes (hard reboot pending)' }
+                    else { Add-Row 'Pending reboot' 'Yes' }
+                }
+                else { Add-Row 'Pending reboot' 'No' }
+            }
+        }
+        catch {
+            $reasons = @()
+            if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $reasons += 'component servicing' }
+            if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\WindowsUpdate\Auto Update\RebootRequired') { $reasons += 'Windows Update' }
+            try {
+                $rename = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -ErrorAction Stop).PendingFileRenameOperations
+                if ($null -ne $rename -and @($rename).Count -gt 0) { $reasons += 'pending file rename' }
+            }
+            catch { }
+            if ($reasons.Count -gt 0) { Add-Row 'Pending reboot' ('Yes (' + ($reasons -join ', ') + ')') }
+            else { Add-Row 'Pending reboot' 'No' }
+        }
+
+        try {
+            $process = Get-CimInstance -ClassName Win32_Process -Filter "Name='CcmExec.exe'" -ErrorAction Stop | Select-Object -First 1
+            if ($null -eq $process) {
+                Add-Row 'CcmExec process' 'Process not found (service may be stopped)'
+            }
+            else {
+                $started = $process.CreationDate
+                if ($null -eq $started) {
+                    Add-Row 'CcmExec process' 'Start time unavailable'
+                }
+                else {
+                    $uptime = (Get-Date) - $started
+                    Add-Row 'CcmExec process' ('Running since {0:yyyy-MM-dd HH:mm} ({1:N0} h {2:N0} min)' -f $started, [math]::Floor($uptime.TotalHours), $uptime.Minutes)
+                }
+            }
+        }
+        catch {
+            Add-Row 'CcmExec process' ('Unavailable: ' + $_.Exception.Message)
+        }
+
+        $schedules = [ordered]@{
+            '{00000000-0000-0000-0000-000000000001}' = 'Hardware inventory'
+            '{00000000-0000-0000-0000-000000000002}' = 'Software inventory'
+            '{00000000-0000-0000-0000-000000000010}' = 'File collection'
+            '{00000000-0000-0000-0000-000000000103}' = 'Discovery data record (DDR)'
+        }
+        function Format-Stamp($Value) {
+            if ($null -eq $Value) { return $null }
+            try {
+                $stamp = [datetime]$Value
+                if ($stamp.Year -le 1970) { return $null }
+                return $stamp.ToString('yyyy-MM-dd HH:mm')
+            }
+            catch { return $null }
+        }
+        try {
+            $statuses = @(Get-CimInstance -Namespace 'root\ccm\InvAgt' -ClassName InventoryActionStatus -ErrorAction Stop)
+            foreach ($id in $schedules.Keys) {
+                $entry = $statuses | Where-Object { [string]$_.InventoryActionID -eq $id } | Select-Object -First 1
+                if ($null -eq $entry) {
+                    Add-Row $schedules[$id] 'No record (cycle has not run on this client)'
+                    continue
+                }
+                $started = Format-Stamp $entry.LastCycleStartedDate
+                $reported = Format-Stamp $entry.LastReportDate
+                $parts = @()
+                if ($null -ne $started) { $parts += 'started ' + $started }
+                if ($null -ne $reported) { $parts += 'last report ' + $reported }
+                elseif ($null -ne $started) { $parts += 'no report received' }
+                if ($parts.Count -eq 0) { $parts += 'cycle recorded, no report time' }
+                Add-Row $schedules[$id] ($parts -join '; ')
+            }
+        }
+        catch {
+            Add-Row 'Inventory cycles' ('Unavailable: ' + $_.Exception.Message)
+        }
+
+        try {
+            $candidates = @(
+                (Join-Path $env:windir 'ccmcache'),
+                (Join-Path $env:windir 'CCM\Cache')
+            )
+            $cachePath = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+            if ($null -eq $cachePath) {
+                Add-Row 'Client cache' 'Cache folder not found'
+            }
+            else {
+                try {
+                    $cacheInfo = New-Object System.IO.DirectoryInfo -ArgumentList $cachePath
+                    $files = $cacheInfo.GetFiles('*', [System.IO.SearchOption]::AllDirectories)
+                    $total = ($files | Measure-Object -Property Length -Sum).Sum
+                    if ($null -eq $total) { $total = 0 }
+                    $items = @($cacheInfo.GetDirectories()).Count
+                    Add-Row 'Client cache' ('{0:N0} item(s), {1} in {2}' -f $items, (Format-Size $total), $cachePath)
+                }
+                catch {
+                    $message = $_.Exception.Message
+                    if ($message -match 'denied') {
+                        $message = 'Access denied. Reading the cache size needs local administrator rights on the target.'
+                    }
+                    Add-Row 'Client cache' ($cachePath + ' — ' + $message)
+                }
+            }
+        }
+        catch {
+            Add-Row 'Client cache' ('Unavailable: ' + $_.Exception.Message)
+        }
+
+        try {
+            $disk = Get-CimInstance -ClassName Win32_LogicalDisk -ErrorAction Stop | Where-Object { $_.DeviceID -eq $env:SystemDrive } | Select-Object -First 1
+            if ($null -ne $disk) {
+                Add-Row 'System drive' ('{0} {1:N1} GB free of {2:N1} GB' -f $disk.DeviceID, ($disk.FreeSpace / 1GB), ($disk.Size / 1GB))
+            }
+        }
+        catch {
+            Add-Row 'System drive' ('Unavailable: ' + $_.Exception.Message)
+        }
+
+        if ($rows.Count -eq 0) { Add-Row 'Client health' 'The client returned no health details.' }
+        $rows
+        """;
+
+    private const string ClientLogListScript = """
+        $ErrorActionPreference = 'Stop'
+        $logPath = Join-Path $env:windir 'CCM\Logs'
+        if (-not (Test-Path -LiteralPath $logPath)) {
+            throw 'The Configuration Manager log folder (CCM\Logs) was not found on the target.'
+        }
+        Get-ChildItem -LiteralPath $logPath -Filter '*.log' -File -ErrorAction SilentlyContinue |
+            Sort-Object Name |
+            ForEach-Object {
+                $size = $_.Length
+                if ($size -ge 1MB) { $sizeText = ('{0:N1} MB' -f ($size / 1MB)) }
+                elseif ($size -ge 1KB) { $sizeText = ('{0:N1} KB' -f ($size / 1KB)) }
+                else { $sizeText = ('{0:N0} B' -f $size) }
+                [pscustomobject]@{
+                    Name = $_.Name
+                    Size = $size
+                    SizeText = $sizeText
+                    Modified = $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm')
+                }
+            }
+        """;
+
+    private const string ClientLogTailScript = """
+        param([string]$LogName, [int]$Lines, [bool]$ProblemsOnly)
+        $ErrorActionPreference = 'Stop'
+        if ($LogName -notmatch '^[A-Za-z0-9._-]+\.log$') {
+            throw ('Invalid log name: ' + $LogName)
+        }
+        $logPath = Join-Path (Join-Path $env:windir 'CCM\Logs') $LogName
+        if (-not (Test-Path -LiteralPath $logPath)) { throw ('Log file not found: ' + $LogName) }
+        $tail = @(Get-Content -LiteralPath $logPath -Tail $Lines -ErrorAction Stop)
+        if ($ProblemsOnly) {
+            $tail = @($tail | Where-Object { $_ -match '(?i)(error|fail|warning|fatal|exception)' })
+        }
+        if ($tail.Count -eq 0) { return }
+        $tail
+        """;
+
+    // A fixed set of logs worth excerpting for a case file. Missing files are skipped.
+    private const string ClientLogExcerptScript = """
+        param([int]$Lines, [int]$MaxPerLog)
+        $logPath = Join-Path $env:windir 'CCM\Logs'
+        $names = @(
+            'CcmExec.log',
+            'PolicyAgent.log',
+            'InventoryAgent.log',
+            'AppEnforce.log',
+            'AppDiscovery.log',
+            'WUAHandler.log',
+            'UpdatesDeployment.log',
+            'LocationServices.log',
+            'ClientIDManagerStartup.log',
+            'ExecMgr.log'
+        )
+        $pattern = '(?i)(error|fail|warning|fatal|exception)'
+        foreach ($name in $names) {
+            $path = Join-Path $logPath $name
+            if (-not (Test-Path -LiteralPath $path)) { continue }
+            try {
+                $matches = @(Get-Content -LiteralPath $path -Tail $Lines -ErrorAction Stop | Where-Object { $_ -match $pattern })
+            }
+            catch { continue }
+            if ($matches.Count -eq 0) { continue }
+            foreach ($line in ($matches | Select-Object -Last $MaxPerLog)) {
+                [pscustomobject]@{ LogName = $name; Line = $line }
+            }
+        }
+        """;
+
+    // <![LOG[message]LOG]!><time="09:41:12.123+060" date="11-18-2026" component="CcmExec" ...>
+    private static readonly Regex ClientLogLinePattern = new(
+        "^<!\\[LOG\\[(?<message>.*?)\\]LOG\\]!><time=\"(?<time>[^\"]*)\" date=\"(?<date>[^\"]*)\" component=\"(?<component>[^\"]*)\"",
+        RegexOptions.Compiled | RegexOptions.Singleline);
+
+    private static bool IsValidLogName(string name) =>
+        name.Length > 4 &&
+        name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) &&
+        name.All(character => char.IsLetterOrDigit(character) || character is '.' or '_' or '-');
+
+    private static string FormatClientLogLine(string line)
+    {
+        var match = ClientLogLinePattern.Match(line);
+        if (!match.Success) return line;
+
+        var date = NormalizeLogDate(match.Groups["date"].Value);
+        var time = match.Groups["time"].Value;
+        var stamp = time.Length >= 8 ? time[..8] : time;
+        if (date.Length > 0 && stamp.Length > 0) stamp = $"{date} {stamp}";
+        var component = match.Groups["component"].Value;
+        var message = match.Groups["message"].Value.Trim();
+        return component.Length == 0 ? $"{stamp}  {message}" : $"{stamp}  {component,-20}  {message}";
+    }
+
+    // The client writes month-day-year; show it as year-month-day instead.
+    private static string NormalizeLogDate(string date)
+    {
+        foreach (var format in (string[])["MM-dd-yyyy", "M-d-yyyy"])
+        {
+            if (DateTime.TryParseExact(date, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                return parsed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        return date;
+    }
+
+    private static string ReadOutputString(PSObject source, string propertyName) =>
+        Convert.ToString(source.Properties[propertyName]?.Value)?.Trim() ?? "";
+
+    private WSManConnectionInfo CreatePowerShellConnectionInfo(string computerName, SecureString? password)
+    {
+        var scheme = connection.UseSsl ? "https" : "http";
+        var shellUri = "http://schemas.microsoft.com/powershell/Microsoft.PowerShell";
+        WSManConnectionInfo info;
+
+        if (connection.UserName is not null)
+        {
+            var credential = new PSCredential(connection.UserName, password
+                ?? throw new InvalidOperationException("Enter the password for the selected account."));
+            info = new WSManConnectionInfo(connection.UseSsl, computerName, connection.Port,
+                "/wsman", shellUri, credential);
+        }
+        else
+        {
+            var uri = new UriBuilder(scheme, computerName, connection.Port, "/wsman").Uri;
+            info = new WSManConnectionInfo(uri);
+        }
+
+        info.AuthenticationMechanism = AuthenticationMechanism.Negotiate;
+        info.OpenTimeout = 20_000;
+        info.OperationTimeout = 60_000;
+        return info;
+    }
+
+    private CimSession Connect(string computerName)
+    {
+        using var options = new WSManSessionOptions
+        {
+            DestinationPort = checked((uint)connection.Port),
+            UseSsl = connection.UseSsl,
+            Timeout = TimeSpan.FromSeconds(20)
+        };
+
+        if (connection.UserName is not null)
+        {
+            var separator = connection.UserName.IndexOf('\\');
+            if (separator <= 0 || separator == connection.UserName.Length - 1)
+                throw new InvalidOperationException("Enter the account as DOMAIN\\username, for example GLOBAL\\adminname.");
+
+            using var password = connection.CopyPassword()
+                ?? throw new InvalidOperationException("Enter the password for the selected account.");
+            var credential = new CimCredential(PasswordAuthenticationMechanism.Negotiate,
+                connection.UserName[..separator], connection.UserName[(separator + 1)..], password);
+            options.AddDestinationCredentials(credential);
+        }
+
+        return CimSession.Create(computerName, options);
+    }
+
+    private static string NormalizeHost(string computerName)
+    {
+        var host = computerName.Trim().TrimEnd('.');
+        if (host.Length == 0)
+            throw new ArgumentException("A computer name is required.", nameof(computerName));
+        return host;
+    }
+
+    private static string ReadString(CimInstance source, string property, string fallback)
+    {
+        var text = Convert.ToString(source.CimInstanceProperties[property]?.Value);
+        return string.IsNullOrWhiteSpace(text) ? fallback : text;
+    }
+
+    private static string ReadBoolean(CimInstance source, string property)
+    {
+        var value = source.CimInstanceProperties[property]?.Value;
+        if (value is bool boolean) return boolean ? "Enabled" : "Disabled";
+        return bool.TryParse(Convert.ToString(value), out var parsed)
+            ? parsed ? "Enabled" : "Disabled"
+            : "Unknown";
+    }
+
+    private static string FriendlyError(Exception exception)
+    {
+        var message = exception.Message;
+        if (message.Contains("access denied", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("0x80070005", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("unauthorized", StringComparison.OrdinalIgnoreCase))
+            return "Access denied. Verify the account's remote WMI/WinRM permissions.";
+        if (message.Contains("invalid namespace", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            return "The Configuration Manager WMI namespace was not found; the client may not be installed.";
+        if (message.Contains("refused", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("timed out", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("cannot connect", StringComparison.OrdinalIgnoreCase))
+            return "The computer could not be reached over WinRM. Verify the target, network, and WinRM listener.";
+        return message;
+    }
+
+    // ---- Cache Management ----
+
+    /// <summary>
+    /// Represents a cached content item in the ConfigMgr client cache.
+    /// </summary>
+    public sealed class ClientCacheItem
+    {
+        public string PackageID { get; }
+        public string ContentID { get; }
+        public string Version { get; }
+        public long SizeBytes { get; }
+        public string Location { get; }
+        public string LastReferenced { get; }
+        public int ReferenceCount { get; }
+
+        public ClientCacheItem(string packageID, string contentID, string version, long sizeBytes, string location, string lastReferenced, int referenceCount)
+        {
+            PackageID = packageID;
+            ContentID = contentID;
+            Version = version;
+            SizeBytes = sizeBytes;
+            Location = location;
+            LastReferenced = lastReferenced;
+            ReferenceCount = referenceCount;
+        }
+    }
+
+    /// <summary>
+    /// Reads the ConfigMgr client cache (CCM_CacheContent) from the target machine.
+    /// </summary>
+    public IReadOnlyList<ClientCacheItem> ReadClientCache(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, ClientCacheScript);
+        return output
+            .Select(item => new ClientCacheItem(
+                ReadOutputString(item, "PackageID"),
+                ReadOutputString(item, "ContentID"),
+                ReadOutputString(item, "Version"),
+                long.TryParse(ReadOutputString(item, "Size"), out var sz) ? sz : 0,
+                ReadOutputString(item, "Location"),
+                ReadOutputString(item, "LastReferenced"),
+                int.TryParse(ReadOutputString(item, "ReferenceCount"), out var rc) ? rc : 0))
+            .Where(item => !string.IsNullOrWhiteSpace(item.PackageID))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Cleans up orphaned cache items (content no longer referenced by any package).
+    /// </summary>
+    public string CleanupOrphanedCache(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, CleanupOrphanedCacheScript);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Deletes a specific cache item by PackageID and ContentID.
+    /// </summary>
+    public bool DeleteCacheItem(string computerName, string packageId, string contentId)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, DeleteCacheItemScript, packageId, contentId);
+        var result = output.FirstOrDefault()?.BaseObject?.ToString();
+        return string.Equals(result, "True", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(result, "Success", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // PowerShell scripts for cache management
+    private const string ClientCacheScript = """
+        $ErrorActionPreference = 'Stop'
+        $cache = Get-WmiObject -Namespace 'root\ccm\SoftMgmtAgent' -Class 'CacheContent' -ErrorAction SilentlyContinue
+        if ($cache) {
+            $cache | Select-Object PackageID, ContentID, Version, Size, Location, LastReferenced, ReferenceCount
+        }
+        """;
+
+    private const string CleanupOrphanedCacheScript = """
+        $ErrorActionPreference = 'Stop'
+        try {
+            $cache = [wmiclass]'root\ccm\SoftMgmtAgent:CacheContent'
+            $result = $cache.CleanupOrphanedContent()
+            $result.ReturnValue
+        } catch {
+            $_.Exception.Message
+        }
+        """;
+
+    private const string DeleteCacheItemScript = """
+        param([string]$PackageID, [string]$ContentID)
+        $ErrorActionPreference = 'Stop'
+        try {
+            $cache = [wmiclass]'root\ccm\SoftMgmtAgent:CacheContent'
+            $result = $cache.DeleteContent($PackageID, $ContentID)
+            $result.ReturnValue
+        } catch {
+            $_.Exception.Message
+        }
+        """;
+
+    // ---- Services Management ----
+
+    /// <summary>
+    /// Represents a Windows service on the target machine.
+    /// </summary>
+    public sealed class ServiceInfo
+    {
+        public string Name { get; }
+        public string DisplayName { get; }
+        public string Status { get; }
+        public string StartMode { get; }
+        public string Description { get; }
+
+        public ServiceInfo(string name, string displayName, string status, string startMode, string description)
+        {
+            Name = name;
+            DisplayName = displayName;
+            Status = status;
+            StartMode = startMode;
+            Description = description;
+        }
+    }
+
+    /// <summary>
+    /// Reads Windows services from the target machine via Win32_Service.
+    /// </summary>
+    public IReadOnlyList<ServiceInfo> ReadServices(string computerName, bool cmOnly = false)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, ReadServicesScript);
+        var services = output
+            .Select(item => new ServiceInfo(
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "DisplayName"),
+                ReadOutputString(item, "State"),
+                ReadOutputString(item, "StartMode"),
+                ReadOutputString(item, "Description")))
+            .Where(s => !string.IsNullOrWhiteSpace(s.Name))
+            .ToList();
+
+        if (cmOnly)
+        {
+            services = services.Where(s => IsCmService(s.Name)).ToList();
+        }
+
+        return services;
+    }
+
+    private static bool IsCmService(string name) => name.StartsWith("ccm", StringComparison.OrdinalIgnoreCase) ||
+        name.StartsWith("sms", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("wuauserv", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("bits", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("winmgmt", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Controls a Windows service (Start, Stop, Restart).
+    /// </summary>
+    public bool ControlService(string computerName, string serviceName, string action)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, ControlServiceScript, serviceName, action);
+        var result = output.FirstOrDefault()?.BaseObject?.ToString();
+        return string.Equals(result, "True", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(result, "Success", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Sets the startup type of a Windows service (Auto, Manual, Disabled).
+    /// </summary>
+    public bool SetServiceStartupType(string computerName, string serviceName, string startType)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, SetServiceStartupScript, serviceName, startType);
+        var result = output.FirstOrDefault()?.BaseObject?.ToString();
+        return string.Equals(result, "True", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(result, "Success", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // PowerShell scripts for services management
+    private const string ReadServicesScript = """
+        $ErrorActionPreference = 'Stop'
+        Get-CimInstance -ClassName Win32_Service | Select-Object Name, DisplayName, State, StartMode, Description
+        """;
+
+    private const string ControlServiceScript = """
+        param([string]$ServiceName, [string]$Action)
+        $ErrorActionPreference = 'Stop'
+        $svc = Get-Service -Name $ServiceName -ErrorAction Stop
+        try {
+            if ($Action -eq 'Start') { $svc.Start(); $svc.WaitForStatus('Running', '00:00:30') }
+            elseif ($Action -eq 'Stop') { $svc.Stop(); $svc.WaitForStatus('Stopped', '00:00:30') }
+            elseif ($Action -eq 'Restart') { $svc.Stop(); $svc.WaitForStatus('Stopped', '00:00:30'); $svc.Start(); $svc.WaitForStatus('Running', '00:00:30') }
+            'True'
+        } catch { $_.Exception.Message }
+        """;
+
+    private const string SetServiceStartupScript = """
+        param([string]$ServiceName, [string]$StartType)
+        $ErrorActionPreference = 'Stop'
+        try {
+            Set-Service -Name $ServiceName -StartupType $StartType -ErrorAction Stop
+            'True'
+        } catch { $_.Exception.Message }
+        """;
+
+    // ---- System Actions ----
+
+    /// <summary>
+    /// Restarts the target computer.
+    /// </summary>
+    public string RestartComputer(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, RestartComputerScript);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Shuts down the target computer.
+    /// </summary>
+    public string ShutdownComputer(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, ShutdownComputerScript);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Logs off all users on the target computer.
+    /// </summary>
+    public string LogoffUsers(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, LogoffUsersScript);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Launches Windows Remote Assistance (msra.exe) to offer remote assistance to the target computer.
+    /// Requires local administrator rights on the target and Remote Assistance enabled.
+    /// </summary>
+    public string OfferRemoteAssistance(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "msra.exe",
+                Arguments = $"/offerRA {host}",
+                UseShellExecute = true,
+                Verb = "runas"
+            };
+            Process.Start(psi);
+            return $"Remote Assistance offered to {host}.";
+        }
+        catch (Exception ex)
+        {
+            return $"Failed to offer Remote Assistance to {host}: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Locks all user sessions on the target computer.
+    /// </summary>
+    public string LockSessions(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, LockSessionsScript);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Pings the target computer.
+    /// </summary>
+    public string PingComputer(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, PingComputerScript, host);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    // PowerShell scripts for system actions
+    private const string RestartComputerScript = """
+        $ErrorActionPreference = 'Stop'
+        try {
+            Restart-Computer -Force -ErrorAction Stop
+            'Restart initiated successfully'
+        } catch { $_.Exception.Message }
+        """;
+
+    private const string ShutdownComputerScript = """
+        $ErrorActionPreference = 'Stop'
+        try {
+            Stop-Computer -Force -ErrorAction Stop
+            'Shutdown initiated successfully'
+        } catch { $_.Exception.Message }
+        """;
+
+    private const string LogoffUsersScript = """
+        $ErrorActionPreference = 'Stop'
+        try {
+            (quser) | Where-Object { $_ -notlike '*USERNAME*' } | ForEach-Object {
+                $sessionId = $_.Substring(43, 2).Trim()
+                if ($sessionId -match '^\d+$') { logoff $sessionId }
+            }
+            'Logoff commands sent'
+        } catch { $_.Exception.Message }
+        """;
+
+    private const string LockSessionsScript = """
+        $ErrorActionPreference = 'Stop'
+        try {
+            (Get-Process).SessionId | Select-Object -Unique | ForEach-Object {
+                tsdiscon.exe $_
+            }
+            'Lock commands sent'
+        } catch { $_.Exception.Message }
+        """;
+
+    private const string PingComputerScript = """
+        param([string]$Target)
+        $ErrorActionPreference = 'Stop'
+        try {
+            $ping = New-Object System.Net.NetworkInformation.Ping
+            $reply = $ping.Send($Target, 5000)
+            if ($reply.Status -eq 'Success') {
+                "Host: $($reply.Address)`
+        RoundTrip: $($reply.RoundtripTime) ms`
+        TTL: $($reply.Options.Ttl)`
+        Buffer: $($reply.Buffer.Length) bytes"
+            } else {
+                "Ping failed: $($reply.Status)"
+            }
+        } catch { $_.Exception.Message }
+        """;
+
+    // ---- CCM Cache Management ----
+
+    /// <summary>
+    /// Clears the entire ConfigMgr client cache (CCMCache folder contents).
+    /// Requires local administrator rights on the target.
+    /// </summary>
+    public string ClearClientCache(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, ClearClientCacheScript);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Uninstalls a program from the target by its exact DisplayName.
+    /// Uses Win32_Product which may trigger a consistency check - use with caution.
+    /// </summary>
+    public string UninstallProgram(string computerName, string programName)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, UninstallProgramScript, programName);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    /// <summary>
+    /// Installs a program on the target from an installer path.
+    /// The installer path must be accessible from the target machine.
+    /// </summary>
+    public string InstallProgram(string computerName, string installerPath, string arguments = "")
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, InstallProgramScript, installerPath, arguments);
+        return string.Join(Environment.NewLine, output.Select(o => o.BaseObject?.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    // PowerShell scripts for cache management and program install/uninstall
+    private const string ClearClientCacheScript = """
+        $ErrorActionPreference = 'Stop'
+        try {
+            $cachePath = Join-Path $env:windir 'ccmcache'
+            if (-not (Test-Path -LiteralPath $cachePath)) {
+                $cachePath = Join-Path $env:windir 'CCM\Cache'
+            }
+            if (Test-Path -LiteralPath $cachePath) {
+                Get-ChildItem -LiteralPath $cachePath -Recurse -Force -ErrorAction SilentlyContinue |
+                    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+                'CCM cache cleared successfully.'
+            }
+            else {
+                'CCM cache folder not found.'
+            }
+        } catch {
+            'Failed to clear CCM cache: ' + $_.Exception.Message
+        }
+        """;
+
+    private const string UninstallProgramScript = """
+        param([string]$ProgramName)
+        $ErrorActionPreference = 'Stop'
+        try {
+            $app = Get-WmiObject -Class Win32_Product -Filter "Name = '$ProgramName'" -ErrorAction Stop
+            if ($null -eq $app) {
+                "Program '$ProgramName' not found in installed software."
+            }
+            else {
+                $result = $app.Uninstall()
+                if ($result.ReturnValue -eq 0) {
+                    "Program '$ProgramName' uninstalled successfully."
+                }
+                else {
+                    "Failed to uninstall '$ProgramName'. Return code: $($result.ReturnValue)"
+                }
+            }
+        } catch {
+            "Failed to uninstall '$ProgramName': " + $_.Exception.Message
+        }
+        """;
+
+    private const string InstallProgramScript = """
+        param([string]$InstallerPath, [string]$Arguments)
+        $ErrorActionPreference = 'Stop'
+        try {
+            if (-not (Test-Path -LiteralPath $InstallerPath)) {
+                "Installer not found at: $InstallerPath"
+            }
+            else {
+                $process = Start-Process -FilePath $InstallerPath -ArgumentList $Arguments -Wait -PassThru -ErrorAction Stop
+                if ($process.ExitCode -eq 0) {
+                    "Program installed successfully."
+                }
+                else {
+                    "Program installation completed with exit code: $($process.ExitCode)"
+                }
+            }
+        } catch {
+            "Failed to install program: " + $_.Exception.Message
+        }
+        """;
+}

@@ -1,0 +1,129 @@
+# CS Little Helper — C# / Visual Studio migration
+
+See [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) for the management summary, scope, technical design, deployment notes, and remaining validation items.
+
+This is a separate C# Windows Forms project. The existing PowerShell project is unchanged.
+
+Project repository: <https://gitlab.scania.com/MBU4QP/CSlittlehelperV2>
+
+## Open in Visual Studio
+
+1. Install Visual Studio 2026 (version 18.0 or newer) with the **.NET desktop development** workload and the .NET 10 SDK.
+2. Open `CSLittleHelper.csproj` in Visual Studio.
+3. Press **F5** to run, or use **Build > Build Solution**.
+
+The program uses the current Windows user's domain credentials to make read-only LDAP queries. It needs a Scania-connected computer, access to the selected directory, and DNS/network access to the domain controllers. It does not need PowerShell, SAPIEN, or the RSAT Active Directory PowerShell module.
+
+## Included in this C# port
+
+- Refreshed Windows Forms interface with a Scania-blue navigation rail and app bar, a command bar with search and actions, rounded cards, per-monitor DPI scaling, a status bar, and toast notifications for background results
+- Keyboard shortcuts: **Ctrl+K** jumps to the search field and **F5** refreshes the current view
+- User lookup by ID, name, or email; account overview and direct groups
+- Computer lookup by name, account, DNS name, or description
+- Group search, direct member listing, filtering, and copy actions
+- Comparison of common account properties and direct group memberships
+- Visible account alerts for disabled or locked accounts, expired or soon-to-expire passwords/accounts, and passwords configured to never expire
+- Computer status alerts for disabled computer accounts, missing last-sign-in timestamps, or a last recorded sign-in older than 90 days
+- A Client Center page for the Configuration Manager service state, client version, assigned site, and automatic site-assignment setting
+- A read-only client health and log view in Client Center: pending reboot state, CcmExec process uptime, inventory and discovery cycle history, client cache size, system drive space, and a tail of any file in the target's `CCM\Logs` folder with an errors-and-warnings filter, copy, and save
+- A **Collect case file** action that writes a timestamped text summary for a computer (directory data, client status, health, log excerpts with errors and warnings, installed software) plus a companion software CSV, so the result can be attached to a support case
+- An Installed software page that reads machine-wide installed application entries from the target's registry, with filtering and sortable columns
+- A **Client tools** group of read-only pages: event logs with CSV export, network diagnostics (ping, DNS, trace route, port tests), remote file browsing, scheduled tasks, a process list with confirmed process termination, certificate store inspection with public-certificate export, update compliance, driver and device inventory, and content distribution status with package hash verification
+- A **Report Generator** page that renders the loaded directory record as an HTML, CSV, or JSON report and can save or copy it
+- Confirmed remote client actions for machine and user policy, hardware inventory, DDR, software update scan/evaluation, application deployment evaluation, and computer-policy GPUpdate
+- A **Bulk actions** page that searches users or computers, lets you tick many targets, and runs one confirmed action across all of them (unlock/enable/disable accounts, or client cycles and ping for computers) with a per-target result column and an audit entry per attempt
+- Light and dark themes with a sidebar toggle; the choice is saved per Windows user under `%LOCALAPPDATA%\CSLittleHelper\settings.json`
+- GLOBAL and XDS directory selection, with XDS controller discovery
+
+The Client Center reads status using the Microsoft Management Infrastructure API and invokes ConfigMgr WMI actions in a remote Windows PowerShell session over WinRM (port 5985 by default). Use **Connection…** to choose the current Windows account or enter a personal, approved `DOMAIN\username` admin account with the required target permissions (Scania's `CDA_GlobalClients_Admin` access). A supplied password stays in application memory only and is not saved in the project or to disk. The target must have the Configuration Manager client and an approved WinRM/PowerShell remoting configuration. Client actions prompt for confirmation and can cause the target to process policy, inventory, update scans, application deployments, or computer Group Policy. GPUpdate is limited to computer policy and does not request an automatic restart. The page does not repair or reinstall the client or change its site assignment. Intune-only devices without the Configuration Manager client need a separate integration.
+
+Selecting **Read client status** also collects read-only health details and loads the target's `CCM\Logs` folder. The log viewer shows the last lines of one selected log, can filter to errors and warnings, and can copy or save what is displayed. Log lines stay on the machine or in the saved file; nothing is uploaded. Reading the client cache size requires local administrator rights on the target, and the row reports access denied rather than a size when they are missing.
+
+The PowerShell app has additional domain-specific report rules. Treat this as a migration baseline, not as confirmed one-for-one parity. Before colleagues use it, verify each important GLOBAL/XDS field against the approved PowerShell version and have Scania IT review the LDAP access, application signing, and distribution method.
+
+The **Installed software** page uses the configured WinRM connection to read the target's 64-bit and 32-bit machine-wide uninstall registry entries. It is read-only and does not run a Configuration Manager inventory cycle or Win32_Product. Filter the list by name, version, or publisher, or click a column header to sort it. Per-user installations and portable applications may not be listed.
+
+The **Client tools** pages use the same selected computer and WinRM connection. Except for terminating a process (which asks for confirmation), they read data only. They need target-side WinRM and WMI permissions, so some sections can be unavailable on locked-down clients. The Event Log CSV export and certificate export write files on the local computer; the Report Generator renders the loaded directory record locally.
+
+The **Bulk actions** page loads up to 200 matches per search. Targets are processed one at a time, a confirmation lists what will run before anything starts, and **Stop** finishes the current target and leaves the rest untouched. Each row shows its own result and every attempt is written to `logs/audit.jsonl` with the actor and machine name. Bulk account changes are high-impact: check the selection before confirming.
+
+## Build a standalone EXE
+
+The project creates a regular .NET Windows application, not a SAPIEN wrapper. To publish a self-contained x64 build from a Developer PowerShell terminal in this folder:
+
+```powershell
+dotnet publish .\CSLittleHelper.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+The output is under `bin\Release\net10.0-windows\win-x64\publish`. A self-contained EXE includes the .NET runtime, but it still needs Scania network access and any required corporate software approval/signing. The EXE should be signed with Scania's approved code-signing certificate before distribution.
+
+## Code Signing
+
+The EXE must be code-signed before distribution, per Scania security policy. Code signing is integrated into the publish process via MSBuild and PowerShell.
+
+### Prerequisites
+
+- **Windows SDK** with `signtool.exe` (typically installed with Visual Studio)
+- **Code-signing certificate** (PFX file) from Scania's approved certificate authority
+- Certificate password
+
+### Sign during publish
+
+Pass signing properties to `dotnet publish`:
+
+```powershell
+dotnet publish .\CSLittleHelper.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:CodeSignEnabled=true `
+  -p:CodeSignCertificatePath=".\cert\scania-codesign.pfx" `
+  -p:CodeSignCertificatePassword="<certificate-password>"
+```
+
+The certificate password can also be provided via the `CODESIGN_PASSWORD` environment variable:
+
+```powershell
+$env:CODESIGN_PASSWORD = "<certificate-password>"
+dotnet publish .\CSLittleHelper.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:CodeSignEnabled=true `
+  -p:CodeSignCertificatePath=".\cert\scania-codesign.pfx"
+```
+
+### Sign manually
+
+To sign an already-published EXE without republishing:
+
+```powershell
+.\build\sign-code.ps1 -ExePath .\bin\Release\net10.0-windows\win-x64\publish\CS Little Helper.exe `
+  -PfxPath .\cert\scania-codesign.pfx
+```
+
+### Verify the signature
+
+```powershell
+# Using signtool
+signtool.exe verify /pa /v "bin\Release\net10.0-windows\win-x64\publish\CS Little Helper.exe"
+
+# Using PowerShell
+Get-AuthenticodeSignature "bin\Release\net10.0-windows\win-x64\publish\CS Little Helper.exe"
+```
+
+### MSBuild Properties
+
+| Property | Description | Default |
+|----------|-------------|---------|
+| `CodeSignEnabled` | Enable code signing during publish | `false` |
+| `CodeSignCertificatePath` | Path to the PFX certificate file | *(required)* |
+| `CodeSignCertificatePassword` | PFX password (or use `CODESIGN_PASSWORD` env var) | *(required)* |
+| `CodeSignTimeStampServer` | RFC 3161 timestamp server | `http://timestamp.digicert.com` |
+| `CodeSignDescription` | Description embedded in signature | `CS Little Helper - Scania IT Support Tool` |
+| `CodeSignDescriptionUrl` | URL with more information | `https://gitlab.scania.com/MBU4QP/CSlittlehelperV2` |
+| `SignToolPath` | Path to `signtool.exe` | Auto-detected from Windows SDK |
+
+### Certificate Storage
+
+Store the PFX certificate and password securely:
+- **Never commit** the PFX file or password to Git
+- Add `*.pfx` to `.gitignore`
+- Use a secrets manager or Scania's approved certificate storage
+- The password should be provided via environment variable (`CODESIGN_PASSWORD`) at build time

@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <DisableImplicitTargetFrameworkAttributes>true</DisableImplicitTargetFrameworkAttributes>
+    <DisableImplicitNamespaceImports>true</DisableImplicitNamespaceImports>
+    <AssemblyTitle>CS Little Helper</AssemblyTitle>
+    <AssemblyName>CS Little Helper</AssemblyName>
+    <RootNamespace>CSLittleHelper</RootNamespace>
+    <Company>Musa Bushi</Company>
+    <Authors>Musa Bushi</Authors>
+    <Product>CS Little Helper</Product>
+    <Description>Scania directory and IT support application. Owner: Musa Bushi.</Description>
+    <Copyright>Copyright © 2026 Musa Bushi</Copyright>
+    <ApplicationIcon>media\scania.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+
+    <!-- Code signing properties - configure via MSBuild properties or environment -->
+    <CodeSignCertificatePath Condition="'$(CodeSignCertificatePath)' == ''">$(CodeSignPfxPath)</CodeSignCertificatePath>
+    <CodeSignCertificatePassword Condition="'$(CodeSignCertificatePassword)' == ''">$([System.Environment]::GetEnvironmentVariable('CODESIGN_PASSWORD'))</CodeSignCertificatePassword>
+    <CodeSignTimeStampServer Condition="'$(CodeSignTimeStampServer)' == ''">http://timestamp.digicert.com</CodeSignTimeStampServer>
+    <CodeSignDescription Condition="'$(CodeSignDescription)' == ''">CS Little Helper - Scania IT Support Tool</CodeSignDescription>
+    <CodeSignDescriptionUrl Condition="'$(CodeSignDescriptionUrl)' == ''">https://gitlab.scania.com/MBU4QP/CSlittlehelperV2</CodeSignDescriptionUrl>
+    <CodeSignEnabled Condition="'$(CodeSignEnabled)' == ''">false</CodeSignEnabled>
+    <SignToolPath Condition="'$(SignToolPath)' == ''"></SignToolPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>CSLittleHelper.Tests</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyMetadata Include="Owner" Value="Musa Bushi" />
+    <Content Include="media\scania.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Core dependencies -->
+    <PackageReference Include="Krypton.Toolkit" Version="105.26.7.201" />
+    <PackageReference Include="Microsoft.Management.Infrastructure" Version="3.0.0" />
+    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.7" />
+    <!-- Code quality & analysis -->
+    <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="all" />
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="9.32.0.97167" PrivateAssets="all" />
+    <!-- <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="8.0.0" PrivateAssets="all" /> -->
+    <!-- Logging -->
+    <PackageReference Include="Serilog" Version="3.1.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="5.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="5.0.1" />
+    <!-- Dependency injection (for future scalability) -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.0" />
+    <!-- Testing (separate test project recommended, but available here) -->
+    <PackageReference Include="xunit" Version="2.9.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <PackageReference Include="Moq" Version="4.20.70" />
+    <PackageReference Include="FluentAssertions" Version="6.12.1" />
+  </ItemGroup>
+
+  <!-- Code signing target - runs after publish when CodeSignEnabled=true -->
+  <Target Name="CodeSign" Condition="'$(CodeSignEnabled)' == 'true'" AfterTargets="Publish">
+    <PropertyGroup>
+      <_ExePath>$(PublishDir)$(AssemblyName).exe</_ExePath>
+      <_PfxPath>$(CodeSignCertificatePath)</_PfxPath>
+      <_PfxPassword>$(CodeSignCertificatePassword)</_PfxPassword>
+      <_TimeStampServer>$(CodeSignTimeStampServer)</_TimeStampServer>
+      <_SignToolPath>$(SignToolPath)</_SignToolPath>
+      <_Description>$(CodeSignDescription)</_Description>
+      <_DescriptionUrl>$(CodeSignDescriptionUrl)</_DescriptionUrl>
+    </PropertyGroup>
+
+    <Error Condition="!$([System.IO.File]::Exists($(_ExePath)))" Text="Published executable not found: $(_ExePath)" />
+    <Error Condition="!$([System.IO.File]::Exists($(_PfxPath)))" Text="Code-signing certificate not found: $(_PfxPath)" />
+
+    <Exec Command="powershell.exe -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build\sign-code.ps1&quot; -ExePath &quot;$(_ExePath)&quot; -PfxPath &quot;$(_PfxPath)&quot; -PfxPassword &quot;$(_PfxPassword)&quot; -TimeStampServer &quot;$(_TimeStampServer)&quot; -SignToolPath &quot;$(_SignToolPath)&quot; -Description &quot;$(_Description)&quot; -DescriptionUrl &quot;$(_DescriptionUrl)&quot;" />
+  </Target>
+
+</Project>

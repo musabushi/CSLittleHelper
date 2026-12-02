@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <DisableImplicitTargetFrameworkAttributes>true</DisableImplicitTargetFrameworkAttributes>
+    <DisableImplicitNamespaceImports>true</DisableImplicitNamespaceImports>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <SkipUpgradeNetAnalyzersNuGetWarning>true</SkipUpgradeNetAnalyzersNuGetWarning>
+    <NoWarn>$(NoWarn);CS8625;SA0001</NoWarn>
+  </PropertyGroup>
+</Project>

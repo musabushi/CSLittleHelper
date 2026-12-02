@@ -9,7 +9,7 @@ namespace CSLittleHelper;
 /// </summary>
 internal sealed class CardPanel : Panel
 {
-    private int _radius = Theme.CardRadius;
+    private int _radius = Theme.RadiusLg;
     private Color _fillColor = Theme.Surface;
     private Color _borderColor = Theme.Border;
     private bool _drawBorder = true;
@@ -92,26 +92,15 @@ internal sealed class CardPanel : Panel
         // Fill background
         Theme.FillRounded(e.Graphics, bounds, Radius, FillColor);
 
-        // Soft multi-layer drop shadow for elevation
+        // Soft drop shadow: draw a slightly darker offset rect behind the card
         if (_elevation > 0 && bounds.Height > 12)
         {
-            var shadowColor = Color.FromArgb(40, 0, 0, 0);
-            for (int i = _elevation; i >= 1; i--)
-            {
-                var offset = i * 2;
-                var shadowBounds = new Rectangle(
-                    bounds.X + offset,
-                    bounds.Y + offset,
-                    bounds.Width - offset * 2,
-                    bounds.Height - offset * 2);
-                using var shadowPath = new GraphicsPath();
-                shadowPath.AddLine(shadowBounds.X, shadowBounds.Y, shadowBounds.Right, shadowBounds.Y);
-                shadowPath.AddLine(shadowBounds.Right, shadowBounds.Y, shadowBounds.Right, shadowBounds.Bottom);
-                shadowPath.AddLine(shadowBounds.Right, shadowBounds.Bottom, shadowBounds.X, shadowBounds.Bottom);
-                shadowPath.AddLine(shadowBounds.X, shadowBounds.Bottom, shadowBounds.X, shadowBounds.Y);
-                using var shadowBrush = new SolidBrush(Color.FromArgb(30 - i * 4, 0, 0, 0));
-                e.Graphics.FillPath(shadowBrush, shadowPath);
-            }
+            var shadowBounds = new Rectangle(
+                bounds.X + 2, bounds.Y + 2,
+                bounds.Width - 4, bounds.Height - 4);
+            using var shadowPath = Theme.RoundedRect(shadowBounds, Radius);
+            using var shadowBrush = new SolidBrush(Color.FromArgb(60, 0, 0, 0));
+            e.Graphics.FillPath(shadowBrush, shadowPath);
         }
 
         // Draw border

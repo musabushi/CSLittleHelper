@@ -48,7 +48,7 @@ internal sealed class ModernButton : Button
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public int Radius { get; set; } = Theme.RadiusMd;
+    public int Radius { get; set; } = Theme.RadiusLg;
 
     /// <summary>When false the caller controls the width (used in toolbars).</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -215,9 +215,9 @@ internal sealed class ModernButton : Button
                     ? (Theme.AccentHover, Theme.AccentHover, Color.Empty, Color.White)
                     : (Theme.Accent, Theme.Accent, Color.Empty, Color.White),
             ButtonKind.Secondary => _pressed
-                ? (Theme.SurfaceSunken, Theme.SurfaceSunken, Theme.BorderStrong, Theme.Text)
+                ? (Theme.SurfaceAlt, Theme.SurfaceAlt, Theme.BorderStrong, Theme.Text)
                 : _hover
-                    ? (Theme.SurfaceHover, Theme.SurfaceHover, Theme.BorderHover, Theme.Text)
+                    ? (Theme.SurfaceAlt, Theme.SurfaceAlt, Theme.BorderHover, Theme.Text)
                     : (Theme.Surface, Theme.Surface, Theme.BorderStrong, Theme.Text),
             ButtonKind.Outline => _pressed
                 ? (Theme.AccentLight, Theme.AccentLight, Theme.AccentPressed, Theme.AccentPressed)
@@ -225,9 +225,9 @@ internal sealed class ModernButton : Button
                     ? (Theme.AccentSoft, Theme.AccentSoft, Theme.Accent, Theme.Accent)
                     : (Color.Transparent, Color.Transparent, Theme.BorderStrong, Theme.TextSecondary),
             ButtonKind.Ghost => _pressed
-                ? (Theme.SurfaceSunken, Theme.SurfaceSunken, Color.Empty, Theme.Text)
+                ? (Theme.SurfaceAlt, Theme.SurfaceAlt, Color.Empty, Theme.Text)
                 : _hover
-                    ? (Theme.SurfaceSunken, Theme.SurfaceSunken, Color.Empty, Theme.Text)
+                    ? (Theme.SurfaceAlt, Theme.SurfaceAlt, Color.Empty, Theme.Text)
                     : (Color.Transparent, Color.Transparent, Color.Empty, Theme.TextSecondary),
             ButtonKind.Danger => _pressed
                 ? (Theme.DangerSoft, Theme.DangerSoft, Theme.Danger, Theme.Danger)

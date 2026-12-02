@@ -159,7 +159,6 @@ internal sealed class ServicesManagementControl : Panel
             return;
         }
 
-        var verb = action.ToLowerInvariant();
         var confirm = MessageBox.Show(this, $"{action} {serviceNames.Count} service(s)?", $"Confirm {action}", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (confirm != DialogResult.Yes)
         {

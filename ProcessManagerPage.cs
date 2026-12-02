@@ -124,6 +124,7 @@ internal sealed class ProcessManagerPage : Panel
                 var respondingColor = proc.Responding ? Theme.Success : Theme.Danger;
                 var rowIndex = _grid.Rows.Add(proc.ProcessName, proc.Id, proc.CPU.ToString("F1"), FormatBytes(proc.WorkingSet), FormatBytes(proc.VirtualMemory), proc.StartTime.ToString("yyyy-MM-dd HH:mm"), proc.Responding ? "Yes" : "No", proc.MainWindowTitle, proc.SessionId);
                 _grid.Rows[rowIndex].DefaultCellStyle.ForeColor = Theme.Text;
+                _grid.Rows[rowIndex].Cells[6].Style.ForeColor = respondingColor;
             }
 
             _statusLabel.Text = $"{processes.Count} processes loaded.";
@@ -172,6 +173,7 @@ internal sealed class ProcessManagerPage : Panel
                 var respondingColor = proc.Responding ? Theme.Success : Theme.Danger;
                 var rowIndex = _grid.Rows.Add(proc.ProcessName, proc.Id, proc.CPU.ToString("F1"), FormatBytes(proc.WorkingSet), FormatBytes(proc.VirtualMemory), proc.StartTime.ToString("yyyy-MM-dd HH:mm"), proc.Responding ? "Yes" : "No", proc.MainWindowTitle, proc.SessionId);
                 _grid.Rows[rowIndex].DefaultCellStyle.ForeColor = Theme.Text;
+                _grid.Rows[rowIndex].Cells[6].Style.ForeColor = respondingColor;
             }
 
             _statusLabel.Text = $"{processes.Count} CCM processes loaded.";

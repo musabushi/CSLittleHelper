@@ -169,7 +169,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
                     $alg = [System.Security.Cryptography.HashAlgorithm]::Create('{algorithm}')
-                    $stream = [System.IO.File]::OpenRead('{path.Replace("'", "''")}')
+                    $stream = [System.IO.File]::OpenRead('{safePath}')
                     $hash = $alg.ComputeHash($stream)
                     $stream.Close()
                     [BitConverter]::ToString($hash).Replace('-', '').ToLower()

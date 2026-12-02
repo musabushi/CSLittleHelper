@@ -200,7 +200,6 @@ internal sealed class DirectoryService(string server)
             PropertiesToLoad = { "name", "member;range=0-1499", "distinguishedName" },
         };
         var group = searcher.FindOne() ?? throw new InvalidOperationException("The group could not be read.");
-        var groupName = First(group, "name", "group");
         var start = 0;
         while (true)
         {

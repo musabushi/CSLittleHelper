@@ -57,6 +57,11 @@ internal sealed class ScriptRunnerService : IDisposable
                     throw new InvalidOperationException(
                         string.Join("; ", ps.Streams.Error.Select(e => e.ToString())));
                 }
+
+                if (result.Count == 0 || string.IsNullOrWhiteSpace(result[0].BaseObject?.ToString()))
+                {
+                    throw new InvalidOperationException("The remote PowerShell session did not return a computer name.");
+                }
             }, cancellationToken);
             return "OK";
         }

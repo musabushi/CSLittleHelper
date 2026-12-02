@@ -83,13 +83,13 @@ internal sealed class DevicesPage : Panel
         Controls.Add(mainLayout);
     }
 
-    public async Task LoadDevicesAsync()
+    public Task LoadDevicesAsync()
     {
         var user = _getCurrentUser?.Invoke();
         if (user is null)
         {
             _setStatus("Search for a user first.");
-            return;
+            return Task.CompletedTask;
         }
 
         _setStatus("Loading devices...");
@@ -97,29 +97,17 @@ internal sealed class DevicesPage : Panel
 
         try
         {
-            // Check if user has associated computers
-            if (user.TryGetValue("DirectGroupsRaw", out var groupsRaw))
-            {
-                var groups = groupsRaw.Split('|', StringSplitOptions.RemoveEmptyEntries);
-                
-                // Simulated device data - in real implementation, query ConfigMgr or AD
-                // For now, show placeholder data
-                _grid.Rows.Add("DESKTOP-" + _getCurrentUserAccount?.Invoke()?.ToUpper(), "Workstation", "Windows 11 Pro", DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd HH:mm"), "Active", "Primary device");
-                _grid.Rows.Add("LAPTOP-" + _getCurrentUserAccount?.Invoke()?.ToUpper(), "Laptop", "Windows 11 Enterprise", DateTime.Now.AddDays(-3).ToString("yyyy-MM-dd HH:mm"), "Active", "Mobile device");
-            }
-            else
-            {
-                _grid.Rows.Add("\u2014", "\u2014", "\u2014", "\u2014", "No data", "No group membership found");
-            }
-
-            _statusLabel.Text = $"Devices loaded for {_getCurrentUserAccount?.Invoke() ?? "unknown"}.";
-            _setStatus($"Devices loaded for {_getCurrentUserAccount?.Invoke() ?? "unknown"}.");
+            var account = _getCurrentUserAccount?.Invoke() ?? "unknown";
+            _statusLabel.Text = $"No assigned-device source is configured for {account}. Use Computers to search the directory.";
+            _setStatus("Device assignment lookup is not configured; search the directory from Computers.");
         }
         catch (Exception ex)
         {
             _statusLabel.Text = $"Error: {ex.Message}";
             _setStatus($"Failed to load devices: {ex.Message}");
         }
+
+        return Task.CompletedTask;
     }
 
     private void SearchUserComputers()

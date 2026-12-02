@@ -152,7 +152,7 @@ internal sealed class ScheduledTasksService : IDisposable
                 var action = enabled ? "Enable" : "Disable";
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
-                    $task = Get-ScheduledTask -TaskName '{taskName.Replace("'", "''")}' -TaskPath '{taskPath.Replace("'", "''")}' -ErrorAction Stop
+                    $task = Get-ScheduledTask -TaskName '{safeName}' -TaskPath '{safePath}' -ErrorAction Stop
                     {action}-ScheduledTask -InputObject $task -ErrorAction Stop
                     'True'
                 ";
@@ -168,7 +168,8 @@ internal sealed class ScheduledTasksService : IDisposable
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"Failed to { (true ? "enable" : "disable") } task: {ex.Message}", ex);
+            var actionName = enabled ? "enable" : "disable";
+            throw new InvalidOperationException($"Failed to {actionName} task: {ex.Message}", ex);
         }
     }
 
@@ -235,7 +236,7 @@ internal sealed class ScheduledTasksService : IDisposable
                 var script = $@"
                     $ErrorActionPreference = 'Stop'
                     $logs = Get-WinEvent -LogName 'Microsoft-Windows-TaskScheduler/Operational' -MaxEvents {maxEntries * 2} -ErrorAction SilentlyContinue | Where-Object {{
-                        $_.Properties[0].Value -eq '{taskName.Replace("'", "''")}' -and $_.Properties[1].Value -like '*{taskPath.Replace("'", "''")}*'
+                        $_.Properties[0].Value -eq '{safeName}' -and $_.Properties[1].Value -like '*{safePath}*'
                     }} | Select-Object -First {maxEntries} TimeCreated, Id, LevelDisplayName, Message | ConvertTo-Json -Depth 2
                 ";
 

@@ -6,8 +6,8 @@ using Serilog;
 namespace CSLittleHelper;
 
 /// <summary>
-/// Audit trail for directory account write actions.
-/// Records who performed what action, on which account, from which machine, and when.
+/// Local audit trail for account and remote support actions.
+/// Records who performed what action, on which target, from which machine, and when.
 /// </summary>
 internal sealed class AuditService : IDisposable
 {
@@ -17,7 +17,7 @@ internal sealed class AuditService : IDisposable
 
     public AuditService(string? logDirectory = null)
     {
-        var dir = logDirectory ?? Path.Combine(AppContext.BaseDirectory, "logs");
+        var dir = logDirectory ?? AppPaths.LogDirectory;
         Directory.CreateDirectory(dir);
         _logPath = Path.Combine(dir, "audit.jsonl");
     }

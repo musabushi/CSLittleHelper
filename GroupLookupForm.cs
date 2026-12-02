@@ -279,6 +279,13 @@ internal sealed class GroupLookupForm : Form
         }
         catch (Exception ex)
         {
+            _auditService.Record(
+                action: "GroupMemberAddFailed",
+                targetAccount: memberDn.Trim(),
+                targetDn: group.DistinguishedName,
+                performedBy: Environment.UserName,
+                fromMachine: Environment.MachineName,
+                details: $"Failed ({ex.GetType().Name}) adding member to '{group.Name}'");
             _status.Text = "Failed to add member.";
             MessageBox.Show(this, ex.Message, "Add member failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
@@ -326,6 +333,13 @@ internal sealed class GroupLookupForm : Form
         }
         catch (Exception ex)
         {
+            _auditService.Record(
+                action: "GroupMemberRemoveFailed",
+                targetAccount: memberAccount,
+                targetDn: group.DistinguishedName,
+                performedBy: Environment.UserName,
+                fromMachine: Environment.MachineName,
+                details: $"Failed ({ex.GetType().Name}) removing member '{memberName}'");
             _status.Text = "Failed to remove member.";
             MessageBox.Show(this, ex.Message, "Remove member failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }

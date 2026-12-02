@@ -282,6 +282,13 @@ internal sealed class ServiceNowPage : Panel
         }
         catch (Exception ex)
         {
+            _auditService.Record(
+                action: "ServiceNowIncidentCreationFailed",
+                targetAccount: _callerBox.Text.Trim(),
+                targetDn: _computerBox.Text.Trim(),
+                performedBy: Environment.UserName,
+                fromMachine: Environment.MachineName,
+                details: $"Failed ({ex.GetType().Name}) from ServiceNow page");
             _setStatus($"ServiceNow error: {ex.Message}");
             MessageBox.Show(this, ex.Message, "Failed to create ticket", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }

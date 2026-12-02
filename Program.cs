@@ -14,13 +14,15 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        Directory.CreateDirectory(AppPaths.LogDirectory);
+
         // Initialize Serilog
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .WriteTo.Console()
-            .WriteTo.File("logs/cslh-.txt", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7)
+            .WriteTo.File(Path.Combine(AppPaths.LogDirectory, "cslh-.txt"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7)
             .CreateLogger();
 
         try

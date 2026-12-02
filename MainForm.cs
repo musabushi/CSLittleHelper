@@ -1751,7 +1751,8 @@ internal sealed class MainForm : Form
             _clientCenterConnection,
             () => _currentComputerDnsName,
             msg => _status.Text = msg,
-            RefreshCurrentViewAsync);
+            RefreshCurrentViewAsync,
+            _auditService);
         ReplacePageContent(_powerShellRunnerPage, page);
     }
 
@@ -2317,12 +2318,15 @@ internal sealed class MainForm : Form
                     : returnCode.Value == 0
                         ? "Accepted by the Configuration Manager client (return code 0). The action may continue in the background."
                         : $"The Configuration Manager client returned code {returnCode.Value}.";
+                var outcome = returnCode switch { null => "unknown", 0 => "success", _ => "failed" };
+                RecordSupportAction(actionName, target, outcome, result);
                 _clientCenterGrid.Rows.Add("Last action", actionName);
                 _clientCenterGrid.Rows.Add("Action result", result);
                 _status.Text = $"{actionName} on {target}: {result}";
             }
             catch (Exception ex)
             {
+                RecordSupportAction(actionName, target, $"failed ({ex.GetType().Name})", "The action could not be started.");
                 _clientCenterGrid.Rows.Add("Last action", actionName);
                 _clientCenterGrid.Rows.Add("Action result", $"Failed: {ex.Message}");
                 throw;
@@ -2347,10 +2351,19 @@ internal sealed class MainForm : Form
         await WithBusyAsync(async () =>
         {
             var connection = _clientCenterConnection;
-            var result = await Task.Run(() => new ConfigMgrClientService(connection).RunGpUpdateComputer(target));
-            _clientCenterGrid.Rows.Add("Last action", "GPUpdate (computer policy)");
-            _clientCenterGrid.Rows.Add("Action result", result);
-            _status.Text = $"GPUpdate (computer policy) on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            try
+            {
+                var result = await Task.Run(() => new ConfigMgrClientService(connection).RunGpUpdateComputer(target));
+                RecordSupportAction("GPUpdate (computer policy)", target, "success", result);
+                _clientCenterGrid.Rows.Add("Last action", "GPUpdate (computer policy)");
+                _clientCenterGrid.Rows.Add("Action result", result);
+                _status.Text = $"GPUpdate (computer policy) on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            }
+            catch (Exception ex)
+            {
+                RecordSupportAction("GPUpdate (computer policy)", target, $"failed ({ex.GetType().Name})", "The action could not be started.");
+                throw;
+            }
         }, "GPUpdate failed", "GPUpdate could not be started. Check WinRM access and permissions.");
     }
 
@@ -2371,10 +2384,19 @@ internal sealed class MainForm : Form
         await WithBusyAsync(async () =>
         {
             var connection = _clientCenterConnection;
-            var result = await Task.Run(() => new ConfigMgrClientService(connection).ClearClientCache(target));
-            _clientCenterGrid.Rows.Add("Last action", "Clear CCM cache");
-            _clientCenterGrid.Rows.Add("Action result", result);
-            _status.Text = $"Clear CCM cache on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            try
+            {
+                var result = await Task.Run(() => new ConfigMgrClientService(connection).ClearClientCache(target));
+                RecordSupportAction("Clear CCM cache", target, GetSupportResultOutcome(result), "CCM cache operation completed.");
+                _clientCenterGrid.Rows.Add("Last action", "Clear CCM cache");
+                _clientCenterGrid.Rows.Add("Action result", result);
+                _status.Text = $"Clear CCM cache on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            }
+            catch (Exception ex)
+            {
+                RecordSupportAction("Clear CCM cache", target, $"failed ({ex.GetType().Name})", "The action could not be completed.");
+                throw;
+            }
         }, "Clear CCM cache failed", "Could not clear the CCM cache. Check WinRM access and local administrator permissions.");
     }
 
@@ -2399,10 +2421,19 @@ internal sealed class MainForm : Form
         await WithBusyAsync(async () =>
         {
             var connection = _clientCenterConnection;
-            var result = await Task.Run(() => new ConfigMgrClientService(connection).UninstallProgram(target, programName.Trim()));
-            _clientCenterGrid.Rows.Add("Last action", $"Uninstall program: {programName}");
-            _clientCenterGrid.Rows.Add("Action result", result);
-            _status.Text = $"Uninstall '{programName}' on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            try
+            {
+                var result = await Task.Run(() => new ConfigMgrClientService(connection).UninstallProgram(target, programName.Trim()));
+                RecordSupportAction("Uninstall program", target, GetSupportResultOutcome(result), programName.Trim());
+                _clientCenterGrid.Rows.Add("Last action", $"Uninstall program: {programName}");
+                _clientCenterGrid.Rows.Add("Action result", result);
+                _status.Text = $"Uninstall '{programName}' on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            }
+            catch (Exception ex)
+            {
+                RecordSupportAction("Uninstall program", target, $"failed ({ex.GetType().Name})", programName.Trim());
+                throw;
+            }
         }, "Uninstall program failed", "Could not uninstall the program. Check WinRM access and permissions.");
     }
 
@@ -2430,10 +2461,19 @@ internal sealed class MainForm : Form
         await WithBusyAsync(async () =>
         {
             var connection = _clientCenterConnection;
-            var result = await Task.Run(() => new ConfigMgrClientService(connection).InstallProgram(target, installerPath.Trim(), arguments.Trim()));
-            _clientCenterGrid.Rows.Add("Last action", $"Install program: {installerPath}");
-            _clientCenterGrid.Rows.Add("Action result", result);
-            _status.Text = $"Install program on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            try
+            {
+                var result = await Task.Run(() => new ConfigMgrClientService(connection).InstallProgram(target, installerPath.Trim(), arguments.Trim()));
+                RecordSupportAction("Install program", target, GetSupportResultOutcome(result), Path.GetFileName(installerPath.Trim()));
+                _clientCenterGrid.Rows.Add("Last action", $"Install program: {installerPath}");
+                _clientCenterGrid.Rows.Add("Action result", result);
+                _status.Text = $"Install program on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            }
+            catch (Exception ex)
+            {
+                RecordSupportAction("Install program", target, $"failed ({ex.GetType().Name})", installerPath.Trim());
+                throw;
+            }
         }, "Install program failed", "Could not install the program. Check WinRM access and permissions.");
     }
 
@@ -2454,21 +2494,39 @@ internal sealed class MainForm : Form
         await WithBusyAsync(async () =>
         {
             var connection = _clientCenterConnection;
-            var result = await Task.Run(() => new ConfigMgrClientService(connection).OfferRemoteAssistance(target));
-
-            _auditService.Record(
-                action: "RemoteAssistanceOffered",
-                targetAccount: target,
-                targetDn: target,
-                performedBy: Environment.UserName,
-                fromMachine: Environment.MachineName,
-                details: $"Offered Remote Assistance to {target} via CS Little Helper");
-
-            _clientCenterGrid.Rows.Add("Last action", $"Remote Assistance: {target}");
-            _clientCenterGrid.Rows.Add("Action result", result);
-            _status.Text = $"Remote Assistance on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            try
+            {
+                var result = await Task.Run(() => new ConfigMgrClientService(connection).OfferRemoteAssistance(target));
+                RecordSupportAction("Remote assistance", target, GetSupportResultOutcome(result), "Remote assistance request processed.");
+                _clientCenterGrid.Rows.Add("Last action", $"Remote Assistance: {target}");
+                _clientCenterGrid.Rows.Add("Action result", result);
+                _status.Text = $"Remote Assistance on {target}: {result.Replace(Environment.NewLine, " | ")}";
+            }
+            catch (Exception ex)
+            {
+                RecordSupportAction("Remote assistance", target, $"failed ({ex.GetType().Name})", "The action could not be started.");
+                throw;
+            }
         }, "Remote Assistance failed", "Could not launch Remote Assistance. Check that Remote Assistance is enabled on the target.");
     }
+
+    private void RecordSupportAction(string action, string target, string outcome, string details)
+    {
+        _auditService.Record(
+            action: action,
+            targetAccount: target,
+            targetDn: target,
+            performedBy: Environment.UserName,
+            fromMachine: Environment.MachineName,
+            details: $"{outcome}: {details}");
+    }
+
+    private static string GetSupportResultOutcome(string result) =>
+        result.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
+        result.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
+        result.Contains("error", StringComparison.OrdinalIgnoreCase)
+            ? "failed"
+            : "success";
 
     private void SetClientCenterActionsEnabled(bool enabled)
     {

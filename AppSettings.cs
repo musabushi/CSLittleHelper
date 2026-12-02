@@ -16,9 +16,7 @@ internal sealed class AppSettings
 
     public ServiceNowSettings ServiceNow { get; set; } = new();
 
-    private static string SettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "CSLittleHelper", "settings.json");
+    private static string SettingsPath => Path.Combine(AppPaths.UserDataDirectory, "settings.json");
 
     public static AppSettings Load()
     {
@@ -52,6 +50,14 @@ internal sealed class AppSettings
     public ThemeMode ThemeMode => Enum.TryParse<ThemeMode>(Theme, ignoreCase: true, out var mode)
         ? mode
         : ThemeMode.Light;
+}
+
+internal static class AppPaths
+{
+    internal static string UserDataDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CSLittleHelper");
+
+    internal static string LogDirectory => Path.Combine(UserDataDirectory, "logs");
 }
 
 internal sealed class ServiceNowSettings

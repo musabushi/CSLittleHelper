@@ -13,6 +13,7 @@ internal sealed class PowerShellRunnerPage : Panel
     private readonly Func<string?> _getCurrentComputer;
     private readonly Action<string> _setStatus;
     private readonly Func<Task> _refreshCurrentView;
+    private readonly AuditService _auditService;
 
     private readonly ScriptEditor _editor = new();
     private readonly ListBox _scriptList = new();
@@ -35,12 +36,13 @@ internal sealed class PowerShellRunnerPage : Panel
     private ScriptRunnerService? _runner;
     private CancellationTokenSource? _cts;
 
-    public PowerShellRunnerPage(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> refreshCurrentView)
+    public PowerShellRunnerPage(ClientCenterConnectionSettings connection, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> refreshCurrentView, AuditService auditService)
     {
         _connection = connection;
         _getCurrentComputer = getCurrentComputer;
         _setStatus = setStatus;
         _refreshCurrentView = refreshCurrentView;
+        _auditService = auditService;
 
         Dock = DockStyle.Fill;
         BackColor = Theme.Page;
@@ -281,11 +283,14 @@ internal sealed class PowerShellRunnerPage : Panel
         _cts = new CancellationTokenSource();
         var timeout = GetTimeoutSeconds();
         _cts.CancelAfter(TimeSpan.FromSeconds(timeout));
+        var runStartedUtc = DateTime.UtcNow;
 
         try
         {
             _runner = new ScriptRunnerService(_connection, computer);
             var result = await _runner.ExecuteAsync(_currentScript, _cts.Token);
+
+            RecordScriptAudit(computer, result.Success ? "success" : "failed", result.Duration);
 
             _outputLabel.Text = result.Success ? "Output (Success)" : "Output (Failed)";
             _statusLabel.Text = result.Success ? $"Completed in {result.Duration.TotalSeconds:F1}s" : $"Failed after {result.Duration.TotalSeconds:F1}s";
@@ -306,6 +311,7 @@ internal sealed class PowerShellRunnerPage : Panel
         }
         catch (OperationCanceledException)
         {
+            RecordScriptAudit(computer, "cancelled", DateTime.UtcNow - runStartedUtc);
             _outputLabel.Text = "Output (Cancelled)";
             _statusLabel.Text = "Execution cancelled or timed out";
             _output.SelectionColor = Theme.Warning;
@@ -314,6 +320,7 @@ internal sealed class PowerShellRunnerPage : Panel
         }
         catch (Exception ex)
         {
+            RecordScriptAudit(computer, $"failed ({ex.GetType().Name})", DateTime.UtcNow - runStartedUtc);
             _outputLabel.Text = "Output (Error)";
             _statusLabel.Text = "Error";
             _output.SelectionColor = Theme.Danger;
@@ -335,6 +342,17 @@ internal sealed class PowerShellRunnerPage : Panel
             _cts = null;
             _output.ScrollToCaret();
         }
+    }
+
+    private void RecordScriptAudit(string computer, string outcome, TimeSpan duration)
+    {
+        _auditService.Record(
+            action: "PowerShellScriptExecuted",
+            targetAccount: computer,
+            targetDn: computer,
+            performedBy: Environment.UserName,
+            fromMachine: Environment.MachineName,
+            details: $"{outcome}: script '{_currentScript?.Name ?? "Unknown"}' completed in {duration.TotalSeconds:F1}s");
     }
 
     private int GetTimeoutSeconds() => _timeoutCombo.SelectedIndex switch

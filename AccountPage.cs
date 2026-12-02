@@ -219,6 +219,13 @@ internal sealed class AccountPage : Panel
         }
         catch (Exception ex)
         {
+            _auditService.Record(
+                action: enable ? "AccountEnableFailed" : "AccountDisableFailed",
+                targetAccount: accountName,
+                targetDn: dn,
+                performedBy: Environment.UserName,
+                fromMachine: Environment.MachineName,
+                details: $"Failed ({ex.GetType().Name}) via CS Little Helper");
             _setStatus($"Failed to {actionWord} account: {ex.Message}");
             MessageBox.Show(this, ex.Message, $"Failed to {actionWord} account", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
@@ -265,6 +272,13 @@ internal sealed class AccountPage : Panel
         }
         catch (Exception ex)
         {
+            _auditService.Record(
+                action: "AccountUnlockFailed",
+                targetAccount: accountName,
+                targetDn: dn,
+                performedBy: Environment.UserName,
+                fromMachine: Environment.MachineName,
+                details: $"Failed ({ex.GetType().Name}) via CS Little Helper");
             _setStatus($"Failed to unlock account: {ex.Message}");
             MessageBox.Show(this, ex.Message, "Failed to unlock account", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }

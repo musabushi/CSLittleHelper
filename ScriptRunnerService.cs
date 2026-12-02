@@ -104,9 +104,22 @@ internal sealed class ScriptRunnerService : IDisposable
                 var output = new StringBuilder();
                 var error = new StringBuilder();
 
-                // Synchronous invoke inside Task.Run. Cancellation is
-                // cooperative: we check the token before starting.
+                // Invoke is synchronous, so stop the active pipeline from the
+                // cancellation callback instead of only cancelling Task.Run.
+                using var cancellationRegistration = cancellationToken.Register(() =>
+                {
+                    try
+                    {
+                        powerShell.Stop();
+                    }
+                    catch
+                    {
+                        // The pipeline may already have completed or stopped.
+                    }
+                });
+                cancellationToken.ThrowIfCancellationRequested();
                 var psObjects = powerShell.Invoke();
+                cancellationToken.ThrowIfCancellationRequested();
 
                 foreach (var obj in psObjects)
                 {
@@ -129,9 +142,13 @@ internal sealed class ScriptRunnerService : IDisposable
         }
         catch (OperationCanceledException)
         {
-            result.Success = false;
-            result.Error = "Execution was cancelled.";
             StopRunspace();
+            throw;
+        }
+        catch (PipelineStoppedException) when (cancellationToken.IsCancellationRequested)
+        {
+            StopRunspace();
+            throw new OperationCanceledException("PowerShell execution was cancelled.", cancellationToken);
         }
         catch (Exception ex)
         {

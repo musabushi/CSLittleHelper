@@ -307,9 +307,9 @@ internal sealed class PowerShellRunnerPage : Panel
         catch (OperationCanceledException)
         {
             _outputLabel.Text = "Output (Cancelled)";
-            _statusLabel.Text = $"Cancelled after {timeout}s";
+            _statusLabel.Text = "Execution cancelled or timed out";
             _output.SelectionColor = Theme.Warning;
-            _output.AppendText($"\n>>> Execution cancelled after {timeout} seconds.\n");
+            _output.AppendText("\n>>> Execution cancelled or timed out.\n");
             _output.SelectionColor = Theme.LogText;
         }
         catch (Exception ex)

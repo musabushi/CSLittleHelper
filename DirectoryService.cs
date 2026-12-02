@@ -29,10 +29,12 @@ internal sealed class DirectoryService(string server)
     public List<DirectoryChoice> SearchUsers(string text, int skip = 0, int take = SearchPageSize)
     {
         var q = Escape(text.Trim());
-        return Search($"(&(objectCategory=person)(objectClass=user)(|(sAMAccountName=*{q}*)(displayName=*{q}*)(mail=*{q}*)))",
+        return Search(
+            $"(&(objectCategory=person)(objectClass=user)(|(sAMAccountName=*{q}*)(displayName=*{q}*)(mail=*{q}*)))",
             ["displayName", "sAMAccountName", "mail", "distinguishedName"], MaxSearchResults)
             .Skip(skip).Take(take)
-            .Select(x => new DirectoryChoice(First(x, "displayName", First(x, "sAMAccountName", "Unknown")),
+            .Select(x => new DirectoryChoice(
+                First(x, "displayName", First(x, "sAMAccountName", "Unknown")),
                 First(x, "sAMAccountName", string.Empty), First(x, "mail", string.Empty), First(x, "distinguishedName", string.Empty)))
             .ToList();
     }
@@ -40,7 +42,8 @@ internal sealed class DirectoryService(string server)
     public List<DirectoryChoice> SearchComputers(string text, int skip = 0, int take = SearchPageSize)
     {
         var q = Escape(text.Trim());
-        return Search($"(&(objectCategory=computer)(|(name=*{q}*)(sAMAccountName=*{q}*)(dNSHostName=*{q}*)(description=*{q}*)))",
+        return Search(
+            $"(&(objectCategory=computer)(|(name=*{q}*)(sAMAccountName=*{q}*)(dNSHostName=*{q}*)(description=*{q}*)))",
             ["name", "sAMAccountName", "dNSHostName", "operatingSystem", "distinguishedName"], MaxSearchResults)
             .Skip(skip).Take(take)
             .Select(x => new DirectoryChoice(First(x, "name", "Unknown"), First(x, "sAMAccountName", string.Empty),
@@ -151,7 +154,8 @@ internal sealed class DirectoryService(string server)
 
     public Dictionary<string, string> GetComputer(string distinguishedName)
     {
-        var row = FindOne($"(&(objectCategory=computer)(distinguishedName={Escape(distinguishedName)}))",
+        var row = FindOne(
+            $"(&(objectCategory=computer)(distinguishedName={Escape(distinguishedName)}))",
             ["name", "sAMAccountName", "dNSHostName", "description", "operatingSystem", "operatingSystemVersion",
                 "managedBy", "userAccountControl", "lastLogonTimestamp", "whenCreated", "whenChanged", "memberOf", "distinguishedName"])
             ?? throw new InvalidOperationException("The selected computer was not found in Active Directory.");
@@ -164,7 +168,8 @@ internal sealed class DirectoryService(string server)
             ["Enabled"] = IsEnabled(row) ? "Yes" : "No", ["Managed by"] = ManagerName(First(row, "managedBy", string.Empty)),
             ["Last sign-in"] = FileTime(row, "lastLogonTimestamp"), ["Created"] = DateValue(row, "whenCreated"),
             ["Modified"] = DateValue(row, "whenChanged"),
-            ["Direct groups"] = string.Join(Environment.NewLine, Multi(row, "memberOf").Split(Environment.NewLine,
+            ["Direct groups"] = string.Join(Environment.NewLine, Multi(row, "memberOf").Split(
+                Environment.NewLine,
                 StringSplitOptions.RemoveEmptyEntries).Select(DnName).OrderBy(x => x)),
         };
         return result;
@@ -173,10 +178,12 @@ internal sealed class DirectoryService(string server)
     public List<DirectoryChoice> SearchGroups(string text, int skip = 0, int take = SearchPageSize)
     {
         var q = Escape(text.Trim());
-        return Search($"(&(objectCategory=group)(|(name=*{q}*)(sAMAccountName=*{q}*)(displayName=*{q}*)))",
+        return Search(
+            $"(&(objectCategory=group)(|(name=*{q}*)(sAMAccountName=*{q}*)(displayName=*{q}*)))",
             ["name", "sAMAccountName", "displayName", "description", "distinguishedName"], MaxSearchResults)
             .Skip(skip).Take(take)
-            .Select(x => new DirectoryChoice(First(x, "displayName", First(x, "name", "Unknown")),
+            .Select(x => new DirectoryChoice(
+                First(x, "displayName", First(x, "name", "Unknown")),
                 First(x, "sAMAccountName", string.Empty), First(x, "description", string.Empty), First(x, "distinguishedName", string.Empty)))
             .ToList();
     }
@@ -229,7 +236,8 @@ internal sealed class DirectoryService(string server)
                 var classes = Multi(row, "objectClass");
                 var type = classes.Contains("computer", StringComparison.OrdinalIgnoreCase) ? "Computer" :
                     classes.Contains("group", StringComparison.OrdinalIgnoreCase) ? "Group" : "User";
-                result.Add(new DirectoryChoice(First(row, "name", DnName(memberDn)),
+                result.Add(new DirectoryChoice(
+                    First(row, "name", DnName(memberDn)),
                     First(row, "sAMAccountName", string.Empty), type, memberDn));
             }
 

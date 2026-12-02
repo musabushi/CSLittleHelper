@@ -29,7 +29,8 @@ internal sealed class EventLogService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -75,7 +76,8 @@ internal sealed class EventLogService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

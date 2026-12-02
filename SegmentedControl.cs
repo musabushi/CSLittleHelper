@@ -16,7 +16,8 @@ internal sealed class SegmentedControl : Control
 
     public SegmentedControl(params string[] items)
     {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+        SetStyle(
+            ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         _items = items.Length == 0 ? new[] { "Option" } : items;
         Height = Theme.ButtonHeight;

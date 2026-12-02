@@ -31,7 +31,8 @@ internal sealed class ProcessManagerService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -126,7 +127,8 @@ internal sealed class ProcessManagerService : IDisposable
     {
         try
         {
-            return await Task.Run(() =>
+            return await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -164,7 +166,8 @@ internal sealed class ProcessManagerService : IDisposable
     {
         try
         {
-            return await Task.Run(() =>
+            return await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -205,7 +208,8 @@ internal sealed class ProcessManagerService : IDisposable
     {
         try
         {
-            return await Task.Run(() =>
+            return await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

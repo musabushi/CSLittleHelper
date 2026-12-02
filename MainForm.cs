@@ -321,31 +321,40 @@ internal sealed class MainForm : Form
             _query.Clear();
             _query.Focus();
         };
-        _requestPolicy.Click += async (_, _) => await RunConfigMgrActionAsync("Request machine policy",
+        _requestPolicy.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Request machine policy",
             "This asks the selected client to retrieve its assigned computer policy.",
             service => service.RequestMachinePolicy(_currentComputerDnsName!));
-        _evaluatePolicy.Click += async (_, _) => await RunConfigMgrActionAsync("Evaluate machine policy",
+        _evaluatePolicy.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Evaluate machine policy",
             "This asks the selected client to evaluate its assigned computer policy. Existing deployments may be reevaluated.",
             service => service.EvaluateMachinePolicy(_currentComputerDnsName!));
-        _hardwareInventory.Click += async (_, _) => await RunConfigMgrActionAsync("Hardware inventory",
+        _hardwareInventory.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Hardware inventory",
             "This starts a hardware inventory cycle and sends inventory data according to the client's assigned policy.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.HardwareInventorySchedule));
-        _discoveryRecord.Click += async (_, _) => await RunConfigMgrActionAsync("Data Discovery Record (DDR)",
+        _discoveryRecord.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Data Discovery Record (DDR)",
             "This asks the selected client to send a discovery record to Configuration Manager.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.DiscoveryDataRecordSchedule));
-        _requestUserPolicy.Click += async (_, _) => await RunConfigMgrActionAsync("Request user policy",
+        _requestUserPolicy.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Request user policy",
             "This asks the selected client to retrieve policy for users.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.RequestUserPolicySchedule));
-        _evaluateUserPolicy.Click += async (_, _) => await RunConfigMgrActionAsync("Evaluate user policy",
+        _evaluateUserPolicy.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Evaluate user policy",
             "This asks the selected client to evaluate user policy. User-targeted deployments may be reevaluated.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.EvaluateUserPolicySchedule));
-        _softwareUpdateScan.Click += async (_, _) => await RunConfigMgrActionAsync("Software update scan",
+        _softwareUpdateScan.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Software update scan",
             "This starts a software update scan on the selected client. It does not directly install updates.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.SoftwareUpdateScanSchedule));
-        _softwareUpdateEvaluation.Click += async (_, _) => await RunConfigMgrActionAsync("Software update assignment evaluation",
+        _softwareUpdateEvaluation.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Software update assignment evaluation",
             "This evaluates assigned software update deployments. Required updates may subsequently install and could require a restart.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.SoftwareUpdateEvaluationSchedule));
-        _applicationEvaluation.Click += async (_, _) => await RunConfigMgrActionAsync("Application deployment evaluation",
+        _applicationEvaluation.Click += async (_, _) => await RunConfigMgrActionAsync(
+            "Application deployment evaluation",
             "This asks the selected client to evaluate assigned application deployments. Required deployments may subsequently install or change software.",
             service => service.TriggerSchedule(_currentComputerDnsName!, ConfigMgrClientService.ApplicationEvaluationSchedule));
         _gpUpdate.Click += async (_, _) => await RunGpUpdateAsync();
@@ -1582,7 +1591,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _softwareInventoryTarget;
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             _softwareInventoryTargetLabel.Text = $"Reading {target} over {_clientCenterConnection.Description}…";
             try
@@ -2278,7 +2288,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             await RefreshClientLogsAsync(target, readFirst: true);
             _status.Text = _clientLogItems.Count == 0
@@ -2300,7 +2311,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             await ReadClientLogCoreAsync(target, log);
             _status.Text = $"Retrieved {log.Name} from {_currentComputerName}.";
@@ -2423,7 +2435,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"{explanation}{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Run this Configuration Manager action now?",
             $"Confirm {actionName}", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
@@ -2431,7 +2444,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             var connection = _clientCenterConnection;
             try
@@ -2467,7 +2481,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"This runs gpupdate /force for computer policy on the selected computer. It does not start a restart automatically; some policy changes may still require a later restart.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Run GPUpdate now?",
             "Confirm GPUpdate", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
@@ -2475,7 +2490,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             var connection = _clientCenterConnection;
             try
@@ -2503,7 +2519,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"This clears the entire ConfigMgr client cache (CCMCache folder) on the selected computer. Cached content will be re-downloaded as needed.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Clear CCM cache now?",
             "Confirm clear CCM cache", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
@@ -2511,7 +2528,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             var connection = _clientCenterConnection;
             try
@@ -2546,7 +2564,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"This uninstalls '{programName}' from the selected computer using Win32_Product. This may trigger a Windows Installer consistency check.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}Program: {programName}{Environment.NewLine}{Environment.NewLine}Uninstall now?",
             "Confirm uninstall program", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
@@ -2554,7 +2573,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             var connection = _clientCenterConnection;
             try
@@ -2592,7 +2612,8 @@ internal sealed class MainForm : Form
             "Enter installer command-line arguments (optional):") ?? string.Empty;
 
         var target = _currentComputerDnsName;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"This runs the installer on the selected computer.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}Installer: {installerPath}{Environment.NewLine}Arguments: {arguments}{Environment.NewLine}{Environment.NewLine}Install now?",
             "Confirm install program", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
@@ -2600,7 +2621,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             var connection = _clientCenterConnection;
             try
@@ -2628,7 +2650,8 @@ internal sealed class MainForm : Form
         }
 
         var target = _currentComputerDnsName;
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"This launches Windows Remote Assistance (msra.exe) to offer remote assistance to the selected computer.{Environment.NewLine}{Environment.NewLine}Computer: {target}{Environment.NewLine}{Environment.NewLine}Offer Remote Assistance now?",
             "Confirm Remote Assistance", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
@@ -2636,7 +2659,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             var connection = _clientCenterConnection;
             try
@@ -3094,7 +3118,8 @@ internal sealed class MainForm : Form
                 SetSoftwareInventoryTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
                 var alerts = GetComputerAlerts(data);
-                FillReportPage(_computerPage, data, CreateHealthPanel(alerts,
+                FillReportPage(_computerPage, data, CreateHealthPanel(
+                    alerts,
                         "NO COMPUTER FLAGS", "No flags found in the computer status and sign-in fields checked.", "SIGN-IN RECORD TO CHECK"),
                     ("Computer identity", new[] { "Computer name", "Account", "DNS name", "Description" }),
                     ("System and ownership", new[] { "Operating system", "OS version", "Enabled", "Managed by", "Last sign-in", "Created", "Modified" }),
@@ -3123,7 +3148,8 @@ internal sealed class MainForm : Form
             ("User information", new[] { "First name", "Last name", "Telephone", "Mobile", "Email", "Title", "Employment type" }),
             ("Location information", new[] { "City", "Country", "Company", "Department", "Cost centre", "Building" }));
         var alerts = GetAccountAlerts(data);
-        FillReportPage(_accountPage, data, CreateHealthPanel(alerts,
+        FillReportPage(_accountPage, data, CreateHealthPanel(
+            alerts,
                 "NO WARNINGS FOUND", "No warnings found in the account status and expiration fields checked.", "ACCOUNT SETTING TO REVIEW"),
             ("Account information", new[] { "User ID", "Enabled", "Account locked", "Password never expires", "Password expired", "Password expires", "Last sign-in", "Created", "Last modified", "Account expires", "Last bad password attempt", "Password last set", "Manager", "Allowed logon computers" }));
         _reportData["Account warnings"] = alerts.Count == 0
@@ -3310,7 +3336,8 @@ internal sealed class MainForm : Form
         {
             var days = (DateTime.Today - lastSignInDate.Date).Days;
             if (days > 90)
-                alerts.Add(new DirectoryAlert(AlertLevel.Warning,
+                alerts.Add(new DirectoryAlert(
+                    AlertLevel.Warning,
                     $"The last recorded sign-in was {days} days ago ({lastSignInDate:yyyy-MM-dd}). Check whether this computer is still in use."));
         }
 
@@ -3938,7 +3965,8 @@ internal sealed class MainForm : Form
         IReadOnlyList<InstalledSoftwareItem> software = [];
         var notes = new List<string>();
 
-        await WithBusyAsync(async () =>
+        await WithBusyAsync(
+            async () =>
         {
             await Task.Run(() =>
             {
@@ -3966,7 +3994,8 @@ internal sealed class MainForm : Form
             string? csvPath = null;
             if (software.Count > 0)
             {
-                csvPath = Path.Combine(Path.GetDirectoryName(dialog.FileName) ?? ".",
+                csvPath = Path.Combine(
+                    Path.GetDirectoryName(dialog.FileName) ?? ".",
                     $"{Path.GetFileNameWithoutExtension(dialog.FileName)}-software.csv");
                 File.WriteAllText(csvPath, BuildSoftwareCsv(software), new UTF8Encoding(true));
             }
@@ -4027,7 +4056,8 @@ internal sealed class MainForm : Form
         Line(FormatCaseFileField("Operator", $"{Environment.UserDomainName}\\{Environment.UserName}"));
         Line(FormatCaseFileField("Computer", $"{_currentComputerName} ({target})"));
         Line(FormatCaseFileField("Directory", directoryServer));
-        Line(FormatCaseFileField("ConfigMgr via",
+        Line(FormatCaseFileField(
+            "ConfigMgr via",
             $"{_clientCenterConnection.Description}, port {_clientCenterConnection.Port}, " +
             $"{(_clientCenterConnection.UseSsl ? "HTTPS" : "HTTP")}"));
         Line(FormatCaseFileField("Software rows", software.Count.ToString(CultureInfo.InvariantCulture)));
@@ -4137,14 +4167,16 @@ internal sealed class MainForm : Form
             return first;
         }
 
-        return string.Join(Environment.NewLine,
+        return string.Join(
+            Environment.NewLine,
             new[] { first }.Concat(lines.Skip(1).Select(extra => $"{new string(' ', 27)}{extra}")));
     }
 
     private static string BuildSoftwareCsv(IReadOnlyList<InstalledSoftwareItem> software)
     {
         var lines = new List<string> { "Name,Version,Publisher,InstallDate,Architecture" };
-        lines.AddRange(software.Select(item => string.Join(",",
+        lines.AddRange(software.Select(item => string.Join(
+            ",",
             CsvField(item.Name), CsvField(item.Version), CsvField(item.Publisher),
             CsvField(item.InstallDate), CsvField(item.Architecture))));
         return string.Join(Environment.NewLine, lines) + Environment.NewLine;

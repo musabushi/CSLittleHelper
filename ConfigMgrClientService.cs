@@ -136,123 +136,162 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             assignedSite, automaticAssignment, statusDetails);
     }
 
-    public uint? RequestMachinePolicy(string computerName) => InvokeClientMethod(computerName,
+    public uint? RequestMachinePolicy(string computerName) => InvokeClientMethod(
+        computerName,
         "RequestMachinePolicy", flags: 0u);
 
-    public uint? EvaluateMachinePolicy(string computerName) => InvokeClientMethod(computerName,
+    public uint? EvaluateMachinePolicy(string computerName) => InvokeClientMethod(
+        computerName,
         "EvaluateMachinePolicy");
 
-    public uint? TriggerSchedule(string computerName, string scheduleId) => InvokeClientMethod(computerName,
+    public uint? TriggerSchedule(string computerName, string scheduleId) => InvokeClientMethod(
+        computerName,
         "TriggerSchedule", scheduleId: scheduleId);
 
     // ---- Additional Client Actions (Schedule IDs from SMS_Client) ----
 
-    public uint? HardwareInventory(string computerName, bool full = false) => TriggerSchedule(computerName,
+    public uint? HardwareInventory(string computerName, bool full = false) => TriggerSchedule(
+        computerName,
         full ? "{00000000-0000-0000-0000-000000000001}" : "{00000000-0000-0000-0000-000000000002}");
 
-    public uint? DataDiscovery(string computerName) => TriggerSchedule(computerName,
+    public uint? DataDiscovery(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000003}");
 
-    public uint? SoftwareUpdateScan(string computerName) => TriggerSchedule(computerName,
+    public uint? SoftwareUpdateScan(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000108}");
 
-    public uint? SoftwareUpdateEvaluation(string computerName) => TriggerSchedule(computerName,
+    public uint? SoftwareUpdateEvaluation(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000103}");
 
-    public uint? ApplicationDeploymentEvaluation(string computerName) => TriggerSchedule(computerName,
+    public uint? ApplicationDeploymentEvaluation(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000101}");
 
-    public uint? MachinePolicyRequest(string computerName) => TriggerSchedule(computerName,
+    public uint? MachinePolicyRequest(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000021}");
 
-    public uint? MachinePolicyEvaluate(string computerName) => TriggerSchedule(computerName,
+    public uint? MachinePolicyEvaluate(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000022}");
 
-    public uint? MachinePolicyCleanup(string computerName) => TriggerSchedule(computerName,
+    public uint? MachinePolicyCleanup(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000025}");
 
-    public uint? MachinePolicyValidate(string computerName) => TriggerSchedule(computerName,
+    public uint? MachinePolicyValidate(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000026}");
 
-    public uint? UserPolicyRequest(string computerName) => TriggerSchedule(computerName,
+    public uint? UserPolicyRequest(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000023}");
 
-    public uint? UserPolicyEvaluate(string computerName) => TriggerSchedule(computerName,
+    public uint? UserPolicyEvaluate(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000024}");
 
-    public uint? UserPolicyCleanup(string computerName) => TriggerSchedule(computerName,
+    public uint? UserPolicyCleanup(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000027}");
 
-    public uint? UserPolicyValidate(string computerName) => TriggerSchedule(computerName,
+    public uint? UserPolicyValidate(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000028}");
 
-    public uint? IDMIFCollection(string computerName) => TriggerSchedule(computerName,
+    public uint? IDMIFCollection(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000004}");
 
-    public uint? FileCollection(string computerName) => TriggerSchedule(computerName,
+    public uint? FileCollection(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000005}");
 
-    public uint? SWMeteringUsageReport(string computerName) => TriggerSchedule(computerName,
+    public uint? SWMeteringUsageReport(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000113}");
 
-    public uint? MSISourceListUpdate(string computerName) => TriggerSchedule(computerName,
+    public uint? MSISourceListUpdate(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000114}");
 
-    public uint? AMTProvisionCycle(string computerName) => TriggerSchedule(computerName,
+    public uint? AMTProvisionCycle(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000007}");
 
-    public uint? AppManUserPolicyAction(string computerName) => TriggerSchedule(computerName,
+    public uint? AppManUserPolicyAction(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000030}");
 
-    public uint? AppManMachinePolicyAction(string computerName) => TriggerSchedule(computerName,
+    public uint? AppManMachinePolicyAction(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000031}");
 
-    public uint? AppManGlobalEvaluation(string computerName) => TriggerSchedule(computerName,
+    public uint? AppManGlobalEvaluation(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000032}");
 
-    public uint? PowerManagerSummarizer(string computerName) => TriggerSchedule(computerName,
+    public uint? PowerManagerSummarizer(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000104}");
 
-    public uint? ClientMachineAuthentication(string computerName) => TriggerSchedule(computerName,
+    public uint? ClientMachineAuthentication(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000009}");
 
-    public uint? ClearProxySettingsCache(string computerName) => TriggerSchedule(computerName,
+    public uint? ClearProxySettingsCache(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000010}");
 
-    public uint? RefreshLocationServices(string computerName) => TriggerSchedule(computerName,
+    public uint? RefreshLocationServices(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000011}");
 
-    public uint? TimeoutLocationServices(string computerName) => TriggerSchedule(computerName,
+    public uint? TimeoutLocationServices(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000012}");
 
-    public uint? PeerDPStatusReporting(string computerName) => TriggerSchedule(computerName,
+    public uint? PeerDPStatusReporting(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000013}");
 
-    public uint? PeerDPPackageCheck(string computerName) => TriggerSchedule(computerName,
+    public uint? PeerDPPackageCheck(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000014}");
 
-    public uint? RefreshDefaultMP(string computerName) => TriggerSchedule(computerName,
+    public uint? RefreshDefaultMP(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000015}");
 
-    public uint? CertificateMaintenance(string computerName) => TriggerSchedule(computerName,
+    public uint? CertificateMaintenance(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000016}");
 
-    public uint? StateSystemPolicyCleanup(string computerName) => TriggerSchedule(computerName,
+    public uint? StateSystemPolicyCleanup(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000017}");
 
-    public uint? StateSystemPolicyBulkSendHigh(string computerName) => TriggerSchedule(computerName,
+    public uint? StateSystemPolicyBulkSendHigh(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000018}");
 
-    public uint? StateSystemPolicyBulkSendLow(string computerName) => TriggerSchedule(computerName,
+    public uint? StateSystemPolicyBulkSendLow(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000019}");
 
-    public uint? SendUnsentStateMessages(string computerName) => TriggerSchedule(computerName,
+    public uint? SendUnsentStateMessages(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000020}");
 
-    public uint? ExternalEventDetection(string computerName) => TriggerSchedule(computerName,
+    public uint? ExternalEventDetection(string computerName) => TriggerSchedule(
+        computerName,
         "{00000000-0000-0000-0000-000000000029}");
 
-    public uint? ResetPolicy(string computerName) => InvokeClientMethod(computerName,
+    public uint? ResetPolicy(string computerName) => InvokeClientMethod(
+        computerName,
         "ResetPolicy", flags: 1u);
 
     public IReadOnlyList<InstalledSoftwareItem> ReadInstalledSoftware(string computerName)
@@ -426,7 +465,8 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         var output = powerShell.Invoke();
         if (powerShell.HadErrors)
         {
-            var error = string.Join(Environment.NewLine,
+            var error = string.Join(
+                Environment.NewLine,
                 powerShell.Streams.Error.Select(record => record.Exception?.Message ?? record.ToString()));
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(error)
                 ? "The remote PowerShell action failed."
@@ -805,7 +845,8 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
 
             using var password = connection.CopyPassword()
                 ?? throw new InvalidOperationException("Enter the password for the selected account.");
-            var credential = new CimCredential(PasswordAuthenticationMechanism.Negotiate,
+            var credential = new CimCredential(
+                PasswordAuthenticationMechanism.Negotiate,
                 connection.UserName[..separator], connection.UserName[(separator + 1)..], password);
             options.AddDestinationCredentials(credential);
         }

@@ -33,7 +33,8 @@ internal sealed class RemoteFileSystemService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -108,7 +109,8 @@ internal sealed class RemoteFileSystemService : IDisposable
     {
         try
         {
-            return await Task.Run(() =>
+            return await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -153,7 +155,8 @@ internal sealed class RemoteFileSystemService : IDisposable
     {
         try
         {
-            return await Task.Run(() =>
+            return await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -205,7 +208,8 @@ internal sealed class RemoteFileSystemService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -289,7 +293,8 @@ internal sealed class RemoteFileSystemService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

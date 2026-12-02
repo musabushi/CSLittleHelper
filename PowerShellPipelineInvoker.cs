@@ -13,7 +13,8 @@ internal static class PowerShellPipelineInvoker
         cancellationToken.ThrowIfCancellationRequested();
 
         var asyncResult = powerShell.BeginInvoke();
-        using var cancellationRegistration = cancellationToken.Register(static state =>
+        using var cancellationRegistration = cancellationToken.Register(
+            static state =>
         {
             try
             {

@@ -31,7 +31,8 @@ internal sealed class UpdateComplianceService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -118,7 +119,8 @@ internal sealed class UpdateComplianceService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -183,7 +185,8 @@ internal sealed class UpdateComplianceService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

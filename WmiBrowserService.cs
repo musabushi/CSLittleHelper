@@ -31,7 +31,8 @@ internal sealed class WmiBrowserService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureRunspace();

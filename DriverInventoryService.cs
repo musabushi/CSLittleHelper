@@ -31,7 +31,8 @@ internal sealed class DriverInventoryService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -109,7 +110,8 @@ internal sealed class DriverInventoryService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -171,7 +173,8 @@ internal sealed class DriverInventoryService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

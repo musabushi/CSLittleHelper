@@ -491,7 +491,8 @@ internal sealed class BulkActionsPage : Panel
             ? $"{Environment.NewLine}{Environment.NewLine}This disables {targets.Count} account(s) immediately."
             : string.Empty;
 
-        var answer = MessageBox.Show(this,
+        var answer = MessageBox.Show(
+            this,
             $"Run \"{action}\" on {targets.Count} {noun}(s)?{Environment.NewLine}{Environment.NewLine}" +
             string.Join(Environment.NewLine, targets.Take(8).Select(t => $"• {t.Choice.Name}")) +
             (targets.Count > 8 ? $"{Environment.NewLine}• …and {targets.Count - 8} more" : string.Empty) +

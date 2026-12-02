@@ -47,7 +47,8 @@ internal sealed class AuditService : IDisposable
             {
                 var line = JsonSerializer.Serialize(entry);
                 File.AppendAllText(_logPath, line + Environment.NewLine, Encoding.UTF8);
-                Log.Information("Audit: {Action} on {TargetAccount} ({TargetDn}) by {PerformedBy} from {FromMachine}",
+                Log.Information(
+                    "Audit: {Action} on {TargetAccount} ({TargetDn}) by {PerformedBy} from {FromMachine}",
                     action, targetAccount, targetDn, performedBy, fromMachine);
             }
             catch (Exception ex)

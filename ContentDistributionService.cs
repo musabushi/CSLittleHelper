@@ -31,7 +31,8 @@ internal sealed class ContentDistributionService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -98,7 +99,8 @@ internal sealed class ContentDistributionService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -165,7 +167,8 @@ internal sealed class ContentDistributionService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -223,7 +226,8 @@ internal sealed class ContentDistributionService : IDisposable
     {
         try
         {
-            return await Task.Run(() =>
+            return await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

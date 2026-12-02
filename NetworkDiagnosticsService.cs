@@ -34,7 +34,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -120,7 +121,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 using var client = new TcpClient();
@@ -180,7 +182,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 var hostEntry = Dns.GetHostEntry(_computerName);
@@ -209,7 +212,8 @@ internal sealed class NetworkDiagnosticsService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 ct.ThrowIfCancellationRequested();
                 EnsureRunspace();

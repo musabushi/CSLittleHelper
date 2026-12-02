@@ -61,7 +61,8 @@ internal sealed class CardPanel : Panel
 
     public CardPanel()
     {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+        SetStyle(
+            ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         BackColor = Color.Transparent;
         Margin = new Padding(0);
@@ -91,7 +92,8 @@ internal sealed class CardPanel : Panel
         {
             using var shade = new Pen(Color.FromArgb(16, 22, 34, 52), 2f);
             var inset = Math.Min(Radius, bounds.Width / 3);
-            e.Graphics.DrawLine(shade,
+            e.Graphics.DrawLine(
+                shade,
                 bounds.X + inset + 2, bounds.Bottom - 1,
                 bounds.Right - inset - 2, bounds.Bottom - 1);
         }

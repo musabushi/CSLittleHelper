@@ -42,7 +42,8 @@ internal sealed class ScriptRunnerService : IDisposable
     {
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureRunspace();
@@ -80,7 +81,8 @@ internal sealed class ScriptRunnerService : IDisposable
 
         try
         {
-            await Task.Run(() =>
+            await Task.Run(
+                () =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureRunspace();

@@ -50,23 +50,6 @@ internal sealed class AccountPage : Panel
         Build();
     }
 
-    /// <summary>
-    /// Called by MainForm after login. Configures the ServiceNow client with
-    /// Basic auth using the provided credentials.
-    /// </summary>
-    public void SetServiceNowCredentials(string email, string password)
-    {
-        try
-        {
-            var client = _serviceProvider.GetRequiredService<IServiceNowClient>();
-            client.SetCredentials(email, password);
-        }
-        catch
-        {
-            // ServiceNow not configured; the button will stay disabled.
-        }
-    }
-
     private void Build()
     {
         var mainLayout = new TableLayoutPanel

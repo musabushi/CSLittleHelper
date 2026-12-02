@@ -54,20 +54,8 @@ internal static class Program
             };
 
             Log.Information("Creating MainForm");
-            // Show login dialog first; on cancel, exit the app.
-            using var loginForm = new LoginForm();
-            var loginResult = loginForm.ShowDialog();
-            if (loginResult != DialogResult.OK)
-            {
-                Log.Information("Login cancelled - exiting.");
-                return;
-            }
-
-            Log.Information("Login accepted for {Email}", loginForm.Email);
-
             // Resolve MainForm through DI so constructor-injected services are available
             var form = _services.GetRequiredService<MainForm>();
-            form.SetLoginCredentials(loginForm.Email!, loginForm.Password!);
             Log.Information("MainForm created");
             form.FormClosed += (s, e) => Log.Information("FormClosed: {CloseReason}", e.CloseReason);
             form.Load += (s, e) => Log.Information("Form Load event fired");

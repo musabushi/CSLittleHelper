@@ -25,7 +25,10 @@ internal sealed class WmiBrowserService : IDisposable
     /// <summary>
     /// Executes a WMI/CIM query and returns results as a list of dictionaries.
     /// </summary>
-    public async Task<List<Dictionary<string, object?>>> QueryAsync(string wqlQuery, CancellationToken cancellationToken = default)
+    public async Task<List<Dictionary<string, object?>>> QueryAsync(
+        string wqlQuery,
+        CancellationToken cancellationToken = default,
+        string namespacePath = "root\\cimv2")
     {
         var results = new List<Dictionary<string, object?>>();
 
@@ -42,10 +45,13 @@ internal sealed class WmiBrowserService : IDisposable
                 }
 
                 // Build the query script
+                var safeComputer = EscapePowerShellLiteral(_computerName);
+                var safeNamespace = EscapePowerShellLiteral(namespacePath);
+                var safeQuery = EscapePowerShellLiteral(wqlQuery);
                 var script = $@"
-                    $session = New-CimSession -ComputerName '{_computerName}' @PSBoundParameters
+                    $session = New-CimSession -ComputerName '{safeComputer}'
                     try {{
-                        Get-CimInstance -Query '{wqlQuery.Replace("'", "''")}' -CimSession $session | Select-Object * | ConvertTo-Json -Depth 3
+                        Get-CimInstance -Namespace '{safeNamespace}' -Query '{safeQuery}' -CimSession $session | Select-Object * | ConvertTo-Json -Depth 3
                     }} finally {{
                         Remove-CimSession $session
                     }}
@@ -107,8 +113,13 @@ internal sealed class WmiBrowserService : IDisposable
     /// </summary>
     public async Task<List<string>> GetNamespacesAsync(CancellationToken cancellationToken = default)
     {
-        var results = await QueryAsync("SELECT Name FROM __Namespace", cancellationToken);
-        return results.Select(r => r.GetValueOrDefault("Name")?.ToString() ?? string.Empty).Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
+        var results = await QueryAsync("SELECT Name FROM __Namespace", cancellationToken, "root");
+        return results
+            .Select(result => result.GetValueOrDefault("Name")?.ToString() ?? string.Empty)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.StartsWith("root\\", StringComparison.OrdinalIgnoreCase) ? name : $"root\\{name}")
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     /// <summary>
@@ -116,8 +127,7 @@ internal sealed class WmiBrowserService : IDisposable
     /// </summary>
     public async Task<List<string>> GetClassesAsync(string namespacePath, CancellationToken cancellationToken = default)
     {
-        var safeNs = namespacePath.Replace("\\", "\\\\");
-        var results = await QueryAsync($"SELECT __CLASS FROM meta_class WHERE __this ISA '__Class'", cancellationToken);
+        var results = await QueryAsync("SELECT __CLASS FROM meta_class WHERE __this ISA '__Class'", cancellationToken, namespacePath);
         return results.Select(r => r.GetValueOrDefault("__CLASS")?.ToString() ?? string.Empty).Where(s => !string.IsNullOrEmpty(s)).OrderBy(s => s).ToList();
     }
 
@@ -126,8 +136,8 @@ internal sealed class WmiBrowserService : IDisposable
     /// </summary>
     public async Task<List<string>> GetClassPropertiesAsync(string namespacePath, string className, CancellationToken cancellationToken = default)
     {
-        var safeNs = namespacePath.Replace("\\", "\\\\");
-        var results = await QueryAsync($"SELECT * FROM meta_class WHERE __CLASS = '{className}'", cancellationToken);
+        var safeClassName = className.Replace("'", "''");
+        var results = await QueryAsync($"SELECT * FROM meta_class WHERE __CLASS = '{safeClassName}'", cancellationToken, namespacePath);
         var props = new List<string>();
         foreach (var r in results)
         {
@@ -156,6 +166,8 @@ internal sealed class WmiBrowserService : IDisposable
 
         return dict;
     }
+
+    private static string EscapePowerShellLiteral(string value) => value.Replace("'", "''");
 
     private object? JsonElementToValue(System.Text.Json.JsonElement element)
     {

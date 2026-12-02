@@ -245,6 +245,5 @@ internal sealed class CacheManagementControl : Panel
         _setStatus("Working...");
         try { await work(); }
         catch (Exception ex) { _statusLabel.Text = $"Error: {ex.Message}"; }
-        finally { }
     }
 }

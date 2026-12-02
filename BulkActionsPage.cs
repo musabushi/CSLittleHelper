@@ -537,7 +537,11 @@ internal sealed class BulkActionsPage : Panel
             row.Cells["Result"].Value = "Running…";
             _summary.Text = $"{index + 1} / {targets.Count} · {choice.Name}";
             _statusLine.Text = $"{action}: {choice.Name}";
-            try { _grid.FirstDisplayedScrollingRowIndex = Math.Max(0, row.Index); } catch (InvalidOperationException) { }
+            try { _grid.FirstDisplayedScrollingRowIndex = Math.Max(0, row.Index); }
+            catch (InvalidOperationException)
+            {
+                // The row may no longer be available while the grid updates its view.
+            }
             Application.DoEvents();
 
             try

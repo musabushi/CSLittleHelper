@@ -313,7 +313,7 @@ internal sealed class WmiBrowserControl : Panel
                 _browser = new WmiBrowserService(_connection, computer);
             }
 
-            var results = await _browser.QueryAsync(query, _cts.Token);
+            var results = await _browser.QueryAsync(query, _cts.Token, _selectedNamespace);
 
             if (results.Count == 0)
             {

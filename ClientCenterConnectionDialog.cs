@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Security;
 
 namespace CSLittleHelper;
@@ -52,10 +53,27 @@ internal sealed class ClientCenterConnectionDialog : Form
 
     public ClientCenterConnectionSettings? Result { get; private set; }
 
-    public ClientCenterConnectionDialog(ClientCenterConnectionSettings current)
+    /// <summary>True when the dialog is set to use the current Windows account.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool UseCurrentAccount
+    {
+        get => _useCurrentAccount.Checked;
+        set
+        {
+            _useCurrentAccount.Checked = value;
+            UpdateCredentialInputs();
+        }
+    }
+
+    public ClientCenterConnectionDialog(
+        ClientCenterConnectionSettings current,
+        string? title = null,
+        string? introText = null,
+        string? primaryText = null,
+        string? cancelText = null)
     {
         _current = current;
-        Text = "Configuration Manager connection";
+        Text = title ?? "Configuration Manager connection";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MinimizeBox = false;
@@ -112,7 +130,7 @@ internal sealed class ClientCenterConnectionDialog : Form
 
         var intro = new Label
         {
-            Text = "Sign in with your personal Scania admin account, which must have CDA_GlobalClients_Admin access on the target computer.",
+            Text = introText ?? "Sign in with your personal Scania admin account, which must have CDA_GlobalClients_Admin access on the target computer.",
             Dock = DockStyle.Fill,
             ForeColor = Theme.TextSecondary,
             Font = Theme.Body,
@@ -155,8 +173,8 @@ internal sealed class ClientCenterConnectionDialog : Form
             WrapContents = false,
             Padding = new Padding(0, 7, 0, 0),
         };
-        var save = new ModernButton { Text = "Save for this session", Kind = ButtonKind.Primary, Width = 172, Height = Theme.ButtonHeight, Margin = new Padding(8, 0, 0, 0) };
-        var cancel = new ModernButton { Text = "Cancel", Width = 100, Height = Theme.ButtonHeight, DialogResult = DialogResult.Cancel, Margin = new Padding(0) };
+        var save = new ModernButton { Text = primaryText ?? "Save for this session", Kind = ButtonKind.Primary, Width = 172, Height = Theme.ButtonHeight, Margin = new Padding(8, 0, 0, 0) };
+        var cancel = new ModernButton { Text = cancelText ?? "Cancel", Width = 150, Height = Theme.ButtonHeight, DialogResult = DialogResult.Cancel, Margin = new Padding(0) };
         save.Click += SaveConnection;
         buttons.Controls.AddRange([save, cancel]);
         content.Controls.Add(buttons, 0, 6);

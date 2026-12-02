@@ -166,6 +166,7 @@ internal sealed class MainForm : Form
     private string? _currentServer;
     private string _activePage = "Profile";
     private ClientCenterConnectionSettings _clientCenterConnection = new(null, null, 5985, false);
+    private bool _signInPromptShown;
     // New service instances (lazy-initialized when computer is selected)
     private EventLogService? _eventLogService;
     private NetworkDiagnosticsService? _networkDiagnosticsService;
@@ -428,6 +429,7 @@ internal sealed class MainForm : Form
         };
         Load += (_, _) => { LoadXdsControllers();
             ShowNavScrollBar(); };
+        Shown += (_, _) => PromptForAdminSignIn();
         FormClosing += (_, _) => _shuttingDown = true;
         FormClosed += (_, _) => { ResetServices();
             _clientCenterConnection.Dispose(); };
@@ -801,7 +803,7 @@ internal sealed class MainForm : Form
 
         var role = new Label
         {
-            Text = "MUSA BUSHI",
+            Text = IsElevated() ? "MUSA BUSHI · ADMIN" : "MUSA BUSHI",
             Dock = DockStyle.Fill,
             Font = Theme.Caption,
             ForeColor = Theme.SidebarMuted,
@@ -1163,7 +1165,7 @@ internal sealed class MainForm : Form
     private void UpdateStatusSegments()
     {
         _statusDirectory.Text = _xds.Checked ? "XDS" : "GLOBAL";
-        _statusConnection.Text = _clientCenterConnection.Description;
+        _statusConnection.Text = $"{_clientCenterConnection.Description} · {(IsElevated() ? "Admin" : "No admin rights")}";
         _statusUpdated.Text = _lastRefresh is { } stamp ? $"Updated {stamp:HH:mm}" : "Not updated";
     }
 
@@ -2768,11 +2770,60 @@ internal sealed class MainForm : Form
             return;
         }
 
+        ApplyConnection(dialog.Result);
+    }
+
+    /// <summary>
+    /// Startup sign-in, mirroring the Configuration Manager console's
+    /// "Connection Options": IT support signs in with the Scania admin account
+    /// used for AD, ConfigMgr and remote computer access for this session.
+    /// Cancelling keeps the current (elevated) Windows account.
+    /// </summary>
+    private void PromptForAdminSignIn()
+    {
+        if (_signInPromptShown)
+        {
+            return;
+        }
+
+        _signInPromptShown = true;
+
+        var intro = IsElevated()
+            ? "The app is running as administrator. Sign in with the Scania admin account (for example GLOBAL\\mbukn4) that has CDA_GlobalClients_Admin access on the target computers, or keep the current Windows account."
+            : "Sign in with your Scania admin account (for example GLOBAL\\mbukn4). The app must be started as administrator for AD and remote computer actions to work.";
+
+        using var dialog = new ClientCenterConnectionDialog(
+            _clientCenterConnection, "Admin sign-in", intro, "Sign in", "Use current account");
+        dialog.UseCurrentAccount = !_clientCenterConnection.UsesExplicitCredentials;
+        if (dialog.ShowDialog(this) == DialogResult.OK && dialog.Result is not null)
+        {
+            ApplyConnection(dialog.Result);
+        }
+    }
+
+    private void ApplyConnection(ClientCenterConnectionSettings connection)
+    {
         _clientCenterConnection.Dispose();
-        _clientCenterConnection = dialog.Result;
+        _clientCenterConnection = connection;
         ResetServices();
+        UpdateStatusSegments();
         _clientCenterHint.Text = $"Connection set to {_clientCenterConnection.Description}. Read status to check access.";
-        _status.Text = "Configuration Manager connection settings updated for this session.";
+        _status.Text = "Signed in. Configuration Manager connection updated for this session.";
+    }
+
+    /// <summary>True when the process was started with administrator rights.</summary>
+    private static bool IsElevated()
+    {
+        try
+        {
+            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+            return new System.Security.Principal.WindowsPrincipal(identity)
+                .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void ShowPage(string key)

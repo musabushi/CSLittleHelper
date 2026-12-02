@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using Serilog;
 using Serilog.Events;
+using System.Diagnostics;
+using System.Security.Principal;
 
 namespace CSLittleHelper;
 
@@ -45,6 +47,19 @@ internal static class Program
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
+            // Safety net: the embedded manifest already requires administrator,
+            // but if the app was started through another host, offer to restart
+            // elevated instead of failing mysteriously on AD/WMI calls.
+            if (!IsElevated())
+            {
+                if (RestartElevated())
+                {
+                    return;
+                }
+
+                Log.Warning("Continuing without administrator rights");
+            }
+
             // Handle unhandled exceptions
             Application.ThreadException += (s, e) => {
                 Log.Fatal(e.Exception, "Unhandled thread exception");
@@ -79,6 +94,61 @@ internal static class Program
         finally
         {
             Log.CloseAndFlush();
+        }
+    }
+
+    private static bool IsElevated()
+    {
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not determine elevation state");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Relaunches the app through the shell "runas" verb so Windows shows the
+    /// UAC credential prompt. Returns true when a new elevated process started.
+    /// </summary>
+    private static bool RestartElevated()
+    {
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exePath))
+        {
+            return false;
+        }
+
+        var answer = MessageBox.Show(
+            "CS Little Helper needs administrator rights to connect to Active Directory, " +
+            "Configuration Manager and remote computers.\n\nRestart the app as administrator?",
+            "Administrator rights required",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning);
+
+        if (answer != DialogResult.Yes)
+        {
+            return false;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(exePath)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WorkingDirectory = AppContext.BaseDirectory,
+            });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not restart elevated");
+            return false;
         }
     }
 

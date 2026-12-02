@@ -427,7 +427,7 @@ internal sealed class MainForm : Form
             }
         };
         Load += (_, _) => { LoadXdsControllers();
-            HideNavScrollBar(); };
+            ShowNavScrollBar(); };
         FormClosing += (_, _) => _shuttingDown = true;
         FormClosed += (_, _) => { ResetServices();
             _clientCenterConnection.Dispose(); };
@@ -1207,6 +1207,10 @@ internal sealed class MainForm : Form
         _navigation.BackColor = Theme.Sidebar;
         _navigation.Padding = new Padding(0, 6, 0, 10);
         _navigation.AutoScroll = true;
+        // Only the vertical rail scrolls; a horizontal bar would eat the row.
+        _navigation.HorizontalScroll.Enabled = false;
+        _navigation.HorizontalScroll.Visible = false;
+        _navigation.AutoScrollMinSize = new Size(0, 0);
         _navigation.SizeChanged += (_, _) => ResizeNavItems();
         _navSections.Clear();
     }
@@ -1214,13 +1218,13 @@ internal sealed class MainForm : Form
     [DllImport("user32.dll")]
     private static extern int ShowScrollBar(IntPtr hWnd, int wBar, bool bShow);
 
-    /// <summary>The native scrollbar is light grey and clashes with the dark
-    /// rail, so it is hidden; the rail still scrolls with the mouse wheel.</summary>
-    private void HideNavScrollBar()
+    /// <summary>Shows the slim native vertical scrollbar on the light rail so it
+    /// is obvious that more navigation items are available below the fold.</summary>
+    private void ShowNavScrollBar()
     {
         if (_navigation.IsHandleCreated)
         {
-            ShowScrollBar(_navigation.Handle, 1, false);
+            ShowScrollBar(_navigation.Handle, 1, true);
         }
     }
 
@@ -1239,25 +1243,29 @@ internal sealed class MainForm : Form
 
     private void ResizeNavItems()
     {
-        var width = Math.Max(160, _navigation.ClientSize.Width - 16);
+        var width = Math.Max(160, _navigation.ClientSize.Width - 26);
         foreach (Control control in _navigation.Controls)
         {
             if (control is NavItem item)
             {
                 item.Width = width;
-                // Adjust margin for section headers
-                if (item.IsSectionHeader)
-                {
-                    item.Margin = new Padding(8, 10, 8, 2);
-                }
+                item.Margin = item.IsSectionHeader
+                    ? new Padding(12, 10, 12, 2)
+                    : new Padding(12, 2, 12, 2);
             }
         }
 
         if (!_hidingNavScrollBar)
         {
             _hidingNavScrollBar = true;
-            try { HideNavScrollBar(); }
-            finally { _hidingNavScrollBar = false; }
+            try
+            {
+                ShowNavScrollBar();
+            }
+            finally
+            {
+                _hidingNavScrollBar = false;
+            }
         }
     }
 

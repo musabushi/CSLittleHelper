@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -9,26 +8,15 @@ namespace CSLittleHelper.Services;
 /// ServiceNow REST client. Uses the logged-on Windows credentials
 /// (Kerberos/NTLM) when UseSso is enabled.
 /// </summary>
-internal sealed class ServiceNowClient : IServiceNowClient, IDisposable
+internal sealed class ServiceNowClient : IServiceNowClient
 {
     private readonly HttpClient _http;
     private readonly ServiceNowSettings _settings;
 
     public ServiceNowClient(HttpClient http, ServiceNowSettings settings)
     {
-        _settings = settings;
-
-        var handler = new HttpClientHandler
-        {
-            // SSO: silently use the logged-on Scania Windows credentials (Kerberos/NTLM)
-            UseDefaultCredentials = settings.UseSso,
-            PreAuthenticate = true
-        };
-
-        _http = new HttpClient(handler, disposeHandler: true)
-        {
-            BaseAddress = new Uri(settings.InstanceUrl.TrimEnd('/') + "/")
-        };
+        _http = http ?? throw new ArgumentNullException(nameof(http));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
@@ -91,11 +79,5 @@ internal sealed class ServiceNowClient : IServiceNowClient, IDisposable
         }
 
         return records;
-    }
-
-    public void Dispose()
-    {
-        _http.Dispose();
-        GC.SuppressFinalize(this);
     }
 }

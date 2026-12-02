@@ -102,10 +102,20 @@ internal static class Program
         });
 
         // ServiceNow REST client (SSO via Windows Integrated Authentication).
-        services.AddHttpClient<IServiceNowClient, ServiceNowClient>();
+        services.AddHttpClient<IServiceNowClient, ServiceNowClient>()
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var settings = sp.GetRequiredService<ServiceNowSettings>();
+                return new HttpClientHandler
+                {
+                    // Use the current Windows identity for ServiceNow SSO when enabled.
+                    UseDefaultCredentials = settings.UseSso,
+                    PreAuthenticate = true
+                };
+            });
 
         // Business wrapper: creates tickets and audits every attempt.
-        services.AddSingleton<IIncidentService, IncidentService>();
+        services.AddTransient<IIncidentService, IncidentService>();
 
         // DirectoryService is created per server via factory (GLOBAL/XDS can switch at runtime).
         services.AddSingleton<Func<string, DirectoryService>>(sp => server => new DirectoryService(server));

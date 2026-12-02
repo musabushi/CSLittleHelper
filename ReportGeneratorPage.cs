@@ -60,7 +60,8 @@ internal sealed class ReportGeneratorPage : Panel
         var formatLabel = new Label { Text = "Format:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 6, 8, 0), AutoSize = true };
         _formatCombo.Items.AddRange(new object[] { "HTML", "CSV", "JSON" });
         _formatCombo.SelectedIndex = 0;
-        _formatCombo.SelectedIndexChanged += (_, _) => { _lastGeneratedFormat = _formatCombo.SelectedItem?.ToString() ?? "HTML"; _ = GeneratePreviewAsync(); };
+        _formatCombo.SelectedIndexChanged += (_, _) => { _lastGeneratedFormat = _formatCombo.SelectedItem?.ToString() ?? "HTML";
+            _ = GeneratePreviewAsync(); };
 
         var viewLabel = new Label { Text = "View:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 6, 8, 0), AutoSize = true };
         _viewCombo.DropDownStyle = ComboBoxStyle.DropDownList;

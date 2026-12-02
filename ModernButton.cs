@@ -31,7 +31,8 @@ internal sealed class ModernButton : Button
     public ButtonKind Kind
     {
         get => _kind;
-        set { _kind = value; Invalidate(); }
+        set { _kind = value;
+            Invalidate(); }
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

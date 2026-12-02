@@ -53,7 +53,8 @@ internal sealed class GroupLookupForm : Form
 
     public GroupLookupForm(DirectoryService service, IReadOnlyList<DirectoryChoice> groups, string groupQuery, int groupPage, bool hasMoreGroups, IServiceProvider serviceProvider, AuditService auditService)
     {
-        _service = service; _groups = groups;
+        _service = service;
+        _groups = groups;
         _groupQuery = groupQuery;
         _groupPage = groupPage;
         _hasMoreGroups = hasMoreGroups;

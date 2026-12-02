@@ -16,14 +16,16 @@ internal sealed class Pill : Control
     public Color FillColor
     {
         get => _fillColor;
-        set { _fillColor = value; Invalidate(); }
+        set { _fillColor = value;
+            Invalidate(); }
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color TextColor
     {
         get => _textColor;
-        set { _textColor = value; Invalidate(); }
+        set { _textColor = value;
+            Invalidate(); }
     }
 
     public Pill()

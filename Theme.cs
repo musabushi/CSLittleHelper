@@ -511,7 +511,8 @@ internal static class Theme
         }
 
         radius = Math.Max(0, Math.Min(radius, Math.Min(bounds.Width, bounds.Height) / 2));
-        if (radius == 0) { path.AddRectangle(bounds); return path; }
+        if (radius == 0) { path.AddRectangle(bounds);
+            return path; }
         var d = radius * 2;
         path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
         path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);

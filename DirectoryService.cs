@@ -59,23 +59,36 @@ internal sealed class DirectoryService(string server)
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         void Add(string label, string property, string? fallback = null) => values[label] = First(row, property, fallback ?? "—");
 
-        Add("Name", "displayName"); Add("User ID", "sAMAccountName");
-        Add("First name", "givenName"); Add("Last name", "sn"); Add("Email", "mail");
-        Add("Telephone", "telephoneNumber"); Add("Mobile", "mobile"); Add("Title", "title");
-        Add("Department", "department"); Add("Company", "company"); Add("Cost centre", "departmentNumber");
-        Add("Building", "physicalDeliveryOfficeName"); Add("City", "l"); Add("Country", "co");
+        Add("Name", "displayName");
+        Add("User ID", "sAMAccountName");
+        Add("First name", "givenName");
+        Add("Last name", "sn");
+        Add("Email", "mail");
+        Add("Telephone", "telephoneNumber");
+        Add("Mobile", "mobile");
+        Add("Title", "title");
+        Add("Department", "department");
+        Add("Company", "company");
+        Add("Cost centre", "departmentNumber");
+        Add("Building", "physicalDeliveryOfficeName");
+        Add("City", "l");
+        Add("Country", "co");
         Add("Enabled", string.Empty, IsEnabled(row) ? "Yes" : "No");
         Add("Account locked", string.Empty, IsLocked(row) ? "Yes" : "No");
         Add("Password never expires", string.Empty, HasFlag(row, 0x10000) ? "Yes" : "No");
         Add("Password expired", string.Empty, HasComputedFlag(row, 0x800000) ? "Yes" : "No");
         Add("Password last set", string.Empty, FileTime(row, "pwdLastSet"));
         Add("Password expires", string.Empty, PasswordExpiry(row));
-        Add("Created", string.Empty, DateValue(row, "whenCreated")); Add("Last modified", string.Empty, DateValue(row, "whenChanged"));
-        Add("Account expires", string.Empty, AccountExpiry(row)); Add("Last sign-in", string.Empty, FileTime(row, "lastLogonTimestamp"));
+        Add("Created", string.Empty, DateValue(row, "whenCreated"));
+        Add("Last modified", string.Empty, DateValue(row, "whenChanged"));
+        Add("Account expires", string.Empty, AccountExpiry(row));
+        Add("Last sign-in", string.Empty, FileTime(row, "lastLogonTimestamp"));
         Add("Last bad password attempt", string.Empty, FileTime(row, "lastBadPasswordTime"));
         Add("Manager", string.Empty, ManagerName(First(row, "manager", string.Empty)));
         Add("Allowed logon computers", string.Empty, Multi(row, "logonWorkstations", "All computers"));
-        Add("Home drive", "homeDrive"); Add("Home directory", "homeDirectory"); Add("Logon script", "scriptPath");
+        Add("Home drive", "homeDrive");
+        Add("Home directory", "homeDirectory");
+        Add("Logon script", "scriptPath");
 
         var groups = Multi(row, "memberOf").Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
             .Select(DnName).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
@@ -119,8 +132,10 @@ internal sealed class DirectoryService(string server)
         values["SAIL"] = JoinDnMatches(groupDns, "^CN=NE_ORG_SAIL");
         values["SAIL2"] = JoinDnMatches(groupDns, "^CN=SAIL_");
         var mappings = First(row, "msExchExtensionAttribute20", string.Empty).Split(';');
-        values["Global User"] = MappingAt(mappings, 0); values["Global Admin"] = MappingAt(mappings, 1);
-        values["XDS User"] = MappingAt(mappings, 2); values["XDS Admin"] = MappingAt(mappings, 3);
+        values["Global User"] = MappingAt(mappings, 0);
+        values["Global Admin"] = MappingAt(mappings, 1);
+        values["XDS User"] = MappingAt(mappings, 2);
+        values["XDS Admin"] = MappingAt(mappings, 3);
         values["VW"] = MappingAt(mappings, 4);
         values["Mobile for dial-in"] = First(row, "extensionAttribute14", "—");
         var vdi = Multi(row, "managedObjects").Split(Environment.NewLine)

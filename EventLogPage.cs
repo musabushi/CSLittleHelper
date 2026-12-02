@@ -73,7 +73,10 @@ internal sealed class EventLogPage : Panel
         var logLabel = new Label { Text = "Event log:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 0, 8, 0) };
         _logCombo.DropDownStyle = ComboBoxStyle.DropDownList;
         var maxLabel = new Label { Text = "Max entries:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 0, 8, 0) };
-        _maxEntries.Minimum = 10; _maxEntries.Maximum = 5000; _maxEntries.Increment = 10; _maxEntries.Value = 200;
+        _maxEntries.Minimum = 10;
+        _maxEntries.Maximum = 5000;
+        _maxEntries.Increment = 10;
+        _maxEntries.Value = 200;
         var levelLabel = new Label { Text = "Level:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 0, 8, 0) };
         _levelCombo.Items.AddRange(new object[] { "All", "Critical", "Error", "Warning", "Information", "Verbose" });
         _levelCombo.SelectedIndex = 0;

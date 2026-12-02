@@ -302,11 +302,13 @@ internal sealed class MainForm : Form
         _clear.Click += (_, _) => ClearAll();
         _prevPageButton.Click += async (_, _) =>
         {
-            if (_searchPage > 0) { _searchPage--; await RunSearchAsync(_lastSearchKind); }
+            if (_searchPage > 0) { _searchPage--;
+                await RunSearchAsync(_lastSearchKind); }
         };
         _nextPageButton.Click += async (_, _) =>
         {
-            _searchPage++; await RunSearchAsync(_lastSearchKind);
+            _searchPage++;
+            await RunSearchAsync(_lastSearchKind);
         };
         _copySummary.Click += (_, _) => CopySummary();
         _collectCaseFile.Click += async (_, _) => await CollectCaseFileAsync();
@@ -365,7 +367,8 @@ internal sealed class MainForm : Form
         _gpUpdate.Click += async (_, _) => await RunGpUpdateAsync();
         _query.KeyDown += async (_, e) =>
         {
-            if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await RunSearchAsync(SearchKind.User); }
+            if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true;
+                await RunSearchAsync(SearchKind.User); }
         };
         _query.TextChanged += (_, _) =>
         {
@@ -397,7 +400,8 @@ internal sealed class MainForm : Form
 
             SyncDirectoryChoice();
         };
-        _xdsDc.SelectedIndexChanged += (_, _) => { UpdateButtons(); UpdateStatusSegments(); };
+        _xdsDc.SelectedIndexChanged += (_, _) => { UpdateButtons();
+            UpdateStatusSegments(); };
         _directorySwitch.SelectedIndexChanged += (_, _) =>
         {
             if (_directorySwitch.SelectedIndex == 0)
@@ -422,9 +426,11 @@ internal sealed class MainForm : Form
                 await RefreshCurrentViewAsync();
             }
         };
-        Load += (_, _) => { LoadXdsControllers(); HideNavScrollBar(); };
+        Load += (_, _) => { LoadXdsControllers();
+            HideNavScrollBar(); };
         FormClosing += (_, _) => _shuttingDown = true;
-        FormClosed += (_, _) => { ResetServices(); _clientCenterConnection.Dispose(); };
+        FormClosed += (_, _) => { ResetServices();
+            _clientCenterConnection.Dispose(); };
         SetEmptyReport();
         UpdateButtons();
         UpdateStatusSegments();
@@ -1958,15 +1964,24 @@ internal sealed class MainForm : Form
     /// </summary>
     private void ResetServices()
     {
-        _eventLogService?.Dispose(); _eventLogService = null;
-        _networkDiagnosticsService?.Dispose(); _networkDiagnosticsService = null;
-        _remoteFileSystemService?.Dispose(); _remoteFileSystemService = null;
-        _scheduledTasksService?.Dispose(); _scheduledTasksService = null;
-        _processManagerService?.Dispose(); _processManagerService = null;
-        _certificateService?.Dispose(); _certificateService = null;
-        _updateComplianceService?.Dispose(); _updateComplianceService = null;
-        _driverInventoryService?.Dispose(); _driverInventoryService = null;
-        _contentDistributionService?.Dispose(); _contentDistributionService = null;
+        _eventLogService?.Dispose();
+        _eventLogService = null;
+        _networkDiagnosticsService?.Dispose();
+        _networkDiagnosticsService = null;
+        _remoteFileSystemService?.Dispose();
+        _remoteFileSystemService = null;
+        _scheduledTasksService?.Dispose();
+        _scheduledTasksService = null;
+        _processManagerService?.Dispose();
+        _processManagerService = null;
+        _certificateService?.Dispose();
+        _certificateService = null;
+        _updateComplianceService?.Dispose();
+        _updateComplianceService = null;
+        _driverInventoryService?.Dispose();
+        _driverInventoryService = null;
+        _contentDistributionService?.Dispose();
+        _contentDistributionService = null;
         if (!IsDisposed && !_shuttingDown)
         {
             RebuildClientToolPages();
@@ -3028,9 +3043,11 @@ internal sealed class MainForm : Form
                 names.Add("xds.scania.com");
             }
 
-            _xdsDc.Items.AddRange(names.Cast<object>().ToArray()); _xdsDc.SelectedIndex = 0;
+            _xdsDc.Items.AddRange(names.Cast<object>().ToArray());
+            _xdsDc.SelectedIndex = 0;
         }
-        catch { _xdsDc.Items.Add("xds.scania.com"); _xdsDc.SelectedIndex = 0; }
+        catch { _xdsDc.Items.Add("xds.scania.com");
+            _xdsDc.SelectedIndex = 0; }
     }
 
     private string CurrentServer => _xds.Checked ? (_xdsDc.SelectedItem?.ToString() is { Length: > 0 } dc && dc.Contains('.') ? dc : $"{_xdsDc.SelectedItem}.xds.scania.com") : "global.scd.scania.com";
@@ -3038,7 +3055,9 @@ internal sealed class MainForm : Form
     private void UpdateButtons()
     {
         var ready = _query.Text.Trim().Length >= 2 && !_busy;
-        _searchUser.Enabled = ready; _searchComputer.Enabled = ready; _searchGroup.Enabled = ready;
+        _searchUser.Enabled = ready;
+        _searchComputer.Enabled = ready;
+        _searchGroup.Enabled = ready;
         _compare.Enabled = !_busy && _currentUser is not null;
         _copySummary.Enabled = !_busy && _currentUser is not null;
         _xdsDc.Enabled = _xds.Checked;
@@ -3074,7 +3093,8 @@ internal sealed class MainForm : Form
         _lastSearchKind = kind;
         await WithBusyAsync(async () =>
         {
-            var server = CurrentServer; var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(server);
+            var server = CurrentServer;
+            var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(server);
             var skip = _searchPage * SearchPageSize;
             var choices = await Task.Run(() => kind == SearchKind.User
                 ? service.SearchUsers(query, skip, SearchPageSize)
@@ -3112,7 +3132,9 @@ internal sealed class MainForm : Form
                 _currentComputer = null;
                 SetSoftwareInventoryTarget(null);
                 SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");
-                _currentUser = data; _currentUserChoice = selected; _currentServer = server;
+                _currentUser = data;
+                _currentUserChoice = selected;
+                _currentServer = server;
                 var alerts = PopulateUserReport(data);
                 _heroTitle.Text = "Account overview";
                 _heroIdentity.Visible = true;
@@ -3120,7 +3142,8 @@ internal sealed class MainForm : Form
                 SetAccountBadge(alerts);
                 _copySummary.Visible = true;
                 _collectCaseFile.Visible = false;
-                ShowPage("Profile"); _status.Text = $"Loaded {selected.Name} ({selected.Account}) from {server}.";
+                ShowPage("Profile");
+                _status.Text = $"Loaded {selected.Name} ({selected.Account}) from {server}.";
                 MarkRefreshed();
                 Notify("Directory record loaded", ToastKind.Success, $"{selected.Name} · {server}");
                 UpdateButtons();
@@ -3152,7 +3175,8 @@ internal sealed class MainForm : Form
                 SetComputerBadge(alerts);
                 _copySummary.Visible = false;
                 _collectCaseFile.Visible = true;
-                ShowPage("Computer"); _status.Text = $"Loaded computer {selected.Name} from {server}.";
+                ShowPage("Computer");
+                _status.Text = $"Loaded computer {selected.Name} from {server}.";
                 MarkRefreshed();
                 Notify("Computer record loaded", ToastKind.Success, $"{selected.Name} · {server}");
             }
@@ -3161,7 +3185,8 @@ internal sealed class MainForm : Form
 
     private List<DirectoryAlert> PopulateUserReport(Dictionary<string, string> data)
     {
-        _reportData.Clear(); foreach (var pair in data)
+        _reportData.Clear();
+        foreach (var pair in data)
         {
             _reportData[pair.Key] = pair.Value;
         }
@@ -3763,7 +3788,8 @@ internal sealed class MainForm : Form
     private async Task OpenGroupsAsync()
     {
         var query = _query.Text.Trim();
-        if (query.Length < 2) { MessageBox.Show("Enter at least two characters to search for groups.", "Group search"); return; }
+        if (query.Length < 2) { MessageBox.Show("Enter at least two characters to search for groups.", "Group search");
+            return; }
         var page = 0;
         while (true)
         {
@@ -3814,7 +3840,8 @@ internal sealed class MainForm : Form
         {
             var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(_currentServer);
             var matches = await Task.Run(() => service.SearchUsers(query.Trim()));
-            if (matches.Count == 0) { MessageBox.Show("No matching account found.", "Compare accounts"); return; }
+            if (matches.Count == 0) { MessageBox.Show("No matching account found.", "Compare accounts");
+                return; }
             var selected = matches.Count == 1 ? matches[0] : ChooseItem(matches, "Select the second account");
             if (selected is null)
             {
@@ -3834,17 +3861,24 @@ internal sealed class MainForm : Form
             var secondGroups = other.GetValueOrDefault("DirectGroupsRaw", string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
             rows.Add(new CompareRow("Groups only in current account", string.Join(Environment.NewLine, firstGroups.Except(secondGroups).OrderBy(x => x)), string.Empty));
             rows.Add(new CompareRow("Groups only in compared account", string.Empty, string.Join(Environment.NewLine, secondGroups.Except(firstGroups).OrderBy(x => x))));
-            _compareGrid.Columns.Clear(); _compareGrid.Rows.Clear();
-            _compareGrid.Columns.Add("field", "Field"); _compareGrid.Columns.Add("first", _currentUserChoice.Name);
-            _compareGrid.Columns.Add("second", selected.Name); _compareGrid.Columns.Add("result", "Result");
-            _compareGrid.Columns[0].FillWeight = 22; _compareGrid.Columns[1].FillWeight = 33; _compareGrid.Columns[2].FillWeight = 33; _compareGrid.Columns[3].FillWeight = 12;
+            _compareGrid.Columns.Clear();
+            _compareGrid.Rows.Clear();
+            _compareGrid.Columns.Add("field", "Field");
+            _compareGrid.Columns.Add("first", _currentUserChoice.Name);
+            _compareGrid.Columns.Add("second", selected.Name);
+            _compareGrid.Columns.Add("result", "Result");
+            _compareGrid.Columns[0].FillWeight = 22;
+            _compareGrid.Columns[1].FillWeight = 33;
+            _compareGrid.Columns[2].FillWeight = 33;
+            _compareGrid.Columns[3].FillWeight = 12;
             foreach (var row in rows)
             {
                 var same = StringComparer.OrdinalIgnoreCase.Equals(row.First, row.Second);
                 _compareGrid.Rows.Add(row.Field, row.First, row.Second, same ? "Same" : "Different");
             }
 
-            ShowPage("Compare"); _status.Text = $"Compared {_currentUserChoice.Account} with {selected.Account}.";
+            ShowPage("Compare");
+            _status.Text = $"Compared {_currentUserChoice.Account} with {selected.Account}.";
         });
     }
 
@@ -3853,7 +3887,8 @@ internal sealed class MainForm : Form
     {
         SetBusy(true);
         try { await work(); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, failureTitle, MessageBoxButtons.OK, MessageBoxIcon.Error); _status.Text = failureStatus; }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, failureTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            _status.Text = failureStatus; }
         finally { SetBusy(false); }
     }
 
@@ -3937,15 +3972,23 @@ internal sealed class MainForm : Form
     private void ClearAll()
     {
         ResetServices();
-        _query.Clear(); _compareGrid.Rows.Clear(); _reportData.Clear();
-        _currentUser = null; _currentUserChoice = null; _currentServer = null;
-        _currentComputerDnsName = null; _currentComputerName = null; _currentComputer = null;
+        _query.Clear();
+        _compareGrid.Rows.Clear();
+        _reportData.Clear();
+        _currentUser = null;
+        _currentUserChoice = null;
+        _currentServer = null;
+        _currentComputerDnsName = null;
+        _currentComputerName = null;
+        _currentComputer = null;
         _searchPage = 0;
         UpdatePaginationUI(0, 0);
         SetSoftwareInventoryTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");
         ShowPage("Profile");
-        SetEmptyReport(); _status.Text = "Ready"; UpdateButtons();
+        SetEmptyReport();
+        _status.Text = "Ready";
+        UpdateButtons();
     }
 
     private void CopySummary()

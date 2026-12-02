@@ -19,35 +19,40 @@ internal sealed class CardPanel : Panel
     public int Radius
     {
         get => _radius;
-        set { _radius = value; Invalidate(); }
+        set { _radius = value;
+            Invalidate(); }
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color FillColor
     {
         get => _fillColor;
-        set { _fillColor = value; Invalidate(); }
+        set { _fillColor = value;
+            Invalidate(); }
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BorderColor
     {
         get => _borderColor;
-        set { _borderColor = value; Invalidate(); }
+        set { _borderColor = value;
+            Invalidate(); }
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool DrawBorder
     {
         get => _drawBorder;
-        set { _drawBorder = value; Invalidate(); }
+        set { _drawBorder = value;
+            Invalidate(); }
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Elevation
     {
         get => _elevation;
-        set { _elevation = Math.Max(0, Math.Min(4, value)); Invalidate(); }
+        set { _elevation = Math.Max(0, Math.Min(4, value));
+            Invalidate(); }
     }
 
     // Legacy property for backward compatibility
@@ -56,7 +61,8 @@ internal sealed class CardPanel : Panel
     public bool Shadow
     {
         get => _elevation > 0;
-        set { _elevation = value ? Theme.ElevationMd : Theme.ElevationNone; Invalidate(); }
+        set { _elevation = value ? Theme.ElevationMd : Theme.ElevationNone;
+            Invalidate(); }
     }
 
     public CardPanel()

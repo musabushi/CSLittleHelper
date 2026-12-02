@@ -54,7 +54,8 @@ internal sealed class ProcessManagerPage : Panel
         var toolbarLayout = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Surface, Padding = new Padding(0) };
 
         var filterLabel = new Label { Text = "Filter:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 6, 8, 0), AutoSize = true };
-        _filterInput.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _ = LoadProcessesAsync(); } };
+        _filterInput.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true;
+                _ = LoadProcessesAsync(); } };
         _loadProcessesButton.Click += async (_, _) => await LoadProcessesAsync();
         _loadCcmButton.Click += async (_, _) => await LoadCcmProcessesAsync();
         _refreshButton.Click += async (_, _) => await LoadProcessesAsync();

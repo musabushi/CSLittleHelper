@@ -65,7 +65,8 @@ internal sealed class FileBrowserPage : Panel
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
 
         var pathLabel = new Label { Text = "Path:", Dock = DockStyle.Fill, Font = Theme.Body, ForeColor = Theme.Text, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 0, 8, 0) };
-        _pathInput.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _ = BrowseAsync(); } };
+        _pathInput.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true;
+                _ = BrowseAsync(); } };
         _browseButton.Click += async (_, _) => await BrowseAsync();
         _goUpButton.Click += async (_, _) => await GoUpAsync();
         _refreshButton.Click += async (_, _) => await BrowseAsync();

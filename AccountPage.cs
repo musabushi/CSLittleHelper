@@ -204,7 +204,7 @@ internal sealed class AccountPage : Panel
         try
         {
             var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(user.GetValueOrDefault("Server", "GLOBAL"));
-            await Task.Run(() => DirectoryService.SetAccountEnabled(dn, enable));
+            await Task.Run(() => service.SetAccountEnabled(dn, enable));
 
             _auditService.Record(
                 action: enable ? "AccountEnabled" : "AccountDisabled",
@@ -250,7 +250,7 @@ internal sealed class AccountPage : Panel
         try
         {
             var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(user.GetValueOrDefault("Server", "GLOBAL"));
-            await Task.Run(() => DirectoryService.UnlockAccount(dn));
+            await Task.Run(() => service.UnlockAccount(dn));
 
             _auditService.Record(
                 action: "AccountUnlocked",

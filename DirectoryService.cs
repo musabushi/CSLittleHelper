@@ -395,9 +395,9 @@ internal sealed class DirectoryService(string server)
     /// Enables or disables an Active Directory account by setting/clearing the
     /// ACCOUNTDISABLE flag (0x2) on userAccountControl.
     /// </summary>
-    internal static void SetAccountEnabled(string distinguishedName, bool enable)
+    internal void SetAccountEnabled(string distinguishedName, bool enable)
     {
-        using var entry = new DirectoryEntry($"LDAP://{distinguishedName}");
+        using var entry = new DirectoryEntry($"{_root}/{distinguishedName}");
         var uacValue = FirstProperty(entry, "userAccountControl", "512");
         if (!int.TryParse(uacValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var uac))
             uac = 512; // normal enabled account default
@@ -409,9 +409,9 @@ internal sealed class DirectoryService(string server)
     /// <summary>
     /// Unlocks an Active Directory account by setting lockoutTime to 0.
     /// </summary>
-    internal static void UnlockAccount(string distinguishedName)
+    internal void UnlockAccount(string distinguishedName)
     {
-        using var entry = new DirectoryEntry($"LDAP://{distinguishedName}");
+        using var entry = new DirectoryEntry($"{_root}/{distinguishedName}");
         entry.Properties["lockoutTime"].Value = 0;
         entry.CommitChanges();
     }
@@ -429,9 +429,9 @@ internal sealed class DirectoryService(string server)
     /// Adds a member to an Active Directory group by appending the member's DN
     /// to the group's member attribute.
     /// </summary>
-    internal static void AddGroupMember(string groupDistinguishedName, string memberDistinguishedName)
+    internal void AddGroupMember(string groupDistinguishedName, string memberDistinguishedName)
     {
-        using var entry = new DirectoryEntry($"LDAP://{groupDistinguishedName}");
+        using var entry = new DirectoryEntry($"{_root}/{groupDistinguishedName}");
         var members = entry.Properties["member"];
         if (members.Value is not null && members.Value is System.Collections.IEnumerable enumerable)
         {
@@ -449,9 +449,9 @@ internal sealed class DirectoryService(string server)
     /// Removes a member from an Active Directory group by removing the member's DN
     /// from the group's member attribute.
     /// </summary>
-    internal static void RemoveGroupMember(string groupDistinguishedName, string memberDistinguishedName)
+    internal void RemoveGroupMember(string groupDistinguishedName, string memberDistinguishedName)
     {
-        using var entry = new DirectoryEntry($"LDAP://{groupDistinguishedName}");
+        using var entry = new DirectoryEntry($"{_root}/{groupDistinguishedName}");
         var members = entry.Properties["member"];
         var toRemove = new List<string>();
         if (members.Value is not null && members.Value is System.Collections.IEnumerable enumerable)

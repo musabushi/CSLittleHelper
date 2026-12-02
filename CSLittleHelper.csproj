@@ -31,6 +31,8 @@
     <SignToolPath Condition="'$(SignToolPath)' == ''"></SignToolPath>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Test sources belong to Tests/CSLittleHelper.Tests.csproj, not the app build. -->
+    <Compile Remove="Tests\**\*.cs" />
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>CSLittleHelper.Tests</_Parameter1>
     </AssemblyAttribute>
@@ -52,11 +54,6 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.0" />
-    <!-- Testing (separate test project recommended, but available here) -->
-    <PackageReference Include="xunit" Version="2.9.0" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
-    <PackageReference Include="Moq" Version="4.20.70" />
-    <PackageReference Include="FluentAssertions" Version="6.12.1" />
   </ItemGroup>
 
   <!-- Code signing target - runs after publish when CodeSignEnabled=true -->

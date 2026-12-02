@@ -543,16 +543,17 @@ internal sealed class BulkActionsPage : Panel
     {
         if (kind == BulkKind.Users)
         {
+            var directory = directoryService ?? throw new InvalidOperationException("Active Directory is not available.");
             switch (action)
             {
                 case "Unlock account":
-                    DirectoryService.UnlockAccount(choice.DistinguishedName);
+                    directory.UnlockAccount(choice.DistinguishedName);
                     return "Account unlocked";
                 case "Enable account":
-                    DirectoryService.SetAccountEnabled(choice.DistinguishedName, true);
+                    directory.SetAccountEnabled(choice.DistinguishedName, true);
                     return "Account enabled";
                 case "Disable account":
-                    DirectoryService.SetAccountEnabled(choice.DistinguishedName, false);
+                    directory.SetAccountEnabled(choice.DistinguishedName, false);
                     return "Account disabled";
                 default:
                     throw new InvalidOperationException($"Unknown user action: {action}");

@@ -264,7 +264,7 @@ internal sealed class GroupLookupForm : Form
         UseWaitCursor = true;
         try
         {
-            await Task.Run(() => DirectoryService.AddGroupMember(group.DistinguishedName, memberDn.Trim()));
+            await Task.Run(() => _service.AddGroupMember(group.DistinguishedName, memberDn.Trim()));
 
             _auditService.Record(
                 action: "GroupMemberAdded",
@@ -311,7 +311,7 @@ internal sealed class GroupLookupForm : Form
         UseWaitCursor = true;
         try
         {
-            await Task.Run(() => DirectoryService.RemoveGroupMember(group.DistinguishedName, memberDn));
+            await Task.Run(() => _service.RemoveGroupMember(group.DistinguishedName, memberDn));
 
             _auditService.Record(
                 action: "GroupMemberRemoved",

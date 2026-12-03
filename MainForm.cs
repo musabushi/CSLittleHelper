@@ -69,6 +69,8 @@ internal sealed class MainForm : Form
     private readonly Panel _servicesPage = CreateReportPage();
     private readonly Panel _wmiBrowserPage = CreateReportPage();
     private readonly Panel _ccmCachePage = CreateReportPage();
+    private readonly Panel _clientHealthPage = CreateReportPage();
+    private readonly Panel _clientLogsPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
     private readonly Panel _scheduledTasksPage = CreateReportPage();
@@ -167,6 +169,8 @@ internal sealed class MainForm : Form
     private DirectoryChoice? _currentUserChoice;
     private string? _currentComputerDnsName;
     private string? _currentComputerName;
+    private ClientHealthPage? _clientHealthView;
+    private ClientLogsPage? _clientLogsView;
     private string? _currentServer;
     private string _activePage = "Profile";
     private ClientCenterConnectionSettings _clientCenterConnection;
@@ -570,6 +574,8 @@ internal sealed class MainForm : Form
         BuildServicesPage();
         BuildWmiBrowserPage();
         BuildCcmCachePage();
+        BuildClientHealthPage();
+        BuildClientLogsPage();
         BuildNetworkDiagnosticsPage();
         BuildFileBrowserPage();
         BuildScheduledTasksPage();
@@ -597,6 +603,8 @@ internal sealed class MainForm : Form
         RegisterPage("BulkActions", "Bulk actions", _bulkActionsPage, Theme.GlyphBulk, "TOOLS");
         // New service pages - CLIENT section
         RegisterPage("EventLog", "Event Logs", _eventLogPage, Theme.GlyphEventLog, "CLIENT");
+        RegisterPage("ClientHealth", "Client health", _clientHealthPage, Theme.GlyphCheck, "CLIENT");
+        RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("WmiBrowser", "WMI Browser", _wmiBrowserPage, Theme.GlyphWMI, "CLIENT");
         RegisterPage("CcmCache", "CCM cache", _ccmCachePage, Theme.GlyphPackage, "CLIENT");
@@ -1895,6 +1903,27 @@ internal sealed class MainForm : Form
             () => _currentComputerDnsName,
             msg => _status.Text = msg);
         ReplacePageContent(_ccmCachePage, page);
+    }
+
+    private void BuildClientHealthPage()
+    {
+        var page = new ClientHealthPage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg,
+            _auditService);
+        _clientHealthView = page;
+        ReplacePageContent(_clientHealthPage, page);
+    }
+
+    private void BuildClientLogsPage()
+    {
+        var page = new ClientLogsPage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _clientLogsView = page;
+        ReplacePageContent(_clientLogsPage, page);
     }
 
     private void BuildNetworkDiagnosticsPage()
@@ -3273,6 +3302,8 @@ internal sealed class MainForm : Form
                 }
 
                 SetSoftwareInventoryTarget(_currentComputerDnsName);
+                _clientHealthView?.UpdateTarget(_currentComputerDnsName);
+                _clientLogsView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
                 var alerts = GetComputerAlerts(data);
                 FillReportPage(_computerPage, data, CreateHealthPanel(
@@ -4096,6 +4127,8 @@ internal sealed class MainForm : Form
         _searchPage = 0;
         UpdatePaginationUI(0, 0);
         SetSoftwareInventoryTarget(null);
+        _clientHealthView?.UpdateTarget(null);
+        _clientLogsView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");
         ShowPage("Profile");
         SetEmptyReport();

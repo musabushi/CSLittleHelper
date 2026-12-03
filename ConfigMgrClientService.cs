@@ -335,6 +335,20 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         }
     }
 
+    /// <summary>
+    /// Runs CCMEval.exe on the target and waits for it to finish. This is a write action:
+    /// the caller must confirm and audit it before calling.
+    /// </summary>
+    public string RunClientHealthEvaluation(string computerName, int timeoutSeconds = 300)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, RunCCMEvalScript, Math.Clamp(timeoutSeconds, 30, 1800));
+        return output
+            .Select(item => Convert.ToString(item.BaseObject) ?? string.Empty)
+            .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))
+            ?? "CCMEval finished.";
+    }
+
     /// <summary>Lists the client's CCM\Logs folder. Log names are validated before any read.</summary>
     public IReadOnlyList<ConfigMgrClientLog> ListClientLogs(string computerName)
     {
@@ -682,6 +696,25 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
 
         if ($rows.Count -eq 0) { Add-Row 'Client health' 'The client returned no health details.' }
         $rows
+        """;
+
+    private const string RunCCMEvalScript = """
+        param([int]$TimeoutSeconds)
+        $ErrorActionPreference = 'Stop'
+        $exe = Join-Path $env:windir 'ccm\ccmeval.exe'
+        if (-not (Test-Path -LiteralPath $exe)) {
+            throw 'CCMEval.exe was not found. The Configuration Manager client may not be installed.'
+        }
+        $process = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+        if ($null -eq $process) {
+            throw 'CCMEval did not start on the target.'
+        }
+        if ($process.WaitForExit($TimeoutSeconds * 1000)) {
+            'CCMEval completed with exit code {0}.' -f $process.ExitCode
+        }
+        else {
+            'CCMEval is still running after {0} seconds; it will finish in the background.' -f $TimeoutSeconds
+        }
         """;
 
     private const string ClientLogListScript = """

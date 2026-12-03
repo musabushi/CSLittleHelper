@@ -71,6 +71,7 @@ internal sealed class MainForm : Form
     private readonly Panel _ccmCachePage = CreateReportPage();
     private readonly Panel _clientHealthPage = CreateReportPage();
     private readonly Panel _clientLogsPage = CreateReportPage();
+    private readonly Panel _clientAgentPage = CreateReportPage();
     private readonly Panel _registryPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
@@ -175,6 +176,7 @@ internal sealed class MainForm : Form
     private string? _currentComputerName;
     private ClientHealthPage? _clientHealthView;
     private ClientLogsPage? _clientLogsView;
+    private ClientAgentPage? _clientAgentView;
     private RemoteRegistryPage? _registryView;
     private string? _currentServer;
     private string _activePage = "Profile";
@@ -589,6 +591,7 @@ internal sealed class MainForm : Form
         BuildWmiBrowserPage();
         BuildCcmCachePage();
         BuildClientHealthPage();
+        BuildClientAgentPage();
         BuildClientLogsPage();
         BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
@@ -619,6 +622,7 @@ internal sealed class MainForm : Form
         // New service pages - CLIENT section
         RegisterPage("EventLog", "Event Logs", _eventLogPage, Theme.GlyphEventLog, "CLIENT");
         RegisterPage("ClientHealth", "Client health", _clientHealthPage, Theme.GlyphCheck, "CLIENT");
+        RegisterPage("ClientAgent", "Client agent", _clientAgentPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
@@ -1933,6 +1937,17 @@ internal sealed class MainForm : Form
         ReplacePageContent(_clientHealthPage, page);
     }
 
+    private void BuildClientAgentPage()
+    {
+        var page = new ClientAgentPage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg,
+            _auditService);
+        _clientAgentView = page;
+        ReplacePageContent(_clientAgentPage, page);
+    }
+
     private void BuildClientLogsPage()
     {
         var page = new ClientLogsPage(
@@ -3008,6 +3023,10 @@ internal sealed class MainForm : Form
         "UpdateCompliance" => "DEVICE · UPDATES",
         "DriverInventory" => "DEVICE · DRIVERS",
         "ContentDistribution" => "DEVICE · CONTENT",
+        "ClientHealth" => "DEVICE · CLIENT HEALTH",
+        "ClientAgent" => "DEVICE · CLIENT AGENT",
+        "ClientLogs" => "DEVICE · CLIENT LOGS",
+        "Registry" => "DEVICE · REGISTRY",
         "ReportGenerator" => "WORKSPACE · REPORTS",
         "BulkActions" => "TOOLS · BULK OPERATIONS",
         _ => "WORKSPACE",
@@ -3052,6 +3071,10 @@ internal sealed class MainForm : Form
         "UpdateCompliance" => "Update compliance",
         "DriverInventory" => "Driver inventory",
         "ContentDistribution" => "Content distribution",
+        "ClientHealth" => "Client health",
+        "ClientAgent" => "Client agent",
+        "ClientLogs" => "Client logs",
+        "Registry" => "Remote registry",
         "ReportGenerator" => "Generate a report",
         "BulkActions" => "Bulk actions",
         _ => "Look up a user or computer",
@@ -3097,6 +3120,18 @@ internal sealed class MainForm : Form
         "ContentDistribution" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Inspect content distribution state for {target}."
             : "Search for a computer, then inspect content distribution.",
+        "ClientHealth" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Read-only client health on {target}. Run CCMEval when needed."
+            : "Search for a computer, then run the Configuration Manager client health check.",
+        "ClientAgent" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Installed client components and collection variables on {target}."
+            : "Search for a computer, then inspect its client components and collection variables.",
+        "ClientLogs" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Read the Configuration Manager logs on {target}."
+            : "Search for a computer, then read its Configuration Manager logs.",
+        "Registry" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Browse the remote registry on {target} (read-only)."
+            : "Search for a computer, then browse its registry.",
         "ReportGenerator" => "Export the loaded directory or client data as an HTML report.",
         "BulkActions" => "Search, tick the targets, then run one confirmed action across all of them.",
         _ => "Search Scania directory information.",
@@ -3381,6 +3416,7 @@ internal sealed class MainForm : Form
 
                 SetSoftwareInventoryTarget(_currentComputerDnsName);
                 _clientHealthView?.UpdateTarget(_currentComputerDnsName);
+                _clientAgentView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
                 _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
@@ -4207,6 +4243,7 @@ internal sealed class MainForm : Form
         UpdatePaginationUI(0, 0);
         SetSoftwareInventoryTarget(null);
         _clientHealthView?.UpdateTarget(null);
+        _clientAgentView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
         _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");

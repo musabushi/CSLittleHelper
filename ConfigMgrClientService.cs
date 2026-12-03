@@ -30,6 +30,10 @@ internal sealed record ClientHealthEntry(string Field, string Value);
 
 internal sealed record ClientLogExcerpt(string LogName, IReadOnlyList<string> Lines);
 
+internal sealed record ClientComponent(string Name, string DisplayName, string Version, string Enabled);
+
+internal sealed record ClientCollectionVariable(string Name, string Value, bool IsSecret);
+
 internal sealed record ConfigMgrClientLog(string Name, string SizeText, string ModifiedText, long SizeBytes)
 {
     public override string ToString() => $"{Name}  ({SizeText}, {ModifiedText})";
@@ -347,6 +351,53 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             .Select(item => Convert.ToString(item.BaseObject) ?? string.Empty)
             .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))
             ?? "CCMEval finished.";
+    }
+
+    /// <summary>
+    /// Reinstalls the Configuration Manager client with the cached ccmsetup bootstrap.
+    /// This is a write action: the caller must confirm and audit it before calling.
+    /// </summary>
+    public string RepairClient(string computerName, string? siteCode = null, int timeoutSeconds = 900)
+    {
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, RepairClientScript, siteCode ?? string.Empty,
+            Math.Clamp(timeoutSeconds, 60, 3600));
+        return output
+            .Select(item => Convert.ToString(item.BaseObject) ?? string.Empty)
+            .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))
+            ?? "ccmsetup was started on the target.";
+    }
+
+    /// <summary>Reads the installed client components and whether each one is enabled by policy.</summary>
+    public IReadOnlyList<ClientComponent> ReadClientComponents(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientComponentsScript);
+        return output
+            .Select(item => new ClientComponent(
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "DisplayName"),
+                ReadOutputString(item, "Version"),
+                ReadOutputString(item, "Enabled")))
+            .Where(component => component.Name.Length > 0)
+            .OrderBy(component => component.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Reads the collection variables that policy delivered to the client. Encrypted policy
+    /// secrets are reported as encrypted; decrypting them needs the local SYSTEM account.
+    /// </summary>
+    public IReadOnlyList<ClientCollectionVariable> ReadCollectionVariables(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), CollectionVariablesScript);
+        return output
+            .Select(item => new ClientCollectionVariable(
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "Value"),
+                ReadOutputString(item, "Kind") == "Secret"))
+            .Where(variable => variable.Name.Length > 0)
+            .OrderBy(variable => variable.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     /// <summary>Lists the client's CCM\Logs folder. Log names are validated before any read.</summary>
@@ -714,6 +765,84 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         }
         else {
             'CCMEval is still running after {0} seconds; it will finish in the background.' -f $TimeoutSeconds
+        }
+        """;
+
+    private const string RepairClientScript = """
+        param([string]$SiteCode, [int]$TimeoutSeconds)
+        $ErrorActionPreference = 'Stop'
+        $exe = Join-Path $env:windir 'ccmsetup\ccmsetup.exe'
+        if (-not (Test-Path -LiteralPath $exe)) {
+            throw 'ccmsetup.exe was not found in %windir%\ccmsetup. The client source must be present on the target before it can be reinstalled.'
+        }
+        $arguments = @('/forceinstall', '/nocrlcheck')
+        if (-not [string]::IsNullOrWhiteSpace($SiteCode)) {
+            if ($SiteCode -notmatch '^[A-Za-z0-9]{3}$') {
+                throw 'The site code must be exactly three letters or digits.'
+            }
+            $arguments += ('SMSSITECODE=' + $SiteCode.ToUpperInvariant())
+        }
+        $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
+        if ($null -eq $process) { throw 'ccmsetup did not start on the target.' }
+        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+            return ('ccmsetup is still running after {0} seconds. It continues in the background; follow CCM\Logs\ccmsetup.log on the target.' -f $TimeoutSeconds)
+        }
+        if ($process.ExitCode -eq 0) {
+            return 'ccmsetup finished with exit code 0. Follow CCM\Logs\ccmsetup.log on the target for the result.'
+        }
+        return ('ccmsetup finished with exit code {0}. Check CCM\Logs\ccmsetup.log on the target.' -f $process.ExitCode)
+        """;
+
+    private const string ClientComponentsScript = """
+        $ErrorActionPreference = 'Stop'
+        $enabled = @{}
+        try {
+            Get-WmiObject -Namespace 'root\ccm\Policy\Machine\ActualConfig' -Query 'SELECT ComponentName, Enabled FROM CCM_ComponentClientConfig' -ErrorAction Stop |
+                ForEach-Object {
+                    if (-not [string]::IsNullOrWhiteSpace([string]$_.ComponentName)) {
+                        $enabled[[string]$_.ComponentName] = [bool]$_.Enabled
+                    }
+                }
+        }
+        catch { }
+        $components = @(Get-WmiObject -Namespace 'root\ccm' -Class CCM_InstalledComponent -ErrorAction Stop)
+        foreach ($component in $components) {
+            $name = [string]$component.Name
+            $state = ''
+            if ($enabled.ContainsKey($name)) {
+                if ($enabled[$name]) { $state = 'Yes' } else { $state = 'No' }
+            }
+            [pscustomobject]@{
+                Name = $name
+                DisplayName = [string]$component.DisplayName
+                Version = [string]$component.Version
+                Enabled = $state
+            }
+        }
+        """;
+
+    private const string CollectionVariablesScript = """
+        $ErrorActionPreference = 'Stop'
+        $variables = @(Get-WmiObject -Namespace 'root\ccm\Policy\Machine\ActualConfig' -Class CCM_CollectionVariable -ErrorAction Stop)
+        foreach ($variable in $variables) {
+            $name = [string]$variable.Name
+            if ([string]::IsNullOrWhiteSpace($name)) { continue }
+            $raw = [string]$variable.Value
+            $kind = 'Text'
+            $value = $raw.Trim()
+            if ($raw -match '(?i)<PolicySecret') {
+                $kind = 'Secret'
+                $value = '(encrypted policy secret — needs the local SYSTEM account to decrypt)'
+            }
+            elseif ($name -match '(?i)(password|secret|token|credential|privatekey|apikey)') {
+                $value = '********'
+            }
+            if ([string]::IsNullOrWhiteSpace($value)) { $value = '(empty)' }
+            [pscustomobject]@{
+                Name = $name
+                Value = $value
+                Kind = $kind
+            }
         }
         """;
 

@@ -72,6 +72,8 @@ internal sealed class MainForm : Form
     private readonly Panel _clientHealthPage = CreateReportPage();
     private readonly Panel _clientLogsPage = CreateReportPage();
     private readonly Panel _clientAgentPage = CreateReportPage();
+    private readonly Panel _compliancePage = CreateReportPage();
+    private readonly Panel _stateMessagesPage = CreateReportPage();
     private readonly Panel _registryPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
@@ -177,6 +179,8 @@ internal sealed class MainForm : Form
     private ClientHealthPage? _clientHealthView;
     private ClientLogsPage? _clientLogsView;
     private ClientAgentPage? _clientAgentView;
+    private CompliancePage? _complianceView;
+    private StateMessagesPage? _stateMessagesView;
     private RemoteRegistryPage? _registryView;
     private string? _currentServer;
     private string _activePage = "Profile";
@@ -592,6 +596,8 @@ internal sealed class MainForm : Form
         BuildCcmCachePage();
         BuildClientHealthPage();
         BuildClientAgentPage();
+        BuildCompliancePage();
+        BuildStateMessagesPage();
         BuildClientLogsPage();
         BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
@@ -623,6 +629,8 @@ internal sealed class MainForm : Form
         RegisterPage("EventLog", "Event Logs", _eventLogPage, Theme.GlyphEventLog, "CLIENT");
         RegisterPage("ClientHealth", "Client health", _clientHealthPage, Theme.GlyphCheck, "CLIENT");
         RegisterPage("ClientAgent", "Client agent", _clientAgentPage, Theme.GlyphCog, "CLIENT");
+        RegisterPage("Compliance", "Compliance", _compliancePage, Theme.GlyphCheck, "CLIENT");
+        RegisterPage("StateMessages", "State messages", _stateMessagesPage, Theme.GlyphMessage, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
@@ -1948,6 +1956,27 @@ internal sealed class MainForm : Form
         ReplacePageContent(_clientAgentPage, page);
     }
 
+    private void BuildCompliancePage()
+    {
+        var page = new CompliancePage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg,
+            _auditService);
+        _complianceView = page;
+        ReplacePageContent(_compliancePage, page);
+    }
+
+    private void BuildStateMessagesPage()
+    {
+        var page = new StateMessagesPage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _stateMessagesView = page;
+        ReplacePageContent(_stateMessagesPage, page);
+    }
+
     private void BuildClientLogsPage()
     {
         var page = new ClientLogsPage(
@@ -3025,6 +3054,8 @@ internal sealed class MainForm : Form
         "ContentDistribution" => "DEVICE · CONTENT",
         "ClientHealth" => "DEVICE · CLIENT HEALTH",
         "ClientAgent" => "DEVICE · CLIENT AGENT",
+        "Compliance" => "DEVICE · COMPLIANCE",
+        "StateMessages" => "DEVICE · STATE MESSAGES",
         "ClientLogs" => "DEVICE · CLIENT LOGS",
         "Registry" => "DEVICE · REGISTRY",
         "ReportGenerator" => "WORKSPACE · REPORTS",
@@ -3073,6 +3104,8 @@ internal sealed class MainForm : Form
         "ContentDistribution" => "Content distribution",
         "ClientHealth" => "Client health",
         "ClientAgent" => "Client agent",
+        "Compliance" => "Compliance",
+        "StateMessages" => "State messages",
         "ClientLogs" => "Client logs",
         "Registry" => "Remote registry",
         "ReportGenerator" => "Generate a report",
@@ -3126,6 +3159,12 @@ internal sealed class MainForm : Form
         "ClientAgent" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Installed client components and collection variables on {target}."
             : "Search for a computer, then inspect its client components and collection variables.",
+        "Compliance" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Deployed configuration baselines and their compliance state on {target}."
+            : "Search for a computer, then review its configuration baselines.",
+        "StateMessages" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Recent Configuration Manager state messages from {target}."
+            : "Search for a computer, then read its state messages.",
         "ClientLogs" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Read the Configuration Manager logs on {target}."
             : "Search for a computer, then read its Configuration Manager logs.",
@@ -3418,6 +3457,8 @@ internal sealed class MainForm : Form
                 SetSoftwareInventoryTarget(_currentComputerDnsName);
                 _clientHealthView?.UpdateTarget(_currentComputerDnsName);
                 _clientAgentView?.UpdateTarget(_currentComputerDnsName);
+                _complianceView?.UpdateTarget(_currentComputerDnsName);
+                _stateMessagesView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
                 _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
@@ -4249,6 +4290,8 @@ internal sealed class MainForm : Form
         SetSoftwareInventoryTarget(null);
         _clientHealthView?.UpdateTarget(null);
         _clientAgentView?.UpdateTarget(null);
+        _complianceView?.UpdateTarget(null);
+        _stateMessagesView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
         _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");

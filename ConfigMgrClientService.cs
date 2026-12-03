@@ -34,6 +34,10 @@ internal sealed record ClientComponent(string Name, string DisplayName, string V
 
 internal sealed record ClientCollectionVariable(string Name, string Value, bool IsSecret);
 
+internal sealed record ClientBaseline(string DisplayName, string Name, string Version, string Compliance, string LastEvaluation, string Target);
+
+internal sealed record ClientStateMessage(string Time, int TopicType, int StateId, string TopicId, string Details, bool Sent);
+
 internal sealed record ConfigMgrClientLog(string Name, string SizeText, string ModifiedText, long SizeBytes)
 {
     public override string ToString() => $"{Name}  ({SizeText}, {ModifiedText})";
@@ -397,6 +401,53 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
                 ReadOutputString(item, "Kind") == "Secret"))
             .Where(variable => variable.Name.Length > 0)
             .OrderBy(variable => variable.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Reads the configuration baselines deployed to the client and their last compliance state.</summary>
+    public IReadOnlyList<ClientBaseline> ReadComplianceBaselines(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ComplianceBaselinesScript);
+        return output
+            .Select(item => new ClientBaseline(
+                ReadOutputString(item, "DisplayName"),
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "Version"),
+                ReadOutputString(item, "Compliance"),
+                ReadOutputString(item, "LastEvaluation"),
+                ReadOutputString(item, "Target")))
+            .Where(baseline => baseline.DisplayName.Length > 0 || baseline.Name.Length > 0)
+            .OrderBy(baseline => baseline.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Asks the client to re-evaluate deployed baselines. This is a write action:
+    /// the caller must confirm and audit it before calling.
+    /// </summary>
+    public string EvaluateComplianceBaselines(string computerName, string? baselineName = null)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), EvaluateBaselinesScript,
+            baselineName ?? string.Empty);
+        return output
+            .Select(item => Convert.ToString(item.BaseObject) ?? string.Empty)
+            .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))
+            ?? "Baseline evaluation requested.";
+    }
+
+    /// <summary>Reads the most recent state messages stored on the client.</summary>
+    public IReadOnlyList<ClientStateMessage> ReadStateMessages(string computerName, int count = 200)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), StateMessagesScript,
+            Math.Clamp(count, 25, 2000));
+        return output
+            .Select(item => new ClientStateMessage(
+                ReadOutputString(item, "Time"),
+                int.TryParse(ReadOutputString(item, "TopicType"), out var topic) ? topic : 0,
+                int.TryParse(ReadOutputString(item, "StateId"), out var state) ? state : 0,
+                ReadOutputString(item, "TopicId"),
+                ReadOutputString(item, "Details"),
+                ReadOutputString(item, "Sent") == "Yes"))
             .ToList();
     }
 
@@ -844,6 +895,93 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
                 Kind = $kind
             }
         }
+        """;
+
+    private const string ComplianceBaselinesScript = """
+        $ErrorActionPreference = 'Stop'
+        $labels = @{
+            0 = 'Unknown'
+            1 = 'Compliant'
+            2 = 'Non-compliant'
+            3 = 'Conflict'
+            4 = 'Error'
+            5 = 'Not applicable'
+        }
+        Get-WmiObject -Namespace 'root\ccm\dcm' -Class SMS_DesiredConfiguration -ErrorAction Stop |
+            Where-Object { $_.PolicyType -ne 1 } |
+            ForEach-Object {
+                $status = $null
+                try { if ($null -ne $_.LastComplianceStatus) { $status = [int]$_.LastComplianceStatus } } catch { }
+                $compliance = 'Not evaluated'
+                if ($null -ne $status) {
+                    if ($labels.ContainsKey($status)) { $compliance = $labels[$status] }
+                    else { $compliance = 'State ' + $status }
+                }
+                $evaluated = ''
+                try { if ($_.LastEvalTime) { $evaluated = ([datetime]$_.LastEvalTime).ToString('yyyy-MM-dd HH:mm') } }
+                catch { $evaluated = [string]$_.LastEvalTime }
+                [pscustomobject]@{
+                    DisplayName = [string]$_.DisplayName
+                    Name = [string]$_.Name
+                    Version = [string]$_.Version
+                    Compliance = $compliance
+                    LastEvaluation = $evaluated
+                    Target = $(if ($_.IsMachineTarget) { 'Device' } else { 'User' })
+                }
+            }
+        """;
+
+    private const string EvaluateBaselinesScript = """
+        param([string]$BaselineName)
+        $ErrorActionPreference = 'Stop'
+        $class = [wmiclass]'root\ccm\dcm:SMS_DesiredConfiguration'
+        $baselines = @(Get-WmiObject -Namespace 'root\ccm\dcm' -Class SMS_DesiredConfiguration -ErrorAction Stop |
+            Where-Object { $_.PolicyType -ne 1 })
+        if (-not [string]::IsNullOrWhiteSpace($BaselineName)) {
+            $baselines = @($baselines | Where-Object { [string]$_.DisplayName -eq $BaselineName })
+        }
+        if ($baselines.Count -eq 0) { return 'No matching baselines are deployed to this client.' }
+        $triggered = 0
+        $failed = @()
+        foreach ($baseline in $baselines) {
+            try {
+                $class.TriggerEvaluation($baseline.Name, $baseline.Version, $true, $baseline.IsMachineTarget, $baseline.PolicyType) | Out-Null
+                $triggered++
+            }
+            catch {
+                try {
+                    $class.TriggerEvaluation($baseline.Name, $baseline.Version) | Out-Null
+                    $triggered++
+                }
+                catch {
+                    $failed += ('{0}: {1}' -f $baseline.DisplayName, $_.Exception.Message)
+                }
+            }
+        }
+        $message = 'Requested evaluation for {0} of {1} baseline(s).' -f $triggered, $baselines.Count
+        if ($failed.Count -gt 0) { $message += ' Failed: ' + ($failed -join '; ') }
+        $message
+        """;
+
+    private const string StateMessagesScript = """
+        param([int]$Count)
+        $ErrorActionPreference = 'Stop'
+        Get-WmiObject -Namespace 'root\ccm\statemsg' -Class CCM_StateMsg -ErrorAction Stop |
+            ForEach-Object {
+                $time = ''
+                try { if ($_.MessageTime) { $time = ([datetime]$_.MessageTime).ToString('yyyy-MM-dd HH:mm:ss') } } catch { }
+                $details = [string]$_.StateDetails
+                [pscustomobject]@{
+                    Time = $time
+                    TopicType = [int]$_.TopicType
+                    StateId = [int]$_.StateID
+                    TopicId = [string]$_.TopicID
+                    Details = $details
+                    Sent = $(if ($_.MessageSent) { 'Yes' } else { 'No' })
+                }
+            } |
+            Sort-Object Time -Descending |
+            Select-Object -First $Count
         """;
 
     private const string ClientLogListScript = """

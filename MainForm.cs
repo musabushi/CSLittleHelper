@@ -3348,6 +3348,7 @@ internal sealed class MainForm : Form
         await WithBusyAsync(async () =>
         {
             var server = CurrentServer;
+            LogHelper.Info("Directory search: {Kind} \"{Query}\" on {Server}", kind, query, server);
             var service = _serviceProvider.GetRequiredService<Func<string, DirectoryService>>()(server);
             var skip = _searchPage * SearchPageSize;
             var choices = await Task.Run(() => kind == SearchKind.User
@@ -4145,8 +4146,12 @@ internal sealed class MainForm : Form
     {
         SetBusy(true);
         try { await work(); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, failureTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            _status.Text = failureStatus; }
+        catch (Exception ex)
+        {
+            LogHelper.Error(ex, "Action failed: {FailureTitle}", failureTitle);
+            MessageBox.Show(this, ex.Message, failureTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            _status.Text = failureStatus;
+        }
         finally { SetBusy(false); }
     }
 

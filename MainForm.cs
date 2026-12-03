@@ -71,6 +71,7 @@ internal sealed class MainForm : Form
     private readonly Panel _ccmCachePage = CreateReportPage();
     private readonly Panel _clientHealthPage = CreateReportPage();
     private readonly Panel _clientLogsPage = CreateReportPage();
+    private readonly Panel _registryPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
     private readonly Panel _scheduledTasksPage = CreateReportPage();
@@ -128,6 +129,9 @@ internal sealed class MainForm : Form
     private readonly ModernButton _uninstallProgram = new() { Text = "Uninstall program…", Enabled = false, Kind = ButtonKind.Secondary };
     private readonly ModernButton _installProgram = new() { Text = "Install program…", Enabled = false, Kind = ButtonKind.Secondary };
     private readonly ModernButton _remoteAssistance = new() { Text = "Remote Assistance", Enabled = false, Kind = ButtonKind.Secondary };
+    private readonly ModernButton _remoteDesktop = new() { Text = "Remote Desktop", Enabled = false, Kind = ButtonKind.Secondary };
+    private readonly ModernButton _computerManagement = new() { Text = "Computer Management", Enabled = false, Kind = ButtonKind.Secondary };
+    private readonly ModernButton _systemInformation = new() { Text = "System Information", Enabled = false, Kind = ButtonKind.Secondary };
     private readonly Label _clientCenterHint = new() { Text = "Read client status or run a confirmed client cycle. Some actions can cause assigned deployments to be processed." };
     private readonly KryptonComboBox _clientLogs = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
     private readonly NumericUpDown _clientLogLines = new() { Minimum = 25, Maximum = 2000, Increment = 25, Value = 300, Width = 70 };
@@ -171,6 +175,7 @@ internal sealed class MainForm : Form
     private string? _currentComputerName;
     private ClientHealthPage? _clientHealthView;
     private ClientLogsPage? _clientLogsView;
+    private RemoteRegistryPage? _registryView;
     private string? _currentServer;
     private string _activePage = "Profile";
     private ClientCenterConnectionSettings _clientCenterConnection;
@@ -281,6 +286,12 @@ internal sealed class MainForm : Form
         _installProgram.Glyph = Theme.GlyphAdd;
         _remoteAssistance.Kind = ButtonKind.Secondary;
         _remoteAssistance.Glyph = Theme.GlyphTerminal;
+        _remoteDesktop.Kind = ButtonKind.Secondary;
+        _remoteDesktop.Glyph = Theme.GlyphComputer;
+        _computerManagement.Kind = ButtonKind.Secondary;
+        _computerManagement.Glyph = Theme.GlyphCog;
+        _systemInformation.Kind = ButtonKind.Secondary;
+        _systemInformation.Glyph = Theme.GlyphInfo;
         _clientLogRefresh.Kind = ButtonKind.Secondary;
         _clientLogRead.Kind = ButtonKind.Primary;
         _clientLogCopy.Kind = ButtonKind.Secondary;
@@ -331,6 +342,9 @@ internal sealed class MainForm : Form
         _uninstallProgram.Click += async (_, _) => await UninstallProgramAsync();
         _installProgram.Click += async (_, _) => await InstallProgramAsync();
         _remoteAssistance.Click += async (_, _) => await OfferRemoteAssistanceAsync();
+        _remoteDesktop.Click += (_, _) => OpenRemoteDesktop();
+        _computerManagement.Click += (_, _) => OpenComputerManagement();
+        _systemInformation.Click += (_, _) => OpenSystemInformation();
         _clientLogRefresh.Click += async (_, _) => await LoadClientLogsAsync();
         _clientLogRead.Click += async (_, _) => await ReadSelectedClientLogAsync();
         _clientLogCopy.Click += (_, _) => CopyClientLog();
@@ -576,6 +590,7 @@ internal sealed class MainForm : Form
         BuildCcmCachePage();
         BuildClientHealthPage();
         BuildClientLogsPage();
+        BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
         BuildFileBrowserPage();
         BuildScheduledTasksPage();
@@ -605,6 +620,7 @@ internal sealed class MainForm : Form
         RegisterPage("EventLog", "Event Logs", _eventLogPage, Theme.GlyphEventLog, "CLIENT");
         RegisterPage("ClientHealth", "Client health", _clientHealthPage, Theme.GlyphCheck, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
+        RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("WmiBrowser", "WMI Browser", _wmiBrowserPage, Theme.GlyphWMI, "CLIENT");
         RegisterPage("CcmCache", "CCM cache", _ccmCachePage, Theme.GlyphPackage, "CLIENT");
@@ -1795,7 +1811,8 @@ internal sealed class MainForm : Form
             Padding = new Padding(0),
             Margin = new Padding(0),
         };
-        actions.Controls.AddRange([_remoteAssistance, _requestPolicy, _evaluatePolicy, _hardwareInventory, _gpUpdate,
+        actions.Controls.AddRange([_remoteAssistance, _remoteDesktop, _computerManagement, _systemInformation,
+            _requestPolicy, _evaluatePolicy, _hardwareInventory, _gpUpdate,
             _discoveryRecord, _requestUserPolicy, _evaluateUserPolicy, _softwareUpdateScan,
             _softwareUpdateEvaluation, _applicationEvaluation, _clearCcmCache, _uninstallProgram, _installProgram]);
         foreach (Control action in actions.Controls)
@@ -1924,6 +1941,17 @@ internal sealed class MainForm : Form
             msg => _status.Text = msg);
         _clientLogsView = page;
         ReplacePageContent(_clientLogsPage, page);
+    }
+
+    private void BuildRegistryPage()
+    {
+        var page = new RemoteRegistryPage(
+            () => _remoteFileSystemService,
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg,
+            () => InitializeServicesIfNeeded());
+        _registryView = page;
+        ReplacePageContent(_registryPage, page);
     }
 
     private void BuildNetworkDiagnosticsPage()
@@ -2812,6 +2840,53 @@ internal sealed class MainForm : Form
             ? "failed"
             : "success";
 
+    private void OpenRemoteDesktop()
+    {
+        var target = _currentComputerDnsName;
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return;
+        }
+
+        StartLocalTool("mstsc.exe", $"/v:{target}");
+    }
+
+    private void OpenComputerManagement()
+    {
+        var target = _currentComputerDnsName;
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return;
+        }
+
+        StartLocalTool("mmc.exe", $"compmgmt.msc /computer={target}");
+    }
+
+    private void OpenSystemInformation()
+    {
+        var target = _currentComputerDnsName;
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return;
+        }
+
+        StartLocalTool("msinfo32.exe", $"/computer {target}");
+    }
+
+    private void StartLocalTool(string fileName, string arguments)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(fileName, arguments) { UseShellExecute = true });
+            _status.Text = $"Opened {fileName} for {_currentComputerDnsName}.";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Could not start {fileName}: {ex.Message}";
+            Notify("Could not open tool", ToastKind.Error, ex.Message);
+        }
+    }
+
     private void SetClientCenterActionsEnabled(bool enabled)
     {
         _requestPolicy.Enabled = enabled;
@@ -2828,6 +2903,9 @@ internal sealed class MainForm : Form
         _uninstallProgram.Enabled = enabled;
         _installProgram.Enabled = enabled;
         _remoteAssistance.Enabled = enabled;
+        _remoteDesktop.Enabled = enabled;
+        _computerManagement.Enabled = enabled;
+        _systemInformation.Enabled = enabled;
     }
 
     private void ConfigureClientCenterConnection()
@@ -3304,6 +3382,7 @@ internal sealed class MainForm : Form
                 SetSoftwareInventoryTarget(_currentComputerDnsName);
                 _clientHealthView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
+                _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
                 var alerts = GetComputerAlerts(data);
                 FillReportPage(_computerPage, data, CreateHealthPanel(
@@ -4129,6 +4208,7 @@ internal sealed class MainForm : Form
         SetSoftwareInventoryTarget(null);
         _clientHealthView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
+        _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");
         ShowPage("Profile");
         SetEmptyReport();

@@ -330,7 +330,7 @@ internal sealed class RemoteFileSystemService : IDisposable
                         }}
                     }}
                     Search-Key $key '{safeSubKey}'
-                    $results | ConvertTo-Json -Depth 3
+                    ConvertTo-Json -Depth 3 -InputObject @($results)
                 ";
 
                 _powerShell.Commands.Clear();
@@ -342,19 +342,23 @@ internal sealed class RemoteFileSystemService : IDisposable
                     if (obj.BaseObject is string json && !string.IsNullOrWhiteSpace(json))
                     {
                         using var doc = System.Text.Json.JsonDocument.Parse(json);
-                        if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        var root = doc.RootElement;
+                        var elements = root.ValueKind switch
                         {
-                            foreach (var elem in doc.RootElement.EnumerateArray())
+                            System.Text.Json.JsonValueKind.Array => root.EnumerateArray().ToList(),
+                            System.Text.Json.JsonValueKind.Object => [root],
+                            _ => new List<System.Text.Json.JsonElement>(),
+                        };
+                        foreach (var elem in elements)
+                        {
+                            results.Add(new RegistrySearchResult
                             {
-                                results.Add(new RegistrySearchResult
-                                {
-                                    Hive = hive,
-                                    Path = elem.GetProperty("Path").GetString() ?? string.Empty,
-                                    Name = elem.GetProperty("Name").GetString() ?? string.Empty,
-                                    Value = elem.GetProperty("Value").GetString() ?? string.Empty,
-                                    Type = elem.GetProperty("Type").GetString() ?? string.Empty,
-                                });
-                            }
+                                Hive = hive,
+                                Path = elem.GetProperty("Path").GetString() ?? string.Empty,
+                                Name = elem.GetProperty("Name").GetString() ?? string.Empty,
+                                Value = elem.GetProperty("Value").GetString() ?? string.Empty,
+                                Type = elem.GetProperty("Type").GetString() ?? string.Empty,
+                            });
                         }
                     }
                 }

@@ -74,6 +74,8 @@ internal sealed class MainForm : Form
     private readonly Panel _clientAgentPage = CreateReportPage();
     private readonly Panel _compliancePage = CreateReportPage();
     private readonly Panel _stateMessagesPage = CreateReportPage();
+    private readonly Panel _defenderPage = CreateReportPage();
+    private readonly Panel _powerPage = CreateReportPage();
     private readonly Panel _registryPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
@@ -181,6 +183,8 @@ internal sealed class MainForm : Form
     private ClientAgentPage? _clientAgentView;
     private CompliancePage? _complianceView;
     private StateMessagesPage? _stateMessagesView;
+    private DefenderPage? _defenderView;
+    private PowerManagementPage? _powerView;
     private RemoteRegistryPage? _registryView;
     private string? _currentServer;
     private string _activePage = "Profile";
@@ -598,6 +602,8 @@ internal sealed class MainForm : Form
         BuildClientAgentPage();
         BuildCompliancePage();
         BuildStateMessagesPage();
+        BuildDefenderPage();
+        BuildPowerPage();
         BuildClientLogsPage();
         BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
@@ -631,6 +637,8 @@ internal sealed class MainForm : Form
         RegisterPage("ClientAgent", "Client agent", _clientAgentPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Compliance", "Compliance", _compliancePage, Theme.GlyphCheck, "CLIENT");
         RegisterPage("StateMessages", "State messages", _stateMessagesPage, Theme.GlyphMessage, "CLIENT");
+        RegisterPage("Defender", "Defender", _defenderPage, Theme.GlyphShield, "CLIENT");
+        RegisterPage("Power", "Power management", _powerPage, Theme.GlyphPower, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
@@ -1977,6 +1985,26 @@ internal sealed class MainForm : Form
         ReplacePageContent(_stateMessagesPage, page);
     }
 
+    private void BuildDefenderPage()
+    {
+        var page = new DefenderPage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _defenderView = page;
+        ReplacePageContent(_defenderPage, page);
+    }
+
+    private void BuildPowerPage()
+    {
+        var page = new PowerManagementPage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _powerView = page;
+        ReplacePageContent(_powerPage, page);
+    }
+
     private void BuildClientLogsPage()
     {
         var page = new ClientLogsPage(
@@ -3056,6 +3084,8 @@ internal sealed class MainForm : Form
         "ClientAgent" => "DEVICE · CLIENT AGENT",
         "Compliance" => "DEVICE · COMPLIANCE",
         "StateMessages" => "DEVICE · STATE MESSAGES",
+        "Defender" => "DEVICE · SECURITY",
+        "Power" => "DEVICE · POWER",
         "ClientLogs" => "DEVICE · CLIENT LOGS",
         "Registry" => "DEVICE · REGISTRY",
         "ReportGenerator" => "WORKSPACE · REPORTS",
@@ -3106,6 +3136,8 @@ internal sealed class MainForm : Form
         "ClientAgent" => "Client agent",
         "Compliance" => "Compliance",
         "StateMessages" => "State messages",
+        "Defender" => "Microsoft Defender",
+        "Power" => "Power management",
         "ClientLogs" => "Client logs",
         "Registry" => "Remote registry",
         "ReportGenerator" => "Generate a report",
@@ -3165,6 +3197,12 @@ internal sealed class MainForm : Form
         "StateMessages" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Recent Configuration Manager state messages from {target}."
             : "Search for a computer, then read its state messages.",
+        "Defender" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Protection status and recent threat detections on {target}."
+            : "Search for a computer, then read its Microsoft Defender status.",
+        "Power" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Active power scheme, wake timers and sleep blockers on {target}."
+            : "Search for a computer, then read its power state.",
         "ClientLogs" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Read the Configuration Manager logs on {target}."
             : "Search for a computer, then read its Configuration Manager logs.",
@@ -3459,6 +3497,8 @@ internal sealed class MainForm : Form
                 _clientAgentView?.UpdateTarget(_currentComputerDnsName);
                 _complianceView?.UpdateTarget(_currentComputerDnsName);
                 _stateMessagesView?.UpdateTarget(_currentComputerDnsName);
+                _defenderView?.UpdateTarget(_currentComputerDnsName);
+                _powerView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
                 _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
@@ -4292,6 +4332,8 @@ internal sealed class MainForm : Form
         _clientAgentView?.UpdateTarget(null);
         _complianceView?.UpdateTarget(null);
         _stateMessagesView?.UpdateTarget(null);
+        _defenderView?.UpdateTarget(null);
+        _powerView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
         _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");

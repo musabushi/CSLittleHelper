@@ -484,6 +484,7 @@ internal static class Theme
     public const string GlyphUser = "\uE77B";
     public const string GlyphServer = "\uE7F4";
     public const string GlyphShield = "\uE72E";
+    public const string GlyphPower = "\uE7E8";
     public const string GlyphChart = "\uE8F2";
     public const string GlyphTerminal = "\uE756";
     public const string GlyphDocument = "\uE8A5";

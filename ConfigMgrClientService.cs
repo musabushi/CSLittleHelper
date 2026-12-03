@@ -38,6 +38,27 @@ internal sealed record ClientBaseline(string DisplayName, string Name, string Ve
 
 internal sealed record ClientStateMessage(string Time, int TopicType, int StateId, string TopicId, string Details, bool Sent);
 
+internal sealed record DefenderStatusEntry(string Field, string Value, string Health);
+
+internal sealed record DefenderDetection(string Time, string Threat, string Severity, string Action, string Status, string Resource);
+
+internal sealed record DefenderReport(IReadOnlyList<DefenderStatusEntry> Status, IReadOnlyList<DefenderDetection> Detections);
+
+internal sealed record PowerScheme(string Guid, string Name, bool Active);
+
+internal sealed record PowerReport(
+    string ActiveScheme,
+    string ActiveGuid,
+    string Uptime,
+    string LastBoot,
+    string Battery,
+    string FastStartup,
+    IReadOnlyList<string> WakeArmedDevices,
+    string SleepBlockers,
+    string WakeTimers,
+    string LastWake,
+    IReadOnlyList<PowerScheme> Schemes);
+
 internal sealed record ConfigMgrClientLog(string Name, string SizeText, string ModifiedText, long SizeBytes)
 {
     public override string ToString() => $"{Name}  ({SizeText}, {ModifiedText})";
@@ -449,6 +470,81 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
                 ReadOutputString(item, "Details"),
                 ReadOutputString(item, "Sent") == "Yes"))
             .ToList();
+    }
+
+    /// <summary>
+    /// Reads Microsoft Defender protection status and the recent threat detection
+    /// history. The Defender WMI provider is read directly on the target.
+    /// </summary>
+    public DefenderReport ReadDefenderStatus(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), DefenderStatusScript);
+
+        var status = output
+            .Where(item => ReadOutputString(item, "Kind") == "Status")
+            .Select(item => new DefenderStatusEntry(
+                ReadOutputString(item, "Field"),
+                ReadOutputString(item, "Value"),
+                ReadOutputString(item, "Health")))
+            .Where(entry => entry.Field.Length > 0)
+            .ToList();
+
+        var detections = output
+            .Where(item => ReadOutputString(item, "Kind") == "Detection")
+            .Select(item => new DefenderDetection(
+                ReadOutputString(item, "Time"),
+                ReadOutputString(item, "Threat"),
+                ReadOutputString(item, "Severity"),
+                ReadOutputString(item, "Action"),
+                ReadOutputString(item, "Status"),
+                ReadOutputString(item, "Resource")))
+            .ToList();
+
+        if (status.Count == 0 && detections.Count == 0)
+        {
+            throw new InvalidOperationException("The target did not return any Microsoft Defender information.");
+        }
+
+        return new DefenderReport(status, detections);
+    }
+
+    /// <summary>
+    /// Reads the active power scheme, available schemes, wake-armed devices,
+    /// wake timers, sleep blockers and the last wake source.
+    /// </summary>
+    public PowerReport ReadPowerState(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), PowerStateScript);
+
+        var report = output.FirstOrDefault(item => ReadOutputString(item, "Kind") == "Report")
+            ?? throw new InvalidOperationException("The target did not return any power information.");
+
+        var schemes = output
+            .Where(item => ReadOutputString(item, "Kind") == "Scheme")
+            .Select(item => new PowerScheme(
+                ReadOutputString(item, "Guid"),
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "Active") == "Yes"))
+            .Where(scheme => scheme.Guid.Length > 0)
+            .ToList();
+
+        var wakeArmed = ReadOutputString(report, "WakeArmed");
+        var wakeDevices = wakeArmed.Length == 0
+            ? Array.Empty<string>()
+            : wakeArmed.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return new PowerReport(
+            ReadOutputString(report, "ActiveScheme"),
+            ReadOutputString(report, "ActiveGuid"),
+            ReadOutputString(report, "Uptime"),
+            ReadOutputString(report, "LastBoot"),
+            ReadOutputString(report, "Battery"),
+            ReadOutputString(report, "FastStartup"),
+            wakeDevices,
+            ReadOutputString(report, "SleepBlockers"),
+            ReadOutputString(report, "WakeTimers"),
+            ReadOutputString(report, "LastWake"),
+            schemes);
     }
 
     /// <summary>Lists the client's CCM\Logs folder. Log names are validated before any read.</summary>
@@ -982,6 +1078,259 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             } |
             Sort-Object Time -Descending |
             Select-Object -First $Count
+        """;
+
+    private const string DefenderStatusScript = """
+        $ErrorActionPreference = 'Stop'
+        function Format-Bool($value) {
+            if ($null -eq $value) { return 'Unknown' }
+            if ([bool]$value) { return 'Yes' }
+            return 'No'
+        }
+        function Write-Status([string]$field, [string]$value, [string]$health) {
+            [pscustomobject]@{ Kind = 'Status'; Field = $field; Value = $value; Health = $health }
+        }
+        $status = $null
+        $preferences = $null
+        try {
+            $status = Get-WmiObject -Namespace 'root\Microsoft\Windows\Defender' -Class MSFT_MpComputerStatus -ErrorAction Stop
+        }
+        catch {
+            try { $status = Get-CimInstance -Namespace 'root/Microsoft/Windows/Defender' -ClassName MSFT_MpComputerStatus -ErrorAction Stop } catch { }
+        }
+        try {
+            $preferences = Get-WmiObject -Namespace 'root\Microsoft\Windows\Defender' -Class MSFT_MpPreference -ErrorAction Stop
+        }
+        catch {
+            try { $preferences = Get-CimInstance -Namespace 'root/Microsoft/Windows/Defender' -ClassName MSFT_MpPreference -ErrorAction Stop } catch { }
+        }
+        if ($null -eq $status) {
+            Write-Status 'Defender provider' 'Microsoft Defender status could not be read on this target. The machine may use third-party antivirus, or the Defender WMI provider is unavailable.' 'Warning'
+        }
+        else {
+            $antivirus = [bool]$status.AntivirusEnabled
+            $realTime = [bool]$status.RealTimeProtectionEnabled
+            Write-Status 'Antivirus' (Format-Bool $status.AntivirusEnabled) $(if ($antivirus) { 'Good' } else { 'Warning' })
+            Write-Status 'Real-time protection' (Format-Bool $status.RealTimeProtectionEnabled) $(if ($realTime) { 'Good' } else { 'Warning' })
+            Write-Status 'Behavior monitoring' (Format-Bool $status.BehaviorMonitorEnabled) $(if ($status.BehaviorMonitorEnabled) { 'Good' } else { 'Warning' })
+            Write-Status 'Network inspection' (Format-Bool $status.NISEnabled) 'Info'
+            Write-Status 'Tamper protection' (Format-Bool $status.IsTamperProtected) $(if ($null -eq $status.IsTamperProtected) { 'Info' } elseif ($status.IsTamperProtected) { 'Good' } else { 'Warning' })
+            Write-Status 'Service' (Format-Bool $status.AMServiceEnabled) $(if ($status.AMServiceEnabled) { 'Good' } else { 'Warning' })
+            $mode = [string]$status.AMRunningMode
+            if ([string]::IsNullOrWhiteSpace($mode)) { $mode = 'Unknown' }
+            Write-Status 'Running mode' $mode $(if ($mode -eq 'Normal') { 'Good' } else { 'Info' })
+            $platform = [string]$status.AMProductVersion
+            if ([string]::IsNullOrWhiteSpace($platform)) { $platform = 'Unknown' }
+            Write-Status 'Platform version' $platform 'Info'
+            $engine = [string]$status.AMEngineVersion
+            if ([string]::IsNullOrWhiteSpace($engine)) { $engine = 'Unknown' }
+            Write-Status 'Engine version' $engine 'Info'
+            $signature = [string]$status.AntivirusSignatureVersion
+            if ([string]::IsNullOrWhiteSpace($signature)) { $signature = 'Unknown' }
+            Write-Status 'Security intelligence' $signature 'Info'
+            $signatureUpdated = $null
+            try { if ($status.AntivirusSignatureLastUpdated) { $signatureUpdated = [datetime]$status.AntivirusSignatureLastUpdated } } catch { }
+            if ($null -eq $signatureUpdated) {
+                Write-Status 'Signatures updated' 'Unknown' 'Warning'
+            }
+            else {
+                $signatureDays = [int][math]::Floor(((Get-Date) - $signatureUpdated).TotalDays)
+                $signatureHealth = 'Good'
+                if ($signatureDays -gt 7) { $signatureHealth = 'Bad' }
+                elseif ($signatureDays -gt 3) { $signatureHealth = 'Warning' }
+                Write-Status 'Signatures updated' ($signatureUpdated.ToString('yyyy-MM-dd HH:mm') + " ($signatureDays day(s) ago)") $signatureHealth
+            }
+            $lastQuick = 'Never'
+            try {
+                if ($status.QuickScanEndTime) { $lastQuick = ([datetime]$status.QuickScanEndTime).ToString('yyyy-MM-dd HH:mm') }
+                elseif ($status.QuickScanStartTime) { $lastQuick = 'Started ' + ([datetime]$status.QuickScanStartTime).ToString('yyyy-MM-dd HH:mm') }
+            }
+            catch { $lastQuick = 'Unknown' }
+            $quickOverdue = [bool]$status.QuickScanOverdue
+            if ($quickOverdue) { $lastQuick += ' (overdue)' }
+            Write-Status 'Last quick scan' $lastQuick $(if ($quickOverdue) { 'Warning' } else { 'Info' })
+            $lastFull = 'Never'
+            try {
+                if ($status.FullScanEndTime) { $lastFull = ([datetime]$status.FullScanEndTime).ToString('yyyy-MM-dd HH:mm') }
+                elseif ($status.FullScanStartTime) { $lastFull = 'Started ' + ([datetime]$status.FullScanStartTime).ToString('yyyy-MM-dd HH:mm') }
+            }
+            catch { $lastFull = 'Unknown' }
+            $fullOverdue = [bool]$status.FullScanOverdue
+            if ($fullOverdue) { $lastFull += ' (overdue)' }
+            Write-Status 'Last full scan' $lastFull $(if ($fullOverdue) { 'Warning' } else { 'Info' })
+            $rebootRequired = [bool]$status.RebootRequired
+            Write-Status 'Reboot required' (Format-Bool $status.RebootRequired) $(if ($rebootRequired) { 'Warning' } else { 'Good' })
+        }
+        if ($null -ne $preferences) {
+            $maps = $preferences.MAPSReporting
+            if ($null -eq $maps) {
+                Write-Status 'Cloud-delivered protection' 'Unknown' 'Info'
+            }
+            else {
+                $mapsValue = [int]$maps
+                $mapsText = switch ($mapsValue) {
+                    0 { 'Disabled' }
+                    1 { 'Basic' }
+                    2 { 'Advanced' }
+                    default { 'Unknown' }
+                }
+                Write-Status 'Cloud-delivered protection' $mapsText $(if ($mapsValue -ge 1) { 'Good' } else { 'Warning' })
+            }
+            foreach ($entry in @(
+                @{ Label = 'Path exclusions'; Items = $preferences.ExclusionPath },
+                @{ Label = 'Extension exclusions'; Items = $preferences.ExclusionExtension },
+                @{ Label = 'Process exclusions'; Items = $preferences.ExclusionProcess })) {
+                $items = @($entry.Items | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | ForEach-Object { [string]$_ })
+                if ($items.Count -eq 0) { Write-Status $entry.Label 'None' 'Good' }
+                else { Write-Status $entry.Label ($items -join '; ') 'Info' }
+            }
+        }
+        $severityLabels = @{ 0 = 'Unknown'; 1 = 'Low'; 2 = 'Moderate'; 4 = 'High'; 5 = 'Severe' }
+        $statusLabels = @{ 0 = 'Unknown'; 1 = 'Detected'; 2 = 'Cleaned'; 3 = 'Quarantined'; 4 = 'Removed'; 5 = 'Allowed'; 6 = 'Blocked' }
+        $actionLabels = @{ 0 = 'Unknown'; 1 = 'Clean'; 2 = 'Quarantine'; 3 = 'Remove'; 4 = 'Allow'; 5 = 'User defined'; 6 = 'No action'; 7 = 'Block' }
+        $threatNames = @{}
+        try {
+            Get-WmiObject -Namespace 'root\Microsoft\Windows\Defender' -Class MSFT_MpThreat -ErrorAction Stop | ForEach-Object {
+                $threatId = [string]$_.ThreatID
+                if (-not [string]::IsNullOrWhiteSpace($threatId)) { $threatNames[$threatId] = [string]$_.ThreatName }
+            }
+        }
+        catch {
+            try {
+                Get-CimInstance -Namespace 'root/Microsoft/Windows/Defender' -ClassName MSFT_MpThreat -ErrorAction Stop | ForEach-Object {
+                    $threatId = [string]$_.ThreatID
+                    if (-not [string]::IsNullOrWhiteSpace($threatId)) { $threatNames[$threatId] = [string]$_.ThreatName }
+                }
+            }
+            catch { }
+        }
+        try {
+            $detections = @(Get-WmiObject -Namespace 'root\Microsoft\Windows\Defender' -Class MSFT_MpThreatDetection -ErrorAction Stop)
+            if ($detections.Count -eq 0) {
+                try { $detections = @(Get-CimInstance -Namespace 'root/Microsoft/Windows/Defender' -ClassName MSFT_MpThreatDetection -ErrorAction Stop) } catch { }
+            }
+            $detections |
+                Sort-Object -Property InitialDetectionTime -Descending |
+                Select-Object -First 100 |
+                ForEach-Object {
+                    $detected = ''
+                    try { if ($_.InitialDetectionTime) { $detected = ([datetime]$_.InitialDetectionTime).ToString('yyyy-MM-dd HH:mm:ss') } } catch { }
+                    $threatId = [string]$_.ThreatID
+                    $threatName = $threatId
+                    if ($threatNames.ContainsKey($threatId) -and -not [string]::IsNullOrWhiteSpace($threatNames[$threatId])) { $threatName = $threatNames[$threatId] }
+                    $severity = $severityLabels[[int]$_.ThreatSeverityID]
+                    if ([string]::IsNullOrWhiteSpace($severity)) { $severity = 'Severity ' + [string]$_.ThreatSeverityID }
+                    $state = $statusLabels[[int]$_.ThreatStatusID]
+                    if ([string]::IsNullOrWhiteSpace($state)) { $state = 'Status ' + [string]$_.ThreatStatusID }
+                    $action = $actionLabels[[int]$_.CleaningActionID]
+                    if ([string]::IsNullOrWhiteSpace($action)) { $action = 'Action ' + [string]$_.CleaningActionID }
+                    [pscustomobject]@{
+                        Kind = 'Detection'
+                        Time = $detected
+                        Threat = $threatName
+                        Severity = $severity
+                        Action = $action
+                        Status = $state
+                        Resource = (@($_.Resources) -join '; ')
+                    }
+                }
+        }
+        catch {
+            Write-Status 'Detection history' ('Could not read the Defender detection history: ' + $_.Exception.Message) 'Warning'
+        }
+        """;
+
+    private const string PowerStateScript = """
+        $ErrorActionPreference = 'Stop'
+        function Invoke-PowerCfg([string[]]$Arguments) {
+            $exe = Join-Path $env:SystemRoot 'System32\powercfg.exe'
+            if (-not (Test-Path -LiteralPath $exe)) { return 'powercfg.exe was not found on the target.' }
+            try {
+                $lines = @(& $exe @Arguments 2>&1 | ForEach-Object { "$($_)" })
+                if ($lines.Count -eq 0) { return '(no output)' }
+                return (($lines | Select-Object -First 200) -join "`r`n").Trim()
+            }
+            catch {
+                return ('powercfg failed: ' + $_.Exception.Message)
+            }
+        }
+        $schemePattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+        $activeText = Invoke-PowerCfg @('/getactivescheme')
+        $activeGuid = ''
+        $activeMatch = [regex]::Match($activeText, $schemePattern)
+        if ($activeMatch.Success) { $activeGuid = $activeMatch.Value }
+        $activeName = $activeText
+        if ($activeGuid.Length -gt 0) {
+            $rest = $activeText.Substring($activeText.IndexOf($activeGuid) + $activeGuid.Length).Trim()
+            $nameMatch = [regex]::Match($rest, '\(([^)]+)\)')
+            if ($nameMatch.Success) { $activeName = $nameMatch.Groups[1].Value.Trim() }
+        }
+        $schemesText = Invoke-PowerCfg @('/list')
+        foreach ($line in ($schemesText -split "\r?\n")) {
+            $schemeMatch = [regex]::Match($line, $schemePattern)
+            if (-not $schemeMatch.Success) { continue }
+            $guid = $schemeMatch.Value
+            $rest = $line.Substring($schemeMatch.Index + $schemeMatch.Length).Trim()
+            $name = $rest
+            $nameMatch = [regex]::Match($rest, '\(([^)]+)\)')
+            if ($nameMatch.Success) { $name = $nameMatch.Groups[1].Value.Trim() }
+            if ([string]::IsNullOrWhiteSpace($name)) { $name = $guid }
+            $isActive = $guid -eq $activeGuid
+            if ($rest -match '\*') { $isActive = $true }
+            [pscustomobject]@{
+                Kind = 'Scheme'
+                Guid = $guid
+                Name = $name
+                Active = $(if ($isActive) { 'Yes' } else { 'No' })
+            }
+        }
+        $wakeText = Invoke-PowerCfg @('/devicequery', 'wake_armed')
+        $wakeDevices = @($wakeText -split "\r?\n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' -and $_ -ne '(no output)' })
+        $sleepBlockers = Invoke-PowerCfg @('/requests')
+        $wakeTimers = Invoke-PowerCfg @('/waketimers')
+        $lastWake = Invoke-PowerCfg @('/lastwake')
+        $uptime = 'Unknown'
+        $lastBoot = 'Unknown'
+        try {
+            $os = Get-WmiObject -Class Win32_OperatingSystem -ErrorAction Stop
+            if ($null -ne $os) {
+                $boot = $os.ConvertToDateTime($os.LastBootUpTime)
+                $span = (Get-Date) - $boot
+                $lastBoot = $boot.ToString('yyyy-MM-dd HH:mm')
+                $uptime = '{0}d {1}h {2}m' -f [int][math]::Floor($span.TotalDays), $span.Hours, $span.Minutes
+            }
+        }
+        catch { }
+        $battery = 'No battery detected (desktop or virtual machine).'
+        try {
+            $batteries = @(Get-WmiObject -Class Win32_Battery -ErrorAction Stop)
+            if ($batteries.Count -gt 0) {
+                $batteryState = @{ 1 = 'Other'; 2 = 'Unknown'; 3 = 'Fully charged'; 4 = 'Low'; 5 = 'Critical'; 6 = 'Charging'; 7 = 'Charging and high'; 8 = 'Charging and low'; 9 = 'Charging and critical'; 10 = 'Undefined'; 11 = 'Partially charged' }
+                $stateText = $batteryState[[int]$batteries[0].BatteryStatus]
+                if ([string]::IsNullOrWhiteSpace($stateText)) { $stateText = 'State ' + [string]$batteries[0].BatteryStatus }
+                $battery = '{0}% ({1})' -f $batteries[0].EstimatedChargeRemaining, $stateText
+            }
+        }
+        catch { }
+        $fastStartup = 'Not configured'
+        try {
+            $hiberboot = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name 'HiberbootEnabled' -ErrorAction Stop).HiberbootEnabled
+            if ($hiberboot -eq 1) { $fastStartup = 'Enabled' } else { $fastStartup = 'Disabled' }
+        }
+        catch { }
+        [pscustomobject]@{
+            Kind = 'Report'
+            ActiveScheme = $activeName
+            ActiveGuid = $activeGuid
+            Uptime = $uptime
+            LastBoot = $lastBoot
+            Battery = $battery
+            FastStartup = $fastStartup
+            WakeArmed = ($wakeDevices -join '; ')
+            SleepBlockers = $sleepBlockers
+            WakeTimers = $wakeTimers
+            LastWake = $lastWake
+        }
         """;
 
     private const string ClientLogListScript = """

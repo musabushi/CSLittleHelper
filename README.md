@@ -60,6 +60,40 @@ dotnet publish .\CSLittleHelper.csproj -c Release -r win-x64 --self-contained tr
 
 The output is under `bin\Release\net10.0-windows\win-x64\publish`. A self-contained EXE includes the .NET runtime, but it still needs Scania network access and any required corporate software approval/signing. The EXE should be signed with Scania's approved code-signing certificate before distribution.
 
+## Deploy to GitLab
+
+The GitLab project is <https://gitlab.scania.com/MBU4QP/CSlittlehelperV2>. This is a desktop application, so there is no web deployment: "deploy" means hosting the source in GitLab and publishing the built EXE as a release asset that colleagues can download.
+
+### Push the source (one time)
+
+GitLab does not accept your normal account password over HTTPS. Create a personal access token with the `write_repository` scope and use it as the password when Git prompts. The project remote is named `gitlab`:
+
+```powershell
+git remote add gitlab https://gitlab.scania.com/MBU4QP/CSlittlehelperV2.git
+git push -u gitlab master
+```
+
+If `origin` already points at GitLab in your clone, push `origin` instead. To keep GitHub and GitLab in sync, push both remotes.
+
+### Publish a release
+
+Create a personal access token with the `api` scope, then run:
+
+```powershell
+$env:GITLAB_TOKEN = '<personal access token>'
+.\build\publish-gitlab.ps1 -Version 1.0.0
+```
+
+The script publishes the self-contained `win-x64` EXE, writes `artifacts\CSLittleHelper-1.0.0-win-x64.zip`, creates the `v1.0.0` tag, and creates a GitLab release with the ZIP attached. Use `-SkipRelease` to build the ZIP without uploading it.
+
+To sign during the release, set `CODESIGN_PFX_BASE64` (the PFX file encoded as base64) and `CODESIGN_PASSWORD` before running the script. The certificate is decoded to a temporary file, used for signing, and deleted afterwards.
+
+### Optional CI pipeline
+
+`.gitlab-ci.yml` builds, tests, and packages the application on a Windows runner with the .NET 10 SDK. It runs only when started manually from **Build > Pipelines > Run pipeline**, or when a version tag is pushed. Change the `windows` runner tag in the file to match your GitLab runner. The manual `release` job also needs a masked `GITLAB_TOKEN` CI/CD variable with the `api` scope.
+
+A GitLab release is a download location, not a managed rollout. Distributing the application to colleagues still goes through the approved Scania channel (for example Software Center or Intune) after security review and code signing.
+
 ## Code Signing
 
 The EXE must be code-signed before distribution, per Scania security policy. Code signing is integrated into the publish process via MSBuild and PowerShell.

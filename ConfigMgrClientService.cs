@@ -63,6 +63,69 @@ internal sealed record ClientBaseline(string DisplayName, string Name, string Ve
 
 internal sealed record ClientStateMessage(string Time, int TopicType, int StateId, string TopicId, string Details, bool Sent);
 
+internal sealed record ClientPolicyAssignment(
+    string Kind,
+    string AssignmentName,
+    string AssignmentId,
+    int TargetCount,
+    string Targets,
+    string StartTime,
+    string Deadline)
+{
+    /// <summary>Display text for the assigned CIs: names when the client provides them, else the count.</summary>
+    public string DisplayTargets => TargetCount <= 0
+        ? "—"
+        : Targets.Length > 0 ? Targets : $"{TargetCount} item(s)";
+
+    public string KindLabel => Kind switch
+    {
+        "Software updates" => "SOFTWARE UPDATES",
+        "Compliance baseline" => "COMPLIANCE BASELINE",
+        "Application" => "APPLICATION",
+        _ => Kind,
+    };
+}
+
+internal sealed record ClientPolicyAgentSettings(
+    string AuthorityName,
+    string DownloadMethod,
+    bool BatchDownload,
+    string DownloadsPerBatch,
+    bool UserPolicyPolling,
+    bool UserPolicyOnInternet,
+    string TimeUntilExpire,
+    string TimeUntilUpdateActualConfig)
+{
+    public string Describe()
+    {
+        var parts = new List<string>();
+        if (AuthorityName.Length > 0)
+        {
+            parts.Add($"authority {AuthorityName}");
+        }
+
+        if (DownloadMethod.Length > 0)
+        {
+            parts.Add($"download {DownloadMethod}");
+        }
+
+        parts.Add(BatchDownload ? $"batch download ({DownloadsPerBatch}/batch)" : "single download");
+        parts.Add(UserPolicyPolling ? "user policy polling on" : "user policy polling off");
+        parts.Add(UserPolicyOnInternet ? "user policy over internet on" : "user policy over internet off");
+        if (TimeUntilExpire.Length > 0)
+        {
+            parts.Add($"policy expires after {TimeUntilExpire} s");
+        }
+
+        if (TimeUntilUpdateActualConfig.Length > 0)
+        {
+            parts.Add($"actual config delay {TimeUntilUpdateActualConfig} s");
+        }
+
+        return string.Join(" · ", parts);
+    }
+}
+
 internal sealed record DefenderStatusEntry(string Field, string Value, string Health);
 
 internal sealed record DefenderDetection(string Time, string Threat, string Severity, string Action, string Status, string Resource);
@@ -485,6 +548,48 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             .Where(variable => variable.Name.Length > 0)
             .OrderBy(variable => variable.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>
+    /// Reads the policy assignments that reached the client (applications, software updates
+    /// and compliance baselines) from the client's policy store. Collection names live on the
+    /// site server; the client receives the assignments those collections target at it.
+    /// </summary>
+    public IReadOnlyList<ClientPolicyAssignment> ReadPolicyAssignments(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        LogHelper.Debug("Reading ConfigMgr policy assignments for {Computer}", host);
+        var output = InvokeRemotePowerShell(host, PolicyAssignmentsScript);
+        return output
+            .Select(item => new ClientPolicyAssignment(
+                ReadOutputString(item, "Kind"),
+                ReadOutputString(item, "AssignmentName"),
+                ReadOutputString(item, "AssignmentId"),
+                int.TryParse(ReadOutputString(item, "TargetCount"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? count : 0,
+                ReadOutputString(item, "Targets"),
+                ReadOutputString(item, "StartTime"),
+                ReadOutputString(item, "Deadline")))
+            .Where(assignment => assignment.Kind.Length > 0 && (assignment.AssignmentName.Length > 0 || assignment.AssignmentId.Length > 0))
+            .OrderBy(assignment => assignment.Kind, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(assignment => assignment.AssignmentName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Reads the client's policy agent configuration (authority, download method, polling).</summary>
+    public ClientPolicyAgentSettings ReadPolicyAgent(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), PolicyAgentScript);
+        var item = output.FirstOrDefault()
+            ?? throw new InvalidOperationException("The policy agent configuration was not returned.");
+        return new ClientPolicyAgentSettings(
+            ReadOutputString(item, "AuthorityName"),
+            ReadOutputString(item, "DownloadMethod"),
+            string.Equals(ReadOutputString(item, "DownloadByBatch"), "True", StringComparison.OrdinalIgnoreCase),
+            ReadOutputString(item, "DownloadsPerBatch"),
+            string.Equals(ReadOutputString(item, "UserPolicyPolling"), "True", StringComparison.OrdinalIgnoreCase),
+            string.Equals(ReadOutputString(item, "UserPolicyOnInternet"), "True", StringComparison.OrdinalIgnoreCase),
+            ReadOutputString(item, "TimeUntilExpire"),
+            ReadOutputString(item, "TimeUntilUpdateActualConfig"));
     }
 
     /// <summary>Reads the configuration baselines deployed to the client and their last compliance state.</summary>
@@ -1316,6 +1421,90 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
                 Value = $value
                 Kind = $kind
             }
+        }
+        """;
+
+    private const string PolicyAssignmentsScript = """
+        $ErrorActionPreference = 'Stop'
+        $namespace = 'root\ccm\Policy\Machine'
+        $rows = New-Object System.Collections.Generic.List[object]
+        $failures = New-Object System.Collections.Generic.List[string]
+
+        function Convert-PolicyDate([object]$value) {
+            $text = [string]$value
+            if ([string]::IsNullOrWhiteSpace($text)) { return '' }
+            try {
+                if ($text -match '^\d{14}\.') {
+                    return [System.Management.ManagementDateTimeConverter]::ToDateTime($text).ToString('yyyy-MM-dd HH:mm')
+                }
+            } catch { }
+            $parsed = [datetime]::MinValue
+            if ([datetime]::TryParse($text, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) {
+                return $parsed.ToString('yyyy-MM-dd HH:mm')
+            }
+            return $text
+        }
+
+        function Add-PolicyAssignments([string]$class, [string]$kind) {
+            try {
+                $items = @(Get-WmiObject -Namespace $namespace -Class $class -ErrorAction Stop)
+                foreach ($item in $items) {
+                    $xml = [string]$item.AssignedCIs
+                    $names = @([regex]::Matches($xml, '<DisplayName>([^<]*)</DisplayName>') |
+                        ForEach-Object { $_.Groups[1].Value.Trim() } |
+                        Where-Object { $_ } |
+                        Select-Object -Unique)
+                    $count = [regex]::Matches($xml, '<CI>').Count
+                    if ($count -eq 0) { $count = $names.Count }
+                    $targets = ''
+                    if ($names.Count -gt 0) {
+                        $shown = @($names | Select-Object -First 2)
+                        $targets = $shown -join '; '
+                        if ($names.Count -gt $shown.Count) {
+                            $targets += " (+$($names.Count - $shown.Count) more)"
+                        }
+                    }
+                    $rows.Add([pscustomobject]@{
+                        Kind = $kind
+                        AssignmentName = [string]$item.AssignmentName
+                        AssignmentId = [string]$item.AssignmentID
+                        TargetCount = [int]$count
+                        Targets = $targets
+                        StartTime = Convert-PolicyDate $item.StartTime
+                        Deadline = Convert-PolicyDate $item.EnforcementDeadline
+                    })
+                }
+            } catch {
+                $failures.Add("${kind}: $($_.Exception.Message)")
+            }
+        }
+
+        Add-PolicyAssignments 'CCM_ApplicationCIAssignment' 'Application'
+        Add-PolicyAssignments 'CCM_UpdateCIAssignment' 'Software updates'
+        Add-PolicyAssignments 'CCM_DCMCIAssignment' 'Compliance baseline'
+
+        if ($rows.Count -eq 0 -and $failures.Count -gt 0) {
+            throw ("Could not read policy assignments from ${namespace}: " + ($failures -join ' | '))
+        }
+
+        $rows | Sort-Object Kind, AssignmentName
+        """;
+
+    private const string PolicyAgentScript = """
+        $ErrorActionPreference = 'Stop'
+        $agent = @(Get-WmiObject -Namespace 'root\ccm\Policy\Machine' -Class CCM_PolicyAgent_Configuration -ErrorAction Stop) | Select-Object -First 1
+        if ($null -eq $agent) {
+            throw 'No CCM_PolicyAgent_Configuration instance was found on the client.'
+        }
+        [pscustomobject]@{
+            AuthorityName = [string]$agent.AuthorityName
+            DownloadMethod = [string]$agent.PolicyDownloadMethod
+            DownloadByBatch = [bool]$agent.PolicyDownloadByBatch
+            DownloadsPerBatch = [string]$agent.PolicyDownloadsPerBatch
+            UserPolicyPolling = [bool]$agent.PolicyEnableUserPolicyPolling
+            UserPolicyOnInternet = [bool]$agent.PolicyEnableUserPolicyOnInternet
+            TimeUntilExpire = [string]$agent.PolicyTimeUntilExpire
+            TimeUntilUpdateActualConfig = [string]$agent.PolicyTimeUntilUpdateActualConfig
         }
         """;
 

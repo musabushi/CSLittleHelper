@@ -77,6 +77,7 @@ internal sealed class MainForm : Form
     private readonly Panel _defenderPage = CreateReportPage();
     private readonly Panel _powerPage = CreateReportPage();
     private readonly Panel _softwareDistributionPage = CreateReportPage();
+    private readonly Panel _caseFileBundlePage = CreateReportPage();
     private readonly Panel _registryPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
@@ -187,6 +188,7 @@ internal sealed class MainForm : Form
     private DefenderPage? _defenderView;
     private PowerManagementPage? _powerView;
     private SoftwareDistributionPage? _softwareDistributionView;
+    private CaseFileBundlePage? _caseFileBundleView;
     private RemoteRegistryPage? _registryView;
     private string? _currentServer;
     private string _activePage = "Profile";
@@ -607,6 +609,7 @@ internal sealed class MainForm : Form
         BuildDefenderPage();
         BuildPowerPage();
         BuildSoftwareDistributionPage();
+        BuildCaseFileBundlePage();
         BuildClientLogsPage();
         BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
@@ -643,6 +646,7 @@ internal sealed class MainForm : Form
         RegisterPage("Defender", "Defender", _defenderPage, Theme.GlyphShield, "CLIENT");
         RegisterPage("Power", "Power management", _powerPage, Theme.GlyphPower, "CLIENT");
         RegisterPage("SoftwareDistribution", "Software distribution", _softwareDistributionPage, Theme.GlyphPackage, "CLIENT");
+        RegisterPage("CaseFileBundle", "Case file bundle", _caseFileBundlePage, Theme.GlyphDiagnostic, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
@@ -2020,6 +2024,16 @@ internal sealed class MainForm : Form
         ReplacePageContent(_softwareDistributionPage, page);
     }
 
+    private void BuildCaseFileBundlePage()
+    {
+        var page = new CaseFileBundlePage(
+            () => new ConfigMgrClientService(_clientCenterConnection),
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _caseFileBundleView = page;
+        ReplacePageContent(_caseFileBundlePage, page);
+    }
+
     private void BuildClientLogsPage()
     {
         var page = new ClientLogsPage(
@@ -3103,6 +3117,7 @@ internal sealed class MainForm : Form
         "Defender" => "DEVICE · SECURITY",
         "Power" => "DEVICE · POWER",
         "SoftwareDistribution" => "DEVICE · SOFTWARE",
+        "CaseFileBundle" => "DEVICE · CASE FILE",
         "ClientLogs" => "DEVICE · CLIENT LOGS",
         "Registry" => "DEVICE · REGISTRY",
         "ReportGenerator" => "WORKSPACE · REPORTS",
@@ -3156,6 +3171,7 @@ internal sealed class MainForm : Form
         "Defender" => "Microsoft Defender",
         "Power" => "Power management",
         "SoftwareDistribution" => "Software distribution",
+        "CaseFileBundle" => "Case file bundle",
         "ClientLogs" => "Client logs",
         "Registry" => "Remote registry",
         "ReportGenerator" => "Generate a report",
@@ -3224,6 +3240,9 @@ internal sealed class MainForm : Form
         "SoftwareDistribution" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Applications, deployments and execution history on {target}."
             : "Search for a computer, then review its software distribution.",
+        "CaseFileBundle" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Collect diagnostics from {target} into one zip for a ServiceNow ticket."
+            : "Search for a computer, then collect its diagnostics into one case file zip.",
         "ClientLogs" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Read the Configuration Manager logs on {target}."
             : "Search for a computer, then read its Configuration Manager logs.",
@@ -3521,6 +3540,7 @@ internal sealed class MainForm : Form
                 _defenderView?.UpdateTarget(_currentComputerDnsName);
                 _powerView?.UpdateTarget(_currentComputerDnsName);
                 _softwareDistributionView?.UpdateTarget(_currentComputerDnsName);
+                _caseFileBundleView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
                 _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
@@ -4357,6 +4377,7 @@ internal sealed class MainForm : Form
         _defenderView?.UpdateTarget(null);
         _powerView?.UpdateTarget(null);
         _softwareDistributionView?.UpdateTarget(null);
+        _caseFileBundleView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
         _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");

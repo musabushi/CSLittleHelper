@@ -66,6 +66,8 @@ internal static class AppPaths
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CSLittleHelper");
 
     internal static string LogDirectory => Path.Combine(UserDataDirectory, "logs");
+
+    internal static string CaseFilesDirectory => Path.Combine(UserDataDirectory, "casefiles");
 }
 
 internal sealed class ServiceNowSettings

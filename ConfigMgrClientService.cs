@@ -30,6 +30,8 @@ internal sealed record ClientHealthEntry(string Field, string Value);
 
 internal sealed record ClientLogExcerpt(string LogName, IReadOnlyList<string> Lines);
 
+internal sealed record DeviceSnapshotEntry(string Field, string Value);
+
 internal sealed record ClientComponent(string Name, string DisplayName, string Version, string Enabled);
 
 internal sealed record ClientCollectionVariable(string Name, string Value, bool IsSecret);
@@ -721,6 +723,21 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     }
 
     /// <summary>
+    /// Reads a hardware, operating-system and network snapshot from the target for a case
+    /// file. Each field is best-effort, so one failing query does not hide the others.
+    /// </summary>
+    public IReadOnlyList<DeviceSnapshotEntry> ReadDeviceSnapshot(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), DeviceSnapshotScript);
+        return output
+            .Select(item => new DeviceSnapshotEntry(
+                ReadOutputString(item, "Field"),
+                ReadOutputString(item, "Value")))
+            .Where(entry => entry.Field.Length > 0)
+            .ToList();
+    }
+
+    /// <summary>
     /// Reads a short excerpt of error and warning lines from the most useful client logs.
     /// One remote call covers every log so a case file does not open a runspace per file.
     /// </summary>
@@ -728,7 +745,31 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     {
         var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogExcerptScript,
             Math.Clamp(linesPerLog, 50, 1000), Math.Clamp(maxLinesPerLog, 5, 100));
+        return GroupClientLogLines(output);
+    }
 
+    /// <summary>
+    /// Reads the tails of several client logs in a single remote runspace. Missing or
+    /// invalid log names are skipped instead of failing the whole batch.
+    /// </summary>
+    public IReadOnlyList<ClientLogExcerpt> ReadClientLogFiles(string computerName, IEnumerable<string> logNames, int linesPerLog = 1000)
+    {
+        var names = logNames
+            .Where(IsValidLogName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (names.Count == 0)
+        {
+            return [];
+        }
+
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ClientLogBatchScript,
+            string.Join('|', names), Math.Clamp(linesPerLog, 25, 5000));
+        return GroupClientLogLines(output);
+    }
+
+    private static IReadOnlyList<ClientLogExcerpt> GroupClientLogLines(PSObject[] output)
+    {
         var order = new List<string>();
         var grouped = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in output)
@@ -1662,6 +1703,110 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         }
         if ($tail.Count -eq 0) { return }
         $tail
+        """;
+
+    // Read the tails of several logs in one remote call. Names are validated and
+    // missing files are skipped so a case file never fails because one log is absent.
+    private const string ClientLogBatchScript = """
+        param([string]$LogNames, [int]$Lines)
+        $ErrorActionPreference = 'Stop'
+        $logPath = Join-Path $env:windir 'CCM\Logs'
+        if (-not (Test-Path -LiteralPath $logPath)) { return }
+        foreach ($name in ($LogNames -split '\|')) {
+            if ([string]::IsNullOrWhiteSpace($name)) { continue }
+            if ($name -notmatch '^[A-Za-z0-9._-]+\.log$') { continue }
+            $path = Join-Path $logPath $name
+            if (-not (Test-Path -LiteralPath $path)) { continue }
+            try { $tail = @(Get-Content -LiteralPath $path -Tail $Lines -ErrorAction Stop) }
+            catch { continue }
+            if ($tail.Count -eq 0) {
+                [pscustomobject]@{ LogName = $name; Line = '(log file is empty)' }
+                continue
+            }
+            foreach ($line in $tail) {
+                [pscustomobject]@{ LogName = $name; Line = $line }
+            }
+        }
+        """;
+
+    // Read-only device snapshot used by the case file bundle. Each field is
+    // collected independently so a missing provider or permission does not hide
+    // the rest of the snapshot.
+    private const string DeviceSnapshotScript = """
+        $ErrorActionPreference = 'Stop'
+        $rows = New-Object System.Collections.Generic.List[object]
+        function Add-Info([string]$Field, [string]$Value) {
+            if ($null -eq $Value) { $Value = '' }
+            $rows.Add([pscustomobject]@{ Field = $Field; Value = $Value.Trim() })
+        }
+        try {
+            $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop | Select-Object -First 1
+            if ($null -ne $cs) {
+                Add-Info 'Computer name' ([string]$cs.Name)
+                if ($cs.PartOfDomain) { Add-Info 'Domain' ([string]$cs.Domain) }
+                else { Add-Info 'Workgroup' ([string]$cs.Domain) }
+                Add-Info 'Manufacturer' ([string]$cs.Manufacturer)
+                Add-Info 'Model' ([string]$cs.Model)
+                if ($cs.TotalPhysicalMemory) { Add-Info 'Total memory' ('{0:N1} GB' -f ($cs.TotalPhysicalMemory / 1GB)) }
+                Add-Info 'Logged-on user' ([string]$cs.UserName)
+            }
+        }
+        catch { Add-Info 'Computer system' ('Unavailable: ' + $_.Exception.Message) }
+        try {
+            $bios = Get-CimInstance -ClassName Win32_BIOS -ErrorAction Stop | Select-Object -First 1
+            if ($null -ne $bios) { Add-Info 'Serial number' ([string]$bios.SerialNumber) }
+        }
+        catch { Add-Info 'Serial number' ('Unavailable: ' + $_.Exception.Message) }
+        try {
+            $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop | Select-Object -First 1
+            if ($null -ne $os) {
+                Add-Info 'Operating system' ([string]$os.Caption)
+                Add-Info 'OS version' ('{0} (build {1})' -f $os.Version, $os.BuildNumber)
+                Add-Info 'Architecture' ([string]$os.OSArchitecture)
+                if ($os.LastBootUpTime) {
+                    $boot = [datetime]$os.LastBootUpTime
+                    $span = (Get-Date) - $boot
+                    Add-Info 'Last boot' ($boot.ToString('yyyy-MM-dd HH:mm'))
+                    Add-Info 'Uptime' ('{0}d {1}h {2}m' -f [int][math]::Floor($span.TotalDays), $span.Hours, $span.Minutes)
+                }
+                if ($os.TotalVisibleMemorySize -and $os.FreePhysicalMemory) {
+                    Add-Info 'Free memory' ('{0:N1} GB of {1:N1} GB' -f (($os.FreePhysicalMemory * 1KB) / 1GB), (($os.TotalVisibleMemorySize * 1KB) / 1GB))
+                }
+            }
+        }
+        catch { Add-Info 'Operating system' ('Unavailable: ' + $_.Exception.Message) }
+        try {
+            $disks = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop)
+            foreach ($disk in $disks) {
+                if ($null -ne $disk.Size -and $disk.Size -gt 0) {
+                    Add-Info ('Disk ' + $disk.DeviceID) ('{0:N1} GB free of {1:N1} GB' -f ($disk.FreeSpace / 1GB), ($disk.Size / 1GB))
+                }
+            }
+        }
+        catch { Add-Info 'Disks' ('Unavailable: ' + $_.Exception.Message) }
+        try {
+            $adapters = @(Get-CimInstance -ClassName Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=True' -ErrorAction Stop)
+            foreach ($adapter in $adapters) {
+                $label = ([string]$adapter.Description).Trim()
+                if ([string]::IsNullOrWhiteSpace($label)) { $label = 'Network adapter' }
+                $ips = @($adapter.IPAddress | Where-Object { $_ -and ([string]$_).IndexOf(':') -lt 0 })
+                if ($ips.Count -gt 0) { Add-Info ('IPv4 — ' + $label) ($ips -join ', ') }
+                $mac = ([string]$adapter.MACAddress).Trim()
+                if (-not [string]::IsNullOrWhiteSpace($mac)) { Add-Info ('MAC — ' + $label) $mac }
+                $gateway = @($adapter.DefaultIPGateway | Where-Object { $_ -and ([string]$_).IndexOf(':') -lt 0 })
+                if ($gateway.Count -gt 0) { Add-Info ('Gateway — ' + $label) ($gateway -join ', ') }
+                $dns = @($adapter.DNSServerSearchOrder | Where-Object { $_ -and ([string]$_).IndexOf(':') -lt 0 })
+                if ($dns.Count -gt 0) { Add-Info ('DNS — ' + $label) ($dns -join ', ') }
+                if ($adapter.DHCPEnabled) {
+                    $dhcp = ([string]$adapter.DHCPServer).Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($dhcp)) { Add-Info ('DHCP server — ' + $label) $dhcp }
+                }
+            }
+        }
+        catch { Add-Info 'Network adapters' ('Unavailable: ' + $_.Exception.Message) }
+        try { Add-Info 'Time zone' ([System.TimeZoneInfo]::Local.DisplayName) } catch { }
+        if ($rows.Count -eq 0) { Add-Info 'Device snapshot' 'The target returned no device details.' }
+        $rows
         """;
 
     // A fixed set of logs worth excerpting for a case file. Missing files are skipped.

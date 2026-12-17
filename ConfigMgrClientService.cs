@@ -32,6 +32,29 @@ internal sealed record ClientLogExcerpt(string LogName, IReadOnlyList<string> Li
 
 internal sealed record DeviceSnapshotEntry(string Field, string Value);
 
+internal sealed record RemoteSessionProbe(
+    string ComputerName,
+    string UserName,
+    bool IsAdministrator,
+    string PowerShellVersion,
+    string LocalTime);
+
+internal sealed record CimAccessProbe(
+    bool OperatingSystemOk,
+    string OperatingSystem,
+    string OperatingSystemError,
+    bool ConfigMgrOk,
+    string AssignedSite,
+    string ConfigMgrError,
+    bool WinRmServiceOk,
+    string WinRmServiceState,
+    string WinRmStartMode,
+    string WinRmServiceError,
+    bool CcmExecServiceOk,
+    string CcmExecServiceState,
+    string CcmExecStartMode,
+    string CcmExecServiceError);
+
 internal sealed record ClientComponent(string Name, string DisplayName, string Version, string Enabled);
 
 internal sealed record ClientCollectionVariable(string Name, string Value, bool IsSecret);
@@ -720,6 +743,126 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             .Where(line => line.Length > 0)
             .Select(FormatClientLogLine)
             .ToList();
+    }
+
+    /// <summary>
+    /// Opens a remote PowerShell session to the target and reports who the connection
+    /// authenticated as, whether that account is a local administrator and the target clock.
+    /// Throws the connection exception when WinRM or authentication fails.
+    /// </summary>
+    public RemoteSessionProbe ProbeRemoteSession(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), RemoteSessionProbeScript);
+        var item = output.FirstOrDefault()
+            ?? throw new InvalidOperationException("The remote session returned no probe result.");
+        return new RemoteSessionProbe(
+            ReadOutputString(item, "ComputerName"),
+            ReadOutputString(item, "UserName"),
+            ReadOutputString(item, "IsAdministrator") == "True",
+            ReadOutputString(item, "PowerShellVersion"),
+            ReadOutputString(item, "LocalTime"));
+    }
+
+    /// <summary>
+    /// Opens a CIM/WSMan session (the read-only stack Client Center uses) and probes the
+    /// Windows and Configuration Manager namespaces plus the WinRM and CcmExec services.
+    /// Individual probe failures are reported in the result; only a failed session throws.
+    /// </summary>
+    public CimAccessProbe ProbeCimAccess(string computerName)
+    {
+        var host = NormalizeHost(computerName);
+        using var session = Connect(host);
+
+        var osCaption = string.Empty;
+        var osError = string.Empty;
+        try
+        {
+            using var instances = session.QueryInstances(@"root\cimv2", "WQL",
+                "SELECT Caption, Version, BuildNumber FROM Win32_OperatingSystem").GetEnumerator();
+            if (instances.MoveNext())
+            {
+                using var os = instances.Current;
+                var caption = ReadString(os, "Caption", string.Empty).Trim();
+                var version = ReadString(os, "Version", string.Empty).Trim();
+                var build = ReadString(os, "BuildNumber", string.Empty).Trim();
+                osCaption = $"{caption} {version}".Trim();
+                if (build.Length > 0)
+                {
+                    osCaption = $"{osCaption} (build {build})";
+                }
+            }
+            else
+            {
+                osError = "No Win32_OperatingSystem instance was returned.";
+            }
+        }
+        catch (Exception ex)
+        {
+            osError = FriendlyError(ex);
+        }
+
+        var assignedSite = string.Empty;
+        var ccmError = string.Empty;
+        try
+        {
+            using var authorities = session.QueryInstances(@"root\ccm", "WQL",
+                "SELECT Name FROM SMS_Authority").GetEnumerator();
+            if (authorities.MoveNext())
+            {
+                using var authority = authorities.Current;
+                var authorityName = ReadString(authority, "Name", string.Empty).Trim();
+                assignedSite = authorityName.StartsWith("SMS:", StringComparison.OrdinalIgnoreCase)
+                    ? authorityName[4..]
+                    : authorityName;
+            }
+            else
+            {
+                ccmError = "No SMS_Authority instance was returned; the client is not assigned to a site.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ccmError = FriendlyError(ex);
+        }
+
+        var winRm = ProbeService(session, "WinRM");
+        var ccmExec = ProbeService(session, "CcmExec");
+
+        return new CimAccessProbe(
+            osCaption.Length > 0,
+            osCaption,
+            osError,
+            assignedSite.Length > 0,
+            assignedSite,
+            ccmError,
+            winRm.Ok,
+            winRm.State,
+            winRm.StartMode,
+            winRm.Error,
+            ccmExec.Ok,
+            ccmExec.State,
+            ccmExec.StartMode,
+            ccmExec.Error);
+    }
+
+    private static (bool Ok, string State, string StartMode, string Error) ProbeService(CimSession session, string serviceName)
+    {
+        try
+        {
+            using var services = session.QueryInstances(@"root\cimv2", "WQL",
+                $"SELECT State, StartMode FROM Win32_Service WHERE Name='{serviceName}'").GetEnumerator();
+            if (!services.MoveNext())
+            {
+                return (false, string.Empty, string.Empty, $"{serviceName} service was not found.");
+            }
+
+            using var service = services.Current;
+            return (true, ReadString(service, "State", "Unknown"), ReadString(service, "StartMode", "Unknown"), string.Empty);
+        }
+        catch (Exception ex)
+        {
+            return (false, string.Empty, string.Empty, FriendlyError(ex));
+        }
     }
 
     /// <summary>
@@ -1726,6 +1869,21 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             foreach ($line in $tail) {
                 [pscustomobject]@{ LogName = $name; Line = $line }
             }
+        }
+        """;
+
+    // Probe the remote PowerShell session used by WinRM actions. Read-only.
+    private const string RemoteSessionProbeScript = """
+        $ErrorActionPreference = 'Stop'
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+        $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        [pscustomobject]@{
+            ComputerName = [string]$env:COMPUTERNAME
+            UserName = [string]$identity.Name
+            IsAdministrator = [bool]$isAdmin
+            PowerShellVersion = [string]$PSVersionTable.PSVersion
+            LocalTime = (Get-Date).ToString('o')
         }
         """;
 

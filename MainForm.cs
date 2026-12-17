@@ -78,6 +78,7 @@ internal sealed class MainForm : Form
     private readonly Panel _powerPage = CreateReportPage();
     private readonly Panel _softwareDistributionPage = CreateReportPage();
     private readonly Panel _caseFileBundlePage = CreateReportPage();
+    private readonly Panel _winRmReadinessPage = CreateReportPage();
     private readonly Panel _registryPage = CreateReportPage();
     private readonly Panel _networkDiagnosticsPage = CreateReportPage();
     private readonly Panel _fileBrowserPage = CreateReportPage();
@@ -189,6 +190,7 @@ internal sealed class MainForm : Form
     private PowerManagementPage? _powerView;
     private SoftwareDistributionPage? _softwareDistributionView;
     private CaseFileBundlePage? _caseFileBundleView;
+    private WinRmReadinessPage? _winRmReadinessView;
     private RemoteRegistryPage? _registryView;
     private string? _currentServer;
     private string _activePage = "Profile";
@@ -610,6 +612,7 @@ internal sealed class MainForm : Form
         BuildPowerPage();
         BuildSoftwareDistributionPage();
         BuildCaseFileBundlePage();
+        BuildWinRmReadinessPage();
         BuildClientLogsPage();
         BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
@@ -647,6 +650,7 @@ internal sealed class MainForm : Form
         RegisterPage("Power", "Power management", _powerPage, Theme.GlyphPower, "CLIENT");
         RegisterPage("SoftwareDistribution", "Software distribution", _softwareDistributionPage, Theme.GlyphPackage, "CLIENT");
         RegisterPage("CaseFileBundle", "Case file bundle", _caseFileBundlePage, Theme.GlyphDiagnostic, "CLIENT");
+        RegisterPage("WinRmReadiness", "WinRM readiness", _winRmReadinessPage, Theme.GlyphNetwork, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
@@ -2034,6 +2038,16 @@ internal sealed class MainForm : Form
         ReplacePageContent(_caseFileBundlePage, page);
     }
 
+    private void BuildWinRmReadinessPage()
+    {
+        var page = new WinRmReadinessPage(
+            () => _clientCenterConnection,
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _winRmReadinessView = page;
+        ReplacePageContent(_winRmReadinessPage, page);
+    }
+
     private void BuildClientLogsPage()
     {
         var page = new ClientLogsPage(
@@ -3118,6 +3132,7 @@ internal sealed class MainForm : Form
         "Power" => "DEVICE · POWER",
         "SoftwareDistribution" => "DEVICE · SOFTWARE",
         "CaseFileBundle" => "DEVICE · CASE FILE",
+        "WinRmReadiness" => "DEVICE · WINRM READINESS",
         "ClientLogs" => "DEVICE · CLIENT LOGS",
         "Registry" => "DEVICE · REGISTRY",
         "ReportGenerator" => "WORKSPACE · REPORTS",
@@ -3172,6 +3187,7 @@ internal sealed class MainForm : Form
         "Power" => "Power management",
         "SoftwareDistribution" => "Software distribution",
         "CaseFileBundle" => "Case file bundle",
+        "WinRmReadiness" => "WinRM readiness",
         "ClientLogs" => "Client logs",
         "Registry" => "Remote registry",
         "ReportGenerator" => "Generate a report",
@@ -3243,6 +3259,9 @@ internal sealed class MainForm : Form
         "CaseFileBundle" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Collect diagnostics from {target} into one zip for a ServiceNow ticket."
             : "Search for a computer, then collect its diagnostics into one case file zip.",
+        "WinRmReadiness" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Check what blocks WinRM, WMI, SMB and RPC work on {target}."
+            : "Search for a computer, then check what blocks remote support work.",
         "ClientLogs" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Read the Configuration Manager logs on {target}."
             : "Search for a computer, then read its Configuration Manager logs.",
@@ -3541,6 +3560,7 @@ internal sealed class MainForm : Form
                 _powerView?.UpdateTarget(_currentComputerDnsName);
                 _softwareDistributionView?.UpdateTarget(_currentComputerDnsName);
                 _caseFileBundleView?.UpdateTarget(_currentComputerDnsName);
+                _winRmReadinessView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
                 _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
@@ -4378,6 +4398,7 @@ internal sealed class MainForm : Form
         _powerView?.UpdateTarget(null);
         _softwareDistributionView?.UpdateTarget(null);
         _caseFileBundleView?.UpdateTarget(null);
+        _winRmReadinessView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
         _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");

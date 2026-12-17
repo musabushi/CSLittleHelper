@@ -64,6 +64,43 @@ internal sealed record ConfigMgrClientLog(string Name, string SizeText, string M
     public override string ToString() => $"{Name}  ({SizeText}, {ModifiedText})";
 }
 
+internal sealed record ClientDeployment(
+    string AdvertisementId,
+    string PackageId,
+    string ProgramId,
+    string Name,
+    string Manufacturer,
+    string Version,
+    string CommandLine,
+    string Mandatory,
+    string ActiveTime,
+    string ExpirationTime,
+    string UserLogonRequirement);
+
+internal sealed record ClientApplication(
+    string Name,
+    string Id,
+    string Revision,
+    string InstallState,
+    string ApplicabilityState,
+    string ResolvedState,
+    string AllowedActions,
+    string InProgressActions,
+    string LastEvaluation,
+    string LastInstall,
+    string MachineTarget,
+    string EnforcePreference,
+    string DeploymentReport);
+
+internal sealed record ClientExecutionHistory(
+    string RunStartTime,
+    string State,
+    string ProgramId,
+    string PackageId,
+    string User,
+    string ResultCode,
+    string ResultReason);
+
 /// <summary>
 /// Reads Configuration Manager client status over CIM/WSMan and invokes explicitly confirmed
 /// client actions in a remote Windows PowerShell runspace. Credentials are held in memory only.
@@ -545,6 +582,111 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             ReadOutputString(report, "WakeTimers"),
             ReadOutputString(report, "LastWake"),
             schemes);
+    }
+
+    /// <summary>
+    /// Reads the classic software distribution deployments that policy delivered to
+    /// the client (programs with their advertisement, package and command line).
+    /// </summary>
+    public IReadOnlyList<ClientDeployment> ReadDeployments(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), DeploymentsScript);
+        return output
+            .Select(item => new ClientDeployment(
+                ReadOutputString(item, "AdvertisementId"),
+                ReadOutputString(item, "PackageId"),
+                ReadOutputString(item, "ProgramId"),
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "Manufacturer"),
+                ReadOutputString(item, "Version"),
+                ReadOutputString(item, "CommandLine"),
+                ReadOutputString(item, "Mandatory"),
+                ReadOutputString(item, "ActiveTime"),
+                ReadOutputString(item, "ExpirationTime"),
+                ReadOutputString(item, "UserLogon")))
+            .Where(deployment => deployment.ProgramId.Length > 0 || deployment.AdvertisementId.Length > 0)
+            .OrderBy(deployment => deployment.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Reads the applications the client knows about and their current state.</summary>
+    public IReadOnlyList<ClientApplication> ReadApplications(string computerName)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ApplicationsScript);
+        return output
+            .Select(item => new ClientApplication(
+                ReadOutputString(item, "Name"),
+                ReadOutputString(item, "Id"),
+                ReadOutputString(item, "Revision"),
+                ReadOutputString(item, "InstallState"),
+                ReadOutputString(item, "Applicability"),
+                ReadOutputString(item, "Resolved"),
+                ReadOutputString(item, "AllowedActions"),
+                ReadOutputString(item, "InProgress"),
+                ReadOutputString(item, "LastEval"),
+                ReadOutputString(item, "LastInstall"),
+                ReadOutputString(item, "MachineTarget"),
+                ReadOutputString(item, "EnforcePreference"),
+                ReadOutputString(item, "DeploymentReport")))
+            .Where(application => application.Name.Length > 0 || application.Id.Length > 0)
+            .OrderBy(application => application.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Reads the client's software distribution execution history.</summary>
+    public IReadOnlyList<ClientExecutionHistory> ReadExecutionHistory(string computerName, int count = 200)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), ExecutionHistoryScript,
+            Math.Clamp(count, 25, 2000));
+        return output
+            .Select(item => new ClientExecutionHistory(
+                ReadOutputString(item, "RunStartTime"),
+                ReadOutputString(item, "State"),
+                ReadOutputString(item, "ProgramId"),
+                ReadOutputString(item, "PackageId"),
+                ReadOutputString(item, "User"),
+                ReadOutputString(item, "ResultCode"),
+                ReadOutputString(item, "ResultReason")))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Starts an application action (install, uninstall, repair or content download)
+    /// through the Configuration Manager client. This is a write action: the caller
+    /// must confirm and audit it before calling.
+    /// </summary>
+    public string RunApplicationAction(
+        string computerName,
+        string action,
+        string applicationId,
+        string revision,
+        bool machineTarget,
+        bool rebootIfNeeded = false,
+        string priority = "Normal")
+    {
+        if (string.IsNullOrWhiteSpace(applicationId))
+        {
+            throw new InvalidOperationException("The application id is required.");
+        }
+
+        var host = NormalizeHost(computerName);
+        var output = InvokeRemotePowerShell(host, ApplicationActionScript,
+            action,
+            applicationId,
+            revision ?? string.Empty,
+            machineTarget,
+            rebootIfNeeded,
+            priority);
+        var result = output.FirstOrDefault();
+        if (result is null)
+        {
+            return $"The client accepted the {action} request for {applicationId}.";
+        }
+
+        var returnValue = ReadOutputString(result, "ReturnValue");
+        var jobId = ReadOutputString(result, "JobId");
+        var message = $"The client accepted the {action} request for {applicationId} (return code {returnValue}).";
+        return jobId.Length == 0 ? message : $"{message} Job id: {jobId}";
     }
 
     /// <summary>Lists the client's CCM\Logs folder. Log names are validated before any read.</summary>
@@ -1330,6 +1472,157 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             SleepBlockers = $sleepBlockers
             WakeTimers = $wakeTimers
             LastWake = $lastWake
+        }
+        """;
+
+    // Read the classic software distribution deployments from the policy store.
+    // The client exposes them as CCM_SoftwareDistribution in the actual config.
+    private const string DeploymentsScript = """
+        $ErrorActionPreference = 'Stop'
+        function Convert-ConfigMgrTime($value) {
+            if ($null -eq $value) { return '' }
+            if ($value -is [datetime]) { return $value.ToString('yyyy-MM-dd HH:mm') }
+            $text = [string]$value
+            if ($text -match '^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})') {
+                return "$($Matches[1])-$($Matches[2])-$($Matches[3]) $($Matches[4]):$($Matches[5])"
+            }
+            return $text
+        }
+        $items = @(Get-CimInstance -Namespace 'root\ccm\policy\machine\actualconfig' -ClassName CCM_SoftwareDistribution -ErrorAction SilentlyContinue)
+        foreach ($item in $items) {
+            [pscustomobject]@{
+                AdvertisementId = [string]$item.ADV_AdvertisementID
+                PackageId = [string]$item.PKG_PackageID
+                ProgramId = [string]$item.PRG_ProgramID
+                Name = [string]$item.PKG_Name
+                Manufacturer = [string]$item.PKG_Manufacturer
+                Version = [string]$item.PKG_version
+                CommandLine = [string]$item.PRG_CommandLine
+                Mandatory = if ($item.ADV_MandatoryAssignments) { 'Yes' } else { 'No' }
+                ActiveTime = Convert-ConfigMgrTime $item.ADV_ActiveTime
+                ExpirationTime = Convert-ConfigMgrTime $item.ADV_ExpirationTime
+                UserLogon = [string]$item.PRG_PRF_UserLogonRequirement
+            }
+        }
+        """;
+
+    // Read the applications from the client software deployment SDK.
+    private const string ApplicationsScript = """
+        $ErrorActionPreference = 'Stop'
+        function Convert-ConfigMgrTime($value) {
+            if ($null -eq $value) { return '' }
+            if ($value -is [datetime]) { return $value.ToString('yyyy-MM-dd HH:mm') }
+            $text = [string]$value
+            if ($text -match '^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})') {
+                return "$($Matches[1])-$($Matches[2])-$($Matches[3]) $($Matches[4]):$($Matches[5])"
+            }
+            return $text
+        }
+        $items = @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName CCM_Application -ErrorAction SilentlyContinue)
+        foreach ($item in $items) {
+            [pscustomobject]@{
+                Name = [string]$item.Name
+                Id = [string]$item.Id
+                Revision = [string]$item.Revision
+                InstallState = [string]$item.InstallState
+                Applicability = [string]$item.ApplicabilityState
+                Resolved = [string]$item.ResolvedState
+                AllowedActions = (@($item.AllowedActions) -join ', ')
+                InProgress = (@($item.InProgressActions) -join ', ')
+                LastEval = Convert-ConfigMgrTime $item.LastEvalTime
+                LastInstall = Convert-ConfigMgrTime $item.LastInstallTime
+                MachineTarget = if ($item.IsMachineTarget) { 'Yes' } else { 'No' }
+                EnforcePreference = [string]$item.EnforcePreference
+                DeploymentReport = [string]$item.DeploymentReport
+            }
+        }
+        """;
+
+    // Read the software distribution execution history from the client registry.
+    private const string ExecutionHistoryScript = """
+        param([int]$Count = 200)
+        $ErrorActionPreference = 'Stop'
+        function Convert-ConfigMgrTime($value) {
+            if ($null -eq $value) { return '' }
+            if ($value -is [datetime]) { return $value.ToString('yyyy-MM-dd HH:mm') }
+            $text = [string]$value
+            if ($text -match '^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})') {
+                return "$($Matches[1])-$($Matches[2])-$($Matches[3]) $($Matches[4]):$($Matches[5])"
+            }
+            return $text
+        }
+        $roots = @(
+            'HKLM:\SOFTWARE\Microsoft\SMS\Client\Client Components\Software Distribution\Execution History',
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\SMS\Client\Client Components\Software Distribution\Execution History'
+        )
+        $rows = @()
+        foreach ($root in $roots) {
+            if (-not (Test-Path -LiteralPath $root)) { continue }
+            $keys = @(Get-ChildItem -LiteralPath $root -Recurse -ErrorAction SilentlyContinue)
+            foreach ($key in $keys) {
+                $values = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction SilentlyContinue
+                if ($null -eq $values) { continue }
+                if ($null -eq $values.PSObject.Properties['_ProgramID']) { continue }
+                $parts = $key.Name -split '\\'
+                $programId = if ($parts.Count -ge 1) { $parts[$parts.Count - 1] } else { '' }
+                $packageId = if ($parts.Count -ge 2) { $parts[$parts.Count - 2] } else { '' }
+                $user = if ($parts.Count -ge 3) { $parts[$parts.Count - 3] } else { '' }
+                $code = ''
+                if ($null -ne $values.PSObject.Properties['SuccessOrFailureCode']) { $code = [string]$values.SuccessOrFailureCode }
+                $reason = ''
+                if ($null -ne $values.PSObject.Properties['SuccessOrFailureReason']) { $reason = [string]$values.SuccessOrFailureReason }
+                $rows += [pscustomobject]@{
+                    RunStartTime = Convert-ConfigMgrTime $values._RunStartTime
+                    State = [string]$values._State
+                    ProgramId = [string]$values._ProgramID
+                    PackageId = $packageId
+                    User = $user
+                    ResultCode = $code
+                    ResultReason = $reason
+                }
+            }
+        }
+        $rows | Sort-Object RunStartTime -Descending | Select-Object -First $Count
+        """;
+
+    // Start an application action on the client. The method parameters follow the
+    // CCM_Application MOF: Id, Revision, IsMachineTarget, EnforcePreference,
+    // Priority and IsRebootIfNeeded. Enforce preference 0 means immediate.
+    private const string ApplicationActionScript = """
+        param(
+            [string]$Action,
+            [string]$ApplicationId,
+            [string]$Revision,
+            [bool]$IsMachineTarget,
+            [bool]$RebootIfNeeded,
+            [string]$Priority
+        )
+        $ErrorActionPreference = 'Stop'
+        if ([string]::IsNullOrWhiteSpace($Priority)) { $Priority = 'Normal' }
+        $class = [wmiclass]'root\ccm\ClientSDK:CCM_Application'
+        switch ($Action) {
+            'Install' { $result = $class.Install($ApplicationId, $Revision, $IsMachineTarget, 0, $Priority, $RebootIfNeeded) }
+            'Uninstall' { $result = $class.Uninstall($ApplicationId, $Revision, $IsMachineTarget, 0, $Priority, $RebootIfNeeded) }
+            'Repair' { $result = $class.Repair($ApplicationId, $Revision, $IsMachineTarget, 0, $Priority, $RebootIfNeeded) }
+            'DownloadContents' { $result = $class.DownloadContents($ApplicationId, $IsMachineTarget, $Priority, $Revision) }
+            default { throw "Unsupported application action: $Action" }
+        }
+        $returnValue = 0
+        $jobId = ''
+        if ($null -ne $result -and $null -ne $result.PSObject.Properties['ReturnValue']) {
+            $returnValue = [int]$result.ReturnValue
+        }
+        if ($null -ne $result -and $null -ne $result.PSObject.Properties['JobId']) {
+            $jobId = [string]$result.JobId
+        }
+        if ($returnValue -ne 0) {
+            throw "The client refused the $Action request (return code $returnValue)."
+        }
+        [pscustomobject]@{
+            Action = $Action
+            ApplicationId = $ApplicationId
+            ReturnValue = $returnValue
+            JobId = $jobId
         }
         """;
 

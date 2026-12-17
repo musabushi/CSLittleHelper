@@ -13,6 +13,7 @@ internal sealed class ProcessManagerPage : Panel
     private readonly Func<string?> _getCurrentComputer;
     private readonly Action<string> _setStatus;
     private readonly Func<Task> _initializeServices;
+    private readonly AuditService _auditService;
 
     private readonly TextBox _filterInput = new() { PlaceholderText = "Filter by name...", Width = 250 };
     private readonly ModernButton _loadProcessesButton = new() { Text = "Load Processes", Kind = ButtonKind.Primary, Glyph = "\uE72C", Width = 130, Height = Theme.ButtonHeight };
@@ -23,12 +24,18 @@ internal sealed class ProcessManagerPage : Panel
     private readonly Label _statusLabel = new() { Text = "Click Load Processes to view running processes.", AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private CancellationTokenSource? _cts;
 
-    public ProcessManagerPage(Func<ProcessManagerService?> getService, Func<string?> getCurrentComputer, Action<string> setStatus, Func<Task> initializeServices)
+    public ProcessManagerPage(
+        Func<ProcessManagerService?> getService,
+        Func<string?> getCurrentComputer,
+        Action<string> setStatus,
+        Func<Task> initializeServices,
+        AuditService auditService)
     {
         _getService = getService;
         _getCurrentComputer = getCurrentComputer;
         _setStatus = setStatus;
         _initializeServices = initializeServices;
+        _auditService = auditService;
 
         Dock = DockStyle.Fill;
         BackColor = Theme.Page;
@@ -230,13 +237,28 @@ internal sealed class ProcessManagerPage : Panel
             }
 
             var success = await service.KillProcessAsync(pid, ct);
+            var computer = _getCurrentComputer() ?? string.Empty;
             if (success)
             {
+                _auditService.Record(
+                    "Process kill",
+                    computer,
+                    $"PID {pid}",
+                    Environment.UserName,
+                    Environment.MachineName,
+                    $"Process {name} (PID {pid}) was terminated on {computer}.");
                 _setStatus($"Process {name} (PID: {pid}) killed successfully.");
                 _ = LoadProcessesAsync(); // Refresh
             }
             else
             {
+                _auditService.Record(
+                    "Process kill failed",
+                    computer,
+                    $"PID {pid}",
+                    Environment.UserName,
+                    Environment.MachineName,
+                    $"Process {name} (PID {pid}) could not be terminated on {computer}.");
                 _setStatus($"Failed to kill process {name} (PID: {pid}).");
             }
         }

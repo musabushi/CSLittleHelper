@@ -53,7 +53,10 @@ internal sealed record CimAccessProbe(
     bool CcmExecServiceOk,
     string CcmExecServiceState,
     string CcmExecStartMode,
-    string CcmExecServiceError);
+    string CcmExecServiceError,
+    bool LocalAccountTokenFilterOk = false,
+    string LocalAccountTokenFilterValue = "",
+    string LocalAccountTokenFilterError = "");
 
 internal sealed record ClientComponent(string Name, string DisplayName, string Version, string Enabled);
 
@@ -932,6 +935,7 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
 
         var winRm = ProbeService(session, "WinRM");
         var ccmExec = ProbeService(session, "CcmExec");
+        var uac = ProbeLocalAccountTokenFilterPolicy(session);
 
         return new CimAccessProbe(
             osCaption.Length > 0,
@@ -947,7 +951,46 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             ccmExec.Ok,
             ccmExec.State,
             ccmExec.StartMode,
-            ccmExec.Error);
+            ccmExec.Error,
+            uac.Ok,
+            uac.Value,
+            uac.Error);
+    }
+
+    /// <summary>
+    /// Reads the target's LocalAccountTokenFilterPolicy (remote UAC) from the registry over
+    /// the CIM/WSMan session. Local administrator accounts get a filtered token over the
+    /// network unless this policy is 1, which blocks WinRM shell access.
+    /// </summary>
+    private static (bool Ok, string Value, string Error) ProbeLocalAccountTokenFilterPolicy(CimSession session)
+    {
+        try
+        {
+            var parameters = new CimMethodParametersCollection
+            {
+                CimMethodParameter.Create("hDefKey", 0x80000002u, CimType.UInt32, CimFlags.In),
+                CimMethodParameter.Create("sSubKeyName", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", CimType.String, CimFlags.In),
+                CimMethodParameter.Create("sValueName", "LocalAccountTokenFilterPolicy", CimType.String, CimFlags.In),
+            };
+            using var result = session.InvokeMethod(@"root\default", "StdRegProv", "GetDWORDValue", parameters);
+            var returnValue = Convert.ToUInt32(result.ReturnValue, CultureInfo.InvariantCulture);
+            if (returnValue == 2)
+            {
+                return (true, "Not set", string.Empty);
+            }
+
+            if (returnValue != 0)
+            {
+                return (false, string.Empty, $"Registry read returned {returnValue}.");
+            }
+
+            var value = Convert.ToUInt32(result.OutParameters["uValue"].Value, CultureInfo.InvariantCulture);
+            return (true, value.ToString(CultureInfo.InvariantCulture), string.Empty);
+        }
+        catch (Exception ex)
+        {
+            return (false, string.Empty, FriendlyError(ex));
+        }
     }
 
     private static (bool Ok, string State, string StartMode, string Error) ProbeService(CimSession session, string serviceName)

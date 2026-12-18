@@ -145,6 +145,130 @@ public class WinRmReadinessTests
         blank.Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public void ShellAccess_CimWorksWithAccessDenied_ExplainsEndpointPermissions()
+    {
+        var current = WinRmReadinessService.EvaluateShellAccess(true, "Åtkomst nekad.", "GLOBAL\\user1", usingConfiguredAccount: false);
+        current.Status.Should().Be(ReadinessStatus.Blocker);
+        current.Detail.Should().Contain("CIM reached the target");
+        current.Detail.Should().Contain("GLOBAL\\user1");
+        current.Fix.Should().Contain("Remote Management Users");
+        current.Fix.Should().Contain("Connection settings");
+        current.Fix.Should().Contain("LocalAccountTokenFilterPolicy");
+
+        var configured = WinRmReadinessService.EvaluateShellAccess(true, "Access is denied", "GLOBAL\\admin1", usingConfiguredAccount: true);
+        configured.Status.Should().Be(ReadinessStatus.Blocker);
+        configured.Fix.Should().Contain("Add GLOBAL\\admin1 to 'Remote Management Users'");
+        configured.Fix.Should().Contain("Enable-PSRemoting");
+    }
+
+    [Fact]
+    public void ShellAccess_CimWorksOtherError_PointsAtPowerShellEndpoint()
+    {
+        var check = WinRmReadinessService.EvaluateShellAccess(true, "The shell operation failed.", "GLOBAL\\user1", usingConfiguredAccount: false);
+
+        check.Status.Should().Be(ReadinessStatus.Blocker);
+        check.Detail.Should().Contain("CIM/WSMan access works");
+        check.Detail.Should().Contain("The shell operation failed.");
+        check.Fix.Should().Contain("Enable-PSRemoting -Force");
+    }
+
+    [Fact]
+    public void ShellAccess_BothFail_PointsAtTransportOrSignIn()
+    {
+        var check = WinRmReadinessService.EvaluateShellAccess(false, "Åtkomst nekad.", "GLOBAL\\user1", usingConfiguredAccount: false);
+
+        check.Status.Should().Be(ReadinessStatus.Blocker);
+        check.Detail.Should().Contain("access denied");
+        check.Detail.Should().Contain("transport or sign-in problem");
+        check.Fix.Should().Contain("Kerberos time sync");
+    }
+
+    [Fact]
+    public void RemoteUac_LocalAccountWarnsUnlessPolicyIsOne()
+    {
+        var enabled = WinRmReadinessService.EvaluateRemoteUac(CreateCim(), localAccount: false);
+        enabled.Status.Should().Be(ReadinessStatus.Pass);
+        enabled.Detail.Should().Contain("domain account");
+
+        var missing = WinRmReadinessService.EvaluateRemoteUac(CreateCimWithUac(ok: true, value: "Not set"), localAccount: true);
+        missing.Status.Should().Be(ReadinessStatus.Warning);
+        missing.Detail.Should().Contain("not set");
+        missing.Fix.Should().Contain("LocalAccountTokenFilterPolicy");
+
+        var zero = WinRmReadinessService.EvaluateRemoteUac(CreateCimWithUac(ok: true, value: "0"), localAccount: true);
+        zero.Status.Should().Be(ReadinessStatus.Warning);
+        zero.Detail.Should().Contain("is 0");
+
+        var one = WinRmReadinessService.EvaluateRemoteUac(CreateCimWithUac(ok: true, value: "1"), localAccount: true);
+        one.Status.Should().Be(ReadinessStatus.Pass);
+        one.Detail.Should().Contain("LocalAccountTokenFilterPolicy=1");
+
+        var failed = WinRmReadinessService.EvaluateRemoteUac(CreateCimWithUac(ok: false, value: string.Empty, error: "Access denied."), localAccount: true);
+        failed.Status.Should().Be(ReadinessStatus.Warning);
+        failed.Detail.Should().Contain("Access denied.");
+        failed.Fix.Should().Contain("reg query");
+    }
+
+    [Fact]
+    public void LocalAccountDetection_ComparesAccountDomainToTarget()
+    {
+        WinRmReadinessService.IsLocalAccountName($"{Environment.MachineName}\\admin", "pc01.domain.local").Should().BeTrue();
+        WinRmReadinessService.IsLocalAccountName("pc01\\admin", "pc01.domain.local").Should().BeTrue();
+        WinRmReadinessService.IsLocalAccountName("GLOBAL\\mbu4qp", "pc01.domain.local").Should().BeFalse();
+        WinRmReadinessService.IsLocalAccountName("admin@pc01.scania.com", "pc01.scania.com").Should().BeTrue();
+        WinRmReadinessService.IsLocalAccountName("admin", "pc01").Should().BeFalse();
+    }
+
+    [Fact]
+    public void DescribeRemoteFailure_RecognizesLocalizedAccessDeniedAndTimeouts()
+    {
+        const string hint = "unreachable hint";
+        WinRmReadinessService.DescribeRemoteFailure("Connecting to remote server pc01 failed: Åtkomst nekad.", hint)
+            .Should().StartWith("Access denied");
+        WinRmReadinessService.DescribeRemoteFailure("Access is denied.", hint).Should().StartWith("Access denied");
+        WinRmReadinessService.DescribeRemoteFailure("WSMan connection timed out", hint).Should().Be(hint);
+        WinRmReadinessService.DescribeRemoteFailure("Something odd happened", hint).Should().Contain("Something odd happened");
+    }
+
+    [Fact]
+    public void AiBrief_IncludesPromptAndReadinessReport()
+    {
+        var report = new ReadinessReport(
+            "pc01.domain.local",
+            "GLOBAL\\admin1 · WinRM 5985 HTTP",
+            DateTimeOffset.Now,
+            [new ReadinessCheck("Session", "PowerShell shell access", ReadinessStatus.Blocker, "Access denied.", "Add to Remote Management Users.")],
+            TimeSpan.FromSeconds(1));
+
+        var brief = report.BuildAiBrief();
+        brief.Should().Contain("Diagnose the remote PowerShell readiness report");
+        brief.Should().Contain("give exact commands");
+        brief.Should().Contain("CS LITTLE HELPER - WINRM READINESS");
+        brief.Should().Contain("[BLOCKER] Session / PowerShell shell access");
+        brief.Should().Contain("Add to Remote Management Users.");
+    }
+
+    private static CimAccessProbe CreateCimWithUac(bool ok, string value, string error = "") =>
+        new(
+            true,
+            "Microsoft Windows 11 Enterprise 10.0.26100 (build 26100)",
+            string.Empty,
+            true,
+            "ABC",
+            string.Empty,
+            true,
+            "Running",
+            "Automatic",
+            string.Empty,
+            true,
+            "Running",
+            "Automatic",
+            string.Empty,
+            ok,
+            value,
+            error);
+
     private static CimAccessProbe CreateCim(
         bool operatingSystemOk = true,
         bool configMgrOk = true,

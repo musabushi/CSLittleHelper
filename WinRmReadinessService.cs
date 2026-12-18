@@ -65,6 +65,19 @@ internal sealed record ReadinessReport(
 
         return builder.ToString();
     }
+
+    /// <summary>
+    /// Prompt plus report for pasting into an AI assistant to triage a broken remote session.
+    /// </summary>
+    public string BuildAiBrief()
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("You are a senior Windows and Configuration Manager support engineer. Diagnose the remote PowerShell readiness report below.");
+        builder.AppendLine("Remote PowerShell is the most important remote-support path: explain the first BLOCKER that stops PowerShell over WinRM, then list any follow-up checks, and give exact commands to fix each issue (warn before anything destructive).");
+        builder.AppendLine();
+        builder.Append(BuildTextReport());
+        return builder.ToString();
+    }
 }
 
 /// <summary>
@@ -184,6 +197,7 @@ internal sealed class WinRmReadinessService
         ct.ThrowIfCancellationRequested();
         RemoteSessionProbe? session = null;
         var sessionFailure = string.Empty;
+        var rawSessionFailure = string.Empty;
         try
         {
             session = await Task.Run(() => client.ProbeRemoteSession(target), ct);
@@ -194,6 +208,7 @@ internal sealed class WinRmReadinessService
         }
         catch (Exception ex)
         {
+            rawSessionFailure = ex.Message;
             sessionFailure = DescribeRemoteFailure(ex.Message,
                 $"WinRM did not answer on TCP {port}. The target may be offline, WinRM may be stopped, or the firewall may block the port.");
         }
@@ -271,6 +286,17 @@ internal sealed class WinRmReadinessService
 
             checks.Add(EvaluateWinRmService(cim));
             checks.Add(EvaluateCcmExecService(cim));
+        }
+
+        var accountName = AccountLabel(_connection);
+        if (session is null)
+        {
+            checks.Add(EvaluateShellAccess(cim is not null, rawSessionFailure, accountName, _connection.UserName is not null));
+        }
+
+        if (cim is not null)
+        {
+            checks.Add(EvaluateRemoteUac(cim, IsLocalAccountName(accountName, target)));
         }
 
         stopwatch.Stop();
@@ -377,13 +403,119 @@ internal sealed class WinRmReadinessService
         }
     }
 
-    private static string DescribeRemoteFailure(string message, string unreachableHint)
+    /// <summary>
+    /// Explains a failed PowerShell session once CIM has shown whether WSMan itself works:
+    /// a reachable CIM namespace with an access-denied shell points at endpoint permissions
+    /// (Remote Management Users, remote UAC), not at the network or the WinRM listener.
+    /// </summary>
+    internal static ReadinessCheck EvaluateShellAccess(bool cimReachable, string rawFailure, string account, bool usingConfiguredAccount)
+    {
+        var collapsed = Shorten(Collapse(rawFailure), 260);
+        var accessDenied = IsAccessDenied(rawFailure);
+        if (!cimReachable)
+        {
+            var reason = accessDenied
+                ? "The PowerShell attempt reported access denied and CIM could not reach the target either."
+                : "CIM/WMI and PowerShell over WinRM both failed.";
+            return new ReadinessCheck("Session", "PowerShell shell diagnosis", ReadinessStatus.Blocker,
+                $"{reason} This is a transport or sign-in problem rather than a PowerShell endpoint problem.{(collapsed.Length > 0 ? $" Error: {collapsed}" : string.Empty)}",
+                "Fix the DNS, port or WinRM service checks above first, then verify the account password/domain, Kerberos time sync and that the account may sign in to the target.");
+        }
+
+        if (accessDenied)
+        {
+            var detail = $"WinRM transport and authentication work (CIM reached the target), but the PowerShell shell endpoint rejected {account} with access denied.";
+            var fix = usingConfiguredAccount
+                ? $"Add {account} to 'Remote Management Users' (or Administrators for admin actions) on the target. If it is a local account, set LocalAccountTokenFilterPolicy=1 under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System and restart WinRM; also confirm Enable-PSRemoting has registered the Microsoft.PowerShell endpoint."
+                : $"The app is using your current Windows account ({account}). Add it to 'Remote Management Users' on the target, or open Connection settings and enter an admin account. For local accounts set LocalAccountTokenFilterPolicy=1, restart WinRM and confirm Enable-PSRemoting.";
+            return new ReadinessCheck("Session", "PowerShell shell access", ReadinessStatus.Blocker, detail, fix);
+        }
+
+        return new ReadinessCheck("Session", "PowerShell shell access", ReadinessStatus.Blocker,
+            $"CIM/WSMan access works, but the PowerShell shell could not be opened: {collapsed}",
+            "Restart WinRM on the target and re-register remoting (Enable-PSRemoting -Force); check MaxShellsPerUser / MaxMemoryPerShellMB and that the Microsoft.PowerShell endpoint exists. Because CIM worked, network and authentication are probably fine.");
+    }
+
+    /// <summary>
+    /// Evaluates the target's LocalAccountTokenFilterPolicy for local accounts. Domain
+    /// accounts are not affected by remote UAC token filtering.
+    /// </summary>
+    internal static ReadinessCheck EvaluateRemoteUac(CimAccessProbe cim, bool localAccount)
+    {
+        if (!localAccount)
+        {
+            return new ReadinessCheck("Session", "Remote UAC token filter", ReadinessStatus.Pass,
+                "A domain account is in use; LocalAccountTokenFilterPolicy does not apply to domain credentials.", string.Empty);
+        }
+
+        if (!cim.LocalAccountTokenFilterOk)
+        {
+            return new ReadinessCheck("Session", "Remote UAC token filter", ReadinessStatus.Warning,
+                $"Could not read LocalAccountTokenFilterPolicy from the target registry: {cim.LocalAccountTokenFilterError}",
+                "Read it manually on the target: reg query HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System /v LocalAccountTokenFilterPolicy");
+        }
+
+        if (string.Equals(cim.LocalAccountTokenFilterValue, "1", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ReadinessCheck("Session", "Remote UAC token filter", ReadinessStatus.Pass,
+                "LocalAccountTokenFilterPolicy=1; local administrator accounts keep their full token over the network.", string.Empty);
+        }
+
+        var current = string.IsNullOrWhiteSpace(cim.LocalAccountTokenFilterValue) || cim.LocalAccountTokenFilterValue == "Not set"
+            ? "not set"
+            : cim.LocalAccountTokenFilterValue;
+        return new ReadinessCheck("Session", "Remote UAC token filter", ReadinessStatus.Warning,
+            $"LocalAccountTokenFilterPolicy is {current}. Local administrator accounts get a filtered UAC token over the network, which commonly causes WinRM/PowerShell access denied.",
+            "Set LocalAccountTokenFilterPolicy to 1 (DWORD) under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System on the target and restart WinRM, or use a domain admin account.");
+    }
+
+    /// <summary>The account the app will authenticate with for the active connection.</summary>
+    internal static string AccountLabel(ClientCenterConnectionSettings connection) =>
+        string.IsNullOrWhiteSpace(connection.UserName)
+            ? $"{Environment.UserDomainName}\\{Environment.UserName}"
+            : connection.UserName.Trim();
+
+    /// <summary>True when the account name belongs to the target machine rather than a domain.</summary>
+    internal static bool IsLocalAccountName(string account, string target)
+    {
+        var name = (account ?? string.Empty).Trim();
+        var domain = string.Empty;
+        var separator = name.IndexOf('\\');
+        if (separator > 0)
+        {
+            domain = name[..separator];
+        }
+        else
+        {
+            var at = name.IndexOf('@');
+            if (at > 0)
+            {
+                domain = name[(at + 1)..];
+            }
+        }
+
+        if (domain.Length == 0)
+        {
+            return false;
+        }
+
+        var domainLabel = domain.Split('.')[0];
+        var host = target.Trim().TrimEnd('.');
+        var dot = host.IndexOf('.');
+        if (dot > 0)
+        {
+            host = host[..dot];
+        }
+
+        return string.Equals(domainLabel, host, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(domainLabel, Environment.MachineName, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(domain, ".", StringComparison.Ordinal);
+    }
+
+    internal static string DescribeRemoteFailure(string message, string unreachableHint)
     {
         var text = Collapse(message);
-        if (text.Contains("access is denied", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("access denied", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("0x80070005", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("unauthorized", StringComparison.OrdinalIgnoreCase))
+        if (IsAccessDenied(text))
         {
             return "Access denied. Verify the account's remote WinRM permissions and that it is in 'Remote Management Users' or Administrators.";
         }
@@ -394,13 +526,19 @@ internal sealed class WinRmReadinessService
             text.Contains("cannot connect", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("no such host", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("0x8007274c", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("0x800706ba", StringComparison.OrdinalIgnoreCase))
+            text.Contains("0x800706ba", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("kunde inte", StringComparison.OrdinalIgnoreCase))
         {
             return unreachableHint;
         }
 
         return Shorten(text, 320);
     }
+
+    private static bool IsAccessDenied(string message) =>
+        Regex.IsMatch(
+            message ?? string.Empty,
+            @"(?i)(access\s+is\s+denied|access\s+denied|0x80070005|unauthorized|åtkomst\s+nekad|åtkomst\s+nekades|nekad\b|zugriff\s+verweigert|acc[eè]s\s+refus[eé]|acceso\s+denegado|toegang\s+geweigerd|adgang\s+n(?:æ|ae|e)gt|pääsy\s+evätty)");
 
     private static string FormatSkew(TimeSpan magnitude) =>
         magnitude.TotalMinutes >= 1

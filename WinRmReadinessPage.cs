@@ -15,6 +15,7 @@ internal sealed class WinRmReadinessPage : Panel
     private readonly Label _targetLabel = new() { AutoSize = true, ForeColor = Theme.TextSecondary, Font = Theme.Small };
     private readonly ModernButton _run = new() { Text = "Run checks", Kind = ButtonKind.Primary, Glyph = Theme.GlyphPlay, Width = 140, Height = Theme.ButtonHeight };
     private readonly ModernButton _copyReport = new() { Text = "Copy report", Glyph = Theme.GlyphCopy, Width = 130, Height = Theme.ButtonHeight, Enabled = false };
+    private readonly ModernButton _copyAi = new() { Text = "Copy AI brief", Glyph = Theme.GlyphCopy, Width = 140, Height = Theme.ButtonHeight, Enabled = false };
     private readonly Label _summaryLabel = new()
     {
         Text = "No checks run yet. Run checks to see what blocks remote work on the selected computer.",
@@ -76,7 +77,7 @@ internal sealed class WinRmReadinessPage : Panel
             Margin = new Padding(0),
         };
         toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 292));
+        toolbarLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 442));
 
         var title = new Label
         {
@@ -99,8 +100,9 @@ internal sealed class WinRmReadinessPage : Panel
             Padding = new Padding(0),
         };
         _run.Margin = new Padding(0, 0, 8, 0);
-        _copyReport.Margin = new Padding(0);
-        buttons.Controls.AddRange([_run, _copyReport]);
+        _copyReport.Margin = new Padding(0, 0, 8, 0);
+        _copyAi.Margin = new Padding(0);
+        buttons.Controls.AddRange([_run, _copyReport, _copyAi]);
 
         toolbarLayout.Controls.Add(title, 0, 0);
         toolbarLayout.Controls.Add(buttons, 1, 0);
@@ -175,6 +177,7 @@ internal sealed class WinRmReadinessPage : Panel
 
         _run.Click += async (_, _) => await RunChecksAsync();
         _copyReport.Click += (_, _) => CopyReport();
+        _copyAi.Click += (_, _) => CopyAiBrief();
 
         Controls.Add(layout);
     }
@@ -186,6 +189,7 @@ internal sealed class WinRmReadinessPage : Panel
         _lastReport = null;
         _grid.Rows.Clear();
         _copyReport.Enabled = false;
+        _copyAi.Enabled = false;
         _summaryLabel.Text = string.IsNullOrWhiteSpace(computerName)
             ? "No checks run yet. Search for a computer first."
             : $"No checks run yet for {computerName}. Click Run checks to see what blocks remote work.";
@@ -217,6 +221,7 @@ internal sealed class WinRmReadinessPage : Panel
         _grid.Rows.Clear();
         _run.Enabled = false;
         _copyReport.Enabled = false;
+        _copyAi.Enabled = false;
         _summaryLabel.Text = $"Checking {computer}…";
         _summaryLabel.ForeColor = Theme.TextSecondary;
         _statusLabel.Text = $"Checking {computer}…";
@@ -270,6 +275,7 @@ internal sealed class WinRmReadinessPage : Panel
         {
             _run.Enabled = true;
             _copyReport.Enabled = _lastReport is not null;
+            _copyAi.Enabled = _lastReport is not null;
         }
     }
 
@@ -314,6 +320,20 @@ internal sealed class WinRmReadinessPage : Panel
         if (TryCopy(_lastReport.BuildTextReport()))
         {
             _statusLabel.Text = "Copied the readiness report to the clipboard.";
+            _setStatus(_statusLabel.Text);
+        }
+    }
+
+    private void CopyAiBrief()
+    {
+        if (_lastReport is null)
+        {
+            return;
+        }
+
+        if (TryCopy(_lastReport.BuildAiBrief()))
+        {
+            _statusLabel.Text = "Copied the AI-ready readiness brief to the clipboard.";
             _setStatus(_statusLabel.Text);
         }
     }

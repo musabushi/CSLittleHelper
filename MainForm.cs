@@ -71,6 +71,7 @@ internal sealed class MainForm : Form
     private readonly Panel _ccmCachePage = CreateReportPage();
     private readonly Panel _clientHealthPage = CreateReportPage();
     private readonly Panel _clientLogsPage = CreateReportPage();
+    private readonly Panel _logBriefPage = CreateReportPage();
     private readonly Panel _clientAgentPage = CreateReportPage();
     private readonly Panel _compliancePage = CreateReportPage();
     private readonly Panel _stateMessagesPage = CreateReportPage();
@@ -184,6 +185,7 @@ internal sealed class MainForm : Form
     private string? _currentComputerName;
     private ClientHealthPage? _clientHealthView;
     private ClientLogsPage? _clientLogsView;
+    private LogBriefPage? _logBriefView;
     private ClientAgentPage? _clientAgentView;
     private CompliancePage? _complianceView;
     private StateMessagesPage? _stateMessagesView;
@@ -617,6 +619,7 @@ internal sealed class MainForm : Form
         BuildWinRmReadinessPage();
         BuildPolicyBrowserPage();
         BuildClientLogsPage();
+        BuildLogBriefPage();
         BuildRegistryPage();
         BuildNetworkDiagnosticsPage();
         BuildFileBrowserPage();
@@ -656,6 +659,7 @@ internal sealed class MainForm : Form
         RegisterPage("WinRmReadiness", "WinRM readiness", _winRmReadinessPage, Theme.GlyphNetwork, "CLIENT");
         RegisterPage("PolicyBrowser", "Policy & collections", _policyBrowserPage, Theme.GlyphDocument, "CLIENT");
         RegisterPage("ClientLogs", "Logs", _clientLogsPage, Theme.GlyphDocument, "CLIENT");
+        RegisterPage("LogBrief", "Log brief", _logBriefPage, Theme.GlyphChart, "CLIENT");
         RegisterPage("Registry", "Registry", _registryPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("Services", "Services", _servicesPage, Theme.GlyphCog, "CLIENT");
         RegisterPage("WmiBrowser", "WMI Browser", _wmiBrowserPage, Theme.GlyphWMI, "CLIENT");
@@ -2072,6 +2076,16 @@ internal sealed class MainForm : Form
         ReplacePageContent(_clientLogsPage, page);
     }
 
+    private void BuildLogBriefPage()
+    {
+        var page = new LogBriefPage(
+            () => _clientCenterConnection,
+            () => _currentComputerDnsName,
+            msg => _status.Text = msg);
+        _logBriefView = page;
+        ReplacePageContent(_logBriefPage, page);
+    }
+
     private void BuildRegistryPage()
     {
         var page = new RemoteRegistryPage(
@@ -3149,6 +3163,7 @@ internal sealed class MainForm : Form
         "WinRmReadiness" => "DEVICE · WINRM READINESS",
         "PolicyBrowser" => "DEVICE · POLICY & COLLECTIONS",
         "ClientLogs" => "DEVICE · CLIENT LOGS",
+        "LogBrief" => "DEVICE · LOG BRIEF",
         "Registry" => "DEVICE · REGISTRY",
         "ReportGenerator" => "WORKSPACE · REPORTS",
         "BulkActions" => "TOOLS · BULK OPERATIONS",
@@ -3205,6 +3220,7 @@ internal sealed class MainForm : Form
         "WinRmReadiness" => "WinRM readiness",
         "PolicyBrowser" => "Policy & collections",
         "ClientLogs" => "Client logs",
+        "LogBrief" => "Log brief",
         "Registry" => "Remote registry",
         "ReportGenerator" => "Generate a report",
         "BulkActions" => "Bulk actions",
@@ -3284,6 +3300,9 @@ internal sealed class MainForm : Form
         "ClientLogs" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Read the Configuration Manager logs on {target}."
             : "Search for a computer, then read its Configuration Manager logs.",
+        "LogBrief" => _currentComputerDnsName is { Length: > 0 } target
+            ? $"Collapsed errors and warnings from key client logs on {target}, ready to paste into AI."
+            : "Search for a computer, then build an AI-ready brief of its client log errors and warnings.",
         "Registry" => _currentComputerDnsName is { Length: > 0 } target
             ? $"Browse the remote registry on {target} (read-only)."
             : "Search for a computer, then browse its registry.",
@@ -3582,6 +3601,7 @@ internal sealed class MainForm : Form
                 _winRmReadinessView?.UpdateTarget(_currentComputerDnsName);
                 _policyBrowserView?.UpdateTarget(_currentComputerDnsName);
                 _clientLogsView?.UpdateTarget(_currentComputerDnsName);
+                _logBriefView?.UpdateTarget(_currentComputerDnsName);
                 _registryView?.UpdateTarget(_currentComputerDnsName);
                 SetClientCenterPrompt($"Ready to read Configuration Manager information from {_currentComputerName}. Select Read client status.");
                 var alerts = GetComputerAlerts(data);
@@ -4421,6 +4441,7 @@ internal sealed class MainForm : Form
         _winRmReadinessView?.UpdateTarget(null);
         _policyBrowserView?.UpdateTarget(null);
         _clientLogsView?.UpdateTarget(null);
+        _logBriefView?.UpdateTarget(null);
         _registryView?.UpdateTarget(null);
         SetClientCenterPrompt("Search for a computer, then read its Configuration Manager client status.");
         ShowPage("Profile");

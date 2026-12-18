@@ -1040,6 +1040,19 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
     }
 
     /// <summary>
+    /// Reads raw error/warning lines from the key client logs for the log brief in
+    /// one remote call. Lines stay in CCM log format so the brief can classify them
+    /// by their embedded type and collapse duplicates; one empty excerpt is returned
+    /// for every existing log that was scanned but had no matching lines.
+    /// </summary>
+    public IReadOnlyList<ClientLogExcerpt> ReadLogBriefLines(string computerName, int scanLines, int maxLinesPerLog)
+    {
+        var output = InvokeRemotePowerShell(NormalizeHost(computerName), LogBriefScript,
+            Math.Clamp(scanLines, 100, 5000), Math.Clamp(maxLinesPerLog, 50, 1000));
+        return GroupClientLogLines(output, format: false);
+    }
+
+    /// <summary>
     /// Reads the tails of several client logs in a single remote runspace. Missing or
     /// invalid log names are skipped instead of failing the whole batch.
     /// </summary>
@@ -1059,7 +1072,7 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
         return GroupClientLogLines(output);
     }
 
-    private static IReadOnlyList<ClientLogExcerpt> GroupClientLogLines(PSObject[] output)
+    private static IReadOnlyList<ClientLogExcerpt> GroupClientLogLines(PSObject[] output, bool format = true)
     {
         var order = new List<string>();
         var grouped = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -1078,7 +1091,8 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
                 order.Add(name);
             }
 
-            var line = FormatClientLogLine(ReadOutputString(item, "Line"));
+            var raw = ReadOutputString(item, "Line");
+            var line = format ? FormatClientLogLine(raw) : raw;
             if (line.Length > 0)
             {
                 lines.Add(line);
@@ -2226,6 +2240,78 @@ internal sealed class ConfigMgrClientService(ClientCenterConnectionSettings conn
             if ($matches.Count -eq 0) { continue }
             foreach ($line in ($matches | Select-Object -Last $MaxPerLog)) {
                 [pscustomobject]@{ LogName = $name; Line = $line }
+            }
+        }
+        """;
+
+    // Scans the tails of the key client logs for errors and warnings for the log brief.
+    // CCM-formatted lines are selected by their embedded type (2 = warning, 3 = error);
+    // other formats fall back to matching error words. An empty marker row is emitted
+    // for every existing log so the page can report how many logs were scanned.
+    private const string LogBriefScript = """
+        param([int]$Lines, [int]$MaxPerLog)
+        $logPath = Join-Path $env:windir 'CCM\Logs'
+        $names = @(
+            'CcmExec.log',
+            'PolicyAgent.log',
+            'PolicyEvaluator.log',
+            'AppDiscovery.log',
+            'AppEnforce.log',
+            'AppGroupEvaluation.log',
+            'AppIntentEval.log',
+            'CAS.log',
+            'ContentTransferManager.log',
+            'DataTransferService.log',
+            'UpdatesDeployment.log',
+            'WUAHandler.log',
+            'ScanAgent.log',
+            'StateMessage.log',
+            'InventoryAgent.log',
+            'InventoryProvider.log',
+            'dcmagent.log',
+            'CIAgent.log',
+            'ExecMgr.log',
+            'LocationServices.log',
+            'ClientIDManagerStartup.log',
+            'ccmsetup.log'
+        )
+        $wordPattern = '(?i)(error|fail|warning|fatal|exception)'
+        foreach ($name in $names) {
+            $path = Join-Path $logPath $name
+            if (-not (Test-Path -LiteralPath $path)) { continue }
+            try {
+                $tail = @(Get-Content -LiteralPath $path -Tail $Lines -ErrorAction Stop)
+            }
+            catch { continue }
+            [pscustomobject]@{ LogName = $name; Line = '' }
+            $hits = New-Object System.Collections.Generic.List[string]
+            $pending = $null
+            foreach ($line in $tail) {
+                if ($line -match '^<!\[LOG\[') {
+                    if ($line -match '\]LOG\]!><time=') {
+                        $hits.Add($line)
+                    }
+                    else {
+                        $pending = $line
+                    }
+                }
+                elseif ($null -ne $pending) {
+                    $pending = $pending + ' ' + $line
+                    if ($line -match '\]LOG\]!><time=') {
+                        $hits.Add($pending)
+                        $pending = $null
+                    }
+                }
+                elseif ($line -notmatch '\]LOG\]!><time=') {
+                    $hits.Add($line)
+                }
+            }
+            $filtered = @($hits | Where-Object {
+                if ($_ -match 'component="') { $_ -match 'type="[23]"' } else { $_ -match $wordPattern }
+            })
+            if ($filtered.Count -eq 0) { continue }
+            foreach ($line in ($filtered | Select-Object -Last $MaxPerLog)) {
+                [pscustomobject]@{ LogName = $name; Line = ($line -replace '\s+', ' ').Trim() }
             }
         }
         """;
